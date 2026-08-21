@@ -1,0 +1,20 @@
+Fast API
+cd C:\Users\EZ_CHAT\ez_bot_master\ez_bot
+venv\Scripts\activate
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+
+React
+cd C:\Users\EZ_CHAT\ez_bot_master\ez_bot_front
+npm run dev
+
+
+테스트페이지
+FastAPI Swagger:
+http://192.168.1.102:8000/docs
+
+React 챗봇:
+http://192.168.1.102:5173
+
+ez_bot 관리 페이지 (Tomcat 4040):
+http://192.168.1.101:4040/ez_bot/
