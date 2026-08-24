@@ -16,6 +16,10 @@ CHROMA_PATH = os.getenv("CHROMA_PATH", "./chroma_db")
 
 # ✅ RAG 검색 임계값 (.env에서 관리, 기존엔 0.3으로 하드코딩되어 있었음)
 RAG_SEARCH_THRESHOLD = float(os.getenv("RAG_THRESHOLD_HIGH", "0.5"))
+# ✅ 부품매뉴얼 모드 전용 — OCR로 뽑은 텍스트는 표/레이아웃이 흐트러져서 내용이 맞아도
+#    임베딩 유사도 점수가 낮게 나오는 경우가 많음. 이미 사용자가 직접 들어온 경로고
+#    경고 문구도 항상 붙으니, 기준을 조금 더 관대하게 잡음.
+RAG_SEARCH_THRESHOLD_MANUAL = float(os.getenv("RAG_THRESHOLD_MANUAL", "0.25"))
 
 # =============================================
 # ✅ 싱글톤 — 앱 시작 시 한 번만 로드
@@ -163,9 +167,10 @@ def search_documents(question: str, file_id: str = None):
         return None
 
 def search_manual_content(question: str, file_ids: list) -> list:
-    """✅ 부품매뉴얼 모드 전용 검색 — 평소 질문(search_documents)과 달리 부품매뉴얼도 포함하되,
-       '이미 찾은 특정 파일들'로만 스코프를 좁힌다 (엉뚱한 파일 내용이 섞이는 것 방지).
-       ⚠️ OCR로 뽑은 청크는 이 경로에서도 제외 — 모델명/스펙 오인식 위험은 그대로 있기 때문."""
+    """✅ 부품매뉴얼 모드 전용 검색 — 평소 질문(search_documents)과 달리 부품매뉴얼도 포함하고,
+       OCR로 뽑은 청크도 포함한다 (사용자가 이미 이 모드에 직접 들어온 상태고,
+       답변에 OCR 경고 문구가 항상 붙으므로 완전히 막기보다는 참고용으로 보여주는 게 나음).
+       '이미 찾은 특정 파일들'로만 스코프를 좁힌다 (엉뚱한 파일 내용이 섞이는 것 방지)."""
     try:
         client = get_chroma_client()
         embeddings = get_embeddings()
@@ -191,11 +196,9 @@ def search_manual_content(question: str, file_ids: list) -> list:
         docs = []
         for i in range(len(results["ids"][0])):
             score = 1 - results["distances"][0][i]
-            if score < RAG_SEARCH_THRESHOLD:
+            if score < RAG_SEARCH_THRESHOLD_MANUAL:
                 continue
             metadata = results["metadatas"][0][i]
-            if metadata.get("ocr"):
-                continue
             docs.append({
                 "content":  results["documents"][0][i],
                 "metadata": metadata,
@@ -209,17 +212,37 @@ def search_manual_content(question: str, file_ids: list) -> list:
 
 
 def rag_chat_with_pages(question: str, docs: list) -> dict:
-    """✅ rag_chat과 동일하게 발췌 조합 방식으로 답하되, 참고한 페이지 번호도 같이 반환한다."""
+    """✅ rag_chat과 동일하게 발췌 조합 방식으로 답하되, 참고한 페이지 번호도 같이 반환한다.
+       ⚠️ 부품매뉴얼은 표/도식/이미지가 많은 카탈로그류가 대부분이라, 텍스트로 안 뽑히는
+          이미지 뒤에 이어지는 설명이 있을 수 있음 — 항상 주의 문구를 붙여서 안내한다.
+       ✅ 페이지는 파일별로 구분해서 반환 (여러 파일이 매칭됐을 때 어느 파일 몇쪽인지 알 수 있게)"""
     answer = rag_chat(question, docs)
 
-    pages = sorted(set(
-        d["metadata"].get("page") for d in docs
-        if d["metadata"].get("page") is not None
-    ))
-    # ✅ PyPDFLoader의 page는 0부터 시작 → 사람이 보는 페이지 번호(1부터)로 보정
-    pages = [p + 1 for p in pages if isinstance(p, int)]
+    # ✅ file_id별로 페이지를 묶어서 반환 — 어느 파일의 몇 쪽인지 나중에 files.py에서
+    #    파일명과 매칭할 수 있게 (files.py가 file_id → filename을 알고 있음)
+    pages_by_file = {}
+    for d in docs:
+        file_id = d["metadata"].get("file_id")
+        page = d["metadata"].get("page")
+        if file_id is None or page is None:
+            continue
+        pages_by_file.setdefault(file_id, set()).add(page + 1)  # 0-based → 1-based 보정
 
-    return {"answer": answer, "pages": pages}
+    pages_by_file = {fid: sorted(p) for fid, p in pages_by_file.items()}
+
+    # ✅ 답변에 쓰인 청크 중 OCR로 뽑은 게 하나라도 있으면, 더 강한 경고로 교체
+    #    (OCR은 특히 모델명/숫자 오인식 위험이 크므로 일반 경고보다 더 명확하게 안내)
+    used_ocr = any(d["metadata"].get("ocr") for d in docs)
+
+    if used_ocr:
+        caution = ("\n\n<u><strong>⚠️ 이 답변은 OCR(광학문자인식)로 추출한 내용을 포함합니다. "
+                   "스캔 품질에 따라 모델명·숫자·기호 등이 실제와 다르게 인식됐을 수 있으니, "
+                   "반드시 원문 파일에서 다시 한 번 확인해주세요.</strong></u>")
+    else:
+        caution = ("\n\n<u><strong>⚠️ 파일 내 이미지·도식 등으로 표현된 내용은 이 요약에 반영되지 않았을 수 있습니다. "
+                   "정확한 확인을 위해 원문 파일도 함께 참고해주세요.</strong></u>")
+
+    return {"answer": answer + caution, "pages_by_file": pages_by_file}
 
 
 def rag_chat(question: str, docs: list) -> str:
@@ -486,6 +509,18 @@ def _parse_excel_to_chunks(file_path: str) -> list:
     return chunks
 
 
+def _strip_invalid_unicode(text: str) -> str:
+    """PDF 텍스트 추출이나 OCR 결과에 UTF-8로 인코딩 불가능한 문자(서로게이트 등)가
+       섞여 나올 때가 있어서, 임베딩/저장 전에 그런 문자만 제거한다.
+       (실제 문서 업로드 중 UnicodeEncodeError로 전체 처리가 중단되는 문제가 있었음)"""
+    if not text:
+        return text
+    # 서로게이트(U+D800~U+DFFF) 범위 문자 제거
+    text = re.sub(r"[\ud800-\udfff]", "", text)
+    # 혹시 남아있는 인코딩 불가 문자까지 이중 안전장치로 제거
+    return text.encode("utf-8", errors="ignore").decode("utf-8")
+
+
 def _ocr_pdf_page(file_path: str, page_no: int) -> str:
     """텍스트 레이어가 없는 PDF 페이지 하나를 이미지로 렌더링해서 OCR로 텍스트를 뽑아낸다.
        ⚠️ 손글씨/사진은 정확도가 매우 낮음 — 타이핑된 텍스트 위주로만 신뢰할 것."""
@@ -525,7 +560,11 @@ def process_file(file_path: str, file_id: str, metadata: dict = None):
 
         # ✅ PDF / 텍스트 파싱
         else:
-            from langchain.text_splitter import RecursiveCharacterTextSplitter
+            # ✅ langchain 버전에 따라 경로가 달라서(신버전은 별도 패키지로 분리됨) 둘 다 시도
+            try:
+                from langchain_text_splitters import RecursiveCharacterTextSplitter
+            except ImportError:
+                from langchain.text_splitter import RecursiveCharacterTextSplitter
             from langchain_community.document_loaders import (
                 PyPDFLoader, TextLoader, Docx2txtLoader
             )
@@ -563,6 +602,12 @@ def process_file(file_path: str, file_id: str, metadata: dict = None):
 
         if not texts:
             return 0, ocr_used
+
+        # ✅ 일부 PDF의 특이한 폰트/글리프 매핑이나 OCR 결과에 UTF-8로 인코딩 불가능한
+        #    "서로게이트" 문자가 섞여 나올 때가 있음 (실제로 확인된 문제) —
+        #    그대로 임베딩 API에 보내면 UnicodeEncodeError로 전체 업로드가 중단되니
+        #    미리 제거해서 안전하게 만듦
+        texts = [_strip_invalid_unicode(t) for t in texts]
 
         # ✅ ChromaDB 저장
         embeddings = get_embeddings()   # 싱글톤

@@ -8,6 +8,7 @@ const HighchartsReact = HighchartsReactRaw.default || HighchartsReactRaw
 import { TabulatorFull as Tabulator } from "tabulator-tables"
 import "tabulator-tables/dist/css/tabulator.min.css"
 import ReactMarkdown from "react-markdown"
+import rehypeRaw from "rehype-raw"
 import html2canvas from "html2canvas"
 import { jsPDF } from "jspdf"
 
@@ -154,7 +155,7 @@ function TypingText({ text, speed = 20, onDone }) {
     }, speed)
     return () => clearInterval(timer)
   }, [text])
-  return <div className="bot-markdown"><ReactMarkdown>{displayed}</ReactMarkdown></div>
+  return <div className="bot-markdown"><ReactMarkdown rehypePlugins={[rehypeRaw]}>{displayed}</ReactMarkdown></div>
 }
 
 // =============================================
@@ -368,7 +369,7 @@ function ManualNote({ data, title = "매뉴얼 안내" }) {
     <div style={{ marginTop:"8px", padding:"10px 14px", background:"#FFFBEA", borderRadius:"8px", border:"1px solid #f6e05e" }}>
       <div style={{ fontSize:"12pt", fontWeight:600, color:"#975a16" }}>📘 {title}</div>
       <div className="bot-markdown" style={{ fontSize:"11pt", marginTop:"4px", color:"#2d3748" }}>
-        <ReactMarkdown>{data}</ReactMarkdown>
+        <ReactMarkdown rehypePlugins={[rehypeRaw]}>{data}</ReactMarkdown>
       </div>
     </div>
   )
@@ -424,7 +425,7 @@ function RepeatedAlarmList({ data, title = "반복 알람 안내", expanded = fa
                 <tr>
                   <td colSpan={2} style={{ padding:"12px 14px", background:"#FAFBFC", border:"1px solid #e2e8f0" }}>
                     <div className="bot-markdown" style={{ fontSize:"11pt", color:"#2d3748" }}>
-                      <ReactMarkdown>{item.manual}</ReactMarkdown>
+                      <ReactMarkdown rehypePlugins={[rehypeRaw]}>{item.manual}</ReactMarkdown>
                     </div>
                   </td>
                 </tr>
@@ -559,23 +560,61 @@ function TopAlarmsList({ data, title = "많이 발생한 알람", onSelectAlarm 
 // =============================================
 // ✅ 부품매뉴얼 모드 검색 결과 — 클릭하면 요약 없이 원본 파일을 그대로 모달로 열어줌
 // =============================================
-function ManualFileList({ data, title = "관련 부품매뉴얼", onSelectFile }) {
+function ManualFileList({ data, title = "관련 부품매뉴얼", pagesByFile, onSelectFile }) {
   if (!data?.length) return null
+  // ✅ file_id별 페이지 맵 — 파일마다 자기한테 해당하는 페이지를 따로 보여주기 위함
+  const pageMap = {}
+  ;(pagesByFile || []).forEach(f => { pageMap[f.file_id] = f.pages?.[0] })
+
   return (
     <div style={{ marginTop:"8px" }}>
       <span style={{ fontSize:"12pt", fontWeight:600, color:"#C53030" }}>🔧 {title}</span>
       <div style={{ display:"flex", flexDirection:"column", gap:"6px", marginTop:"6px" }}>
-        {data.map(file => (
-          <div key={file.id} onClick={() => onSelectFile?.(file)}
-            style={{ padding:"10px 12px", border:"1px solid #e2e8f0", borderRadius:"8px",
-                     cursor:"pointer", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-            <div>
-              <div style={{ fontWeight:600, color:"#4A90E2" }}>📄 {file.filename}</div>
-              <div style={{ fontSize:"11px", color:"#999" }}>
-                {file.category ? `분류: ${file.category}` : ""}{file.product_name ? ` · ${file.product_name}` : ""}
+        {data.map(file => {
+          const myPage = pageMap[file.id]
+          return (
+            <div key={file.id} onClick={() => onSelectFile?.(file, myPage)}
+              style={{ padding:"10px 12px", border:"1px solid #e2e8f0", borderRadius:"8px",
+                       cursor:"pointer", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+              <div>
+                <div style={{ fontWeight:600, color:"#4A90E2" }}>📄 {file.filename}</div>
+                <div style={{ fontSize:"11px", color:"#999" }}>
+                  {file.category ? `분류: ${file.category}` : ""}{file.product_name ? ` · ${file.product_name}` : ""}
+                </div>
               </div>
+              <span style={{ fontSize:"11px", color:"#aaa" }}>
+                열람 ›
+              </span>
             </div>
-            <span style={{ fontSize:"11px", color:"#aaa" }}>열람 &rsaquo;</span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// =============================================
+// ✅ 부품매뉴얼 요약 답변의 "참고하면 좋은 페이지" — 숫자 하나하나가 버튼,
+//    누르면 그 파일의 그 페이지로 바로 모달 열람됨
+// =============================================
+function ManualPageRefs({ data, onSelectFile }) {
+  if (!data?.length) return null
+  return (
+    <div style={{ marginTop:"8px" }}>
+      <span style={{ fontSize:"11pt", fontWeight:600, color:"#4a5568" }}>📖 참고하면 좋은 페이지</span>
+      <div style={{ display:"flex", flexDirection:"column", gap:"6px", marginTop:"6px" }}>
+        {data.map(f => (
+          <div key={f.file_id} style={{ fontSize:"11pt" }}>
+            <span style={{ color:"#666" }}>{f.filename}: </span>
+            {f.pages.map(page => (
+              <button key={page}
+                onClick={() => onSelectFile?.({ id:f.file_id, filename:f.filename }, page)}
+                style={{ display:"inline-block", margin:"2px 3px", padding:"2px 10px",
+                         borderRadius:"12px", border:"1px solid #BEE3F8", background:"#EBF8FF",
+                         color:"#2B6CB0", fontSize:"11pt", fontWeight:600, cursor:"pointer" }}>
+                {page}쪽
+              </button>
+            ))}
           </div>
         ))}
       </div>
@@ -690,7 +729,8 @@ function ComponentRenderer({ components, onSelectLot, onSelectAlarm, onSelectFil
         if (comp.type==="repeated_alarm_summary") return <RepeatedAlarmList key={i} data={comp.data} title={comp.title} />
         if (comp.type==="lot_select_table") return <LotSelectTable key={i} data={comp.data} title={comp.title} onSelectLot={onSelectLot} />
         if (comp.type==="top_alarms_list")  return <TopAlarmsList  key={i} data={comp.data} title={comp.title} onSelectAlarm={onSelectAlarm} />
-        if (comp.type==="manual_file_list") return <ManualFileList key={i} data={comp.data} title={comp.title} onSelectFile={onSelectFile} />
+        if (comp.type==="manual_file_list") return <ManualFileList key={i} data={comp.data} title={comp.title} pagesByFile={comp.pagesByFile} onSelectFile={onSelectFile} />
+        if (comp.type==="manual_page_refs") return <ManualPageRefs key={i} data={comp.data} onSelectFile={onSelectFile} />
         if (comp.type==="manual_category_list") return <ManualCategoryList key={i} data={comp.data} title={comp.title} onSelectCategory={onSelectCategory} />
         if (comp.type==="master_info")      return <MasterInfoCard key={i} data={comp.data} title={comp.title} />
         if (comp.type==="out_table")        return <OutTable       key={i} data={comp.data} title={comp.title} />
@@ -1165,6 +1205,15 @@ function ModalViewer() {
         {payload?.tableType === "faq_table"  && <FAQTable   rows={payload.rows} expanded />}
         {payload?.tableType === "repeated_alarm" && <RepeatedAlarmList data={payload.data} title={payload.title} expanded />}
         {payload?.tableType === "report"     && <ReportView title={payload.title} components={payload.components} />}
+        {payload?.tableType === "pdf_viewer" && payload.data && (
+          <div style={{ margin:"-20px", height:"calc(100% + 40px)" }}>
+            <iframe
+              src={payload.data.viewUrl + (payload.data.jumpPage ? `#page=${payload.data.jumpPage}` : "")}
+              title={payload.data.filename}
+              style={{ width:"100%", height:"100%", border:"none", display:"block" }}
+            />
+          </div>
+        )}
       </div>
     </div>
   )
@@ -1223,7 +1272,9 @@ function ChatWidgetInner() {
 
   // ✅ 부품매뉴얼 모드 — 칩 누르면 켜지고, 다시 누르면 꺼짐(토글). 켜져있는 동안은 질문이 이쪽으로 감
   const [partsManualMode, setPartsManualMode] = useState(false)
-  const [viewingFile, setViewingFile] = useState(null)  // { id, filename } — 모달로 열람 중인 파일
+  // ✅ 카테고리 한 번 선택하면 계속 그 분류로 고정 — 이후 질문에서 분류명 안 넣어도 됨
+  const [activeManualCategory, setActiveManualCategory] = useState(null)
+  // (viewingFile 로컬 state는 이제 안 씀 — openManualFile이 OPEN_MODAL postMessage로 로더에 위임함)
 
   // ✅ "대화 가이드" 플로팅 버튼 — 맨 아래 가이드(칩) 메시지가 스크롤로 안 보이면 상단에 떠오름
   const [showGuideBanner, setShowGuideBanner] = useState(false)
@@ -1458,6 +1509,7 @@ function ChatWidgetInner() {
   const togglePartsManualMode = () => {
     const next = !partsManualMode
     setPartsManualMode(next)
+    setActiveManualCategory(null)  // ✅ 모드를 새로 켜거나 끌 때는 고정된 분류를 초기화
 
     if (next) {
       // ✅ 모드 켜질 때 실제로 등록된 분류 목록을 불러와서 칩으로 보여줌 (타이핑보다 훨씬 정확함)
@@ -1485,6 +1537,7 @@ function ChatWidgetInner() {
   const searchByCategory = async (category) => {
     if (loading) return
     setLoading(true)
+    setActiveManualCategory(category)  // ✅ 이후 질문부터는 계속 이 분류로 고정
     setMessages(prev => [...prev, { role:"user", text:`[분류] ${category}`, time:new Date() }])
     try {
       const res = await axios.get(`${API_URL}/api/files/search`, {
@@ -1496,7 +1549,9 @@ function ChatWidgetInner() {
         return
       }
       setMessages(prev => [...prev, {
-        role:"bot", text:"", time:new Date(),
+        role:"bot",
+        text:`📌 '${category}' 분류로 고정했어요. 이제부터 분류명 없이 질문하셔도 이 분류 안에서 찾아드려요. (다른 분류를 다시 고르시면 바뀌어요)`,
+        time:new Date(),
         components: [{ type:"manual_file_list", title:`'${category}' 부품매뉴얼 (${files.length}건)`, data:files }]
       }])
     } catch (e) {
@@ -1513,9 +1568,13 @@ function ChatWidgetInner() {
     setLoading(true)
     setMessages(prev => [...prev, { role:"user", text:query, time:new Date() }])
     try {
-      const res = await axios.get(`${API_URL}/api/files/search`, {
-        params: { doc_type:"부품매뉴얼", q:query, fac_code:currentFac?.fac_code }
-      })
+      // ✅ 분류가 고정돼있으면 그 분류로 파일을 찾고(정확함), 질문 자체는 내용 검색(manual-answer)에만 씀
+      //    고정된 분류가 없으면 기존처럼 질문 텍스트로 파일명/분류/제품명을 느슨하게 매칭
+      const searchParams = activeManualCategory
+        ? { doc_type:"부품매뉴얼", category:activeManualCategory, fac_code:currentFac?.fac_code }
+        : { doc_type:"부품매뉴얼", q:query, fac_code:currentFac?.fac_code }
+
+      const res = await axios.get(`${API_URL}/api/files/search`, { params: searchParams })
       const files = res.data.files || []
 
       if (!files.length) {
@@ -1528,25 +1587,39 @@ function ChatWidgetInner() {
       // ✅ 찾은 파일들 안에서만 내용을 조합해 답변 + 참고 페이지도 같이 만들어봄
       //    (이 파일들 밖의 다른 매뉴얼 내용은 절대 안 섞이게 file_ids로 스코프를 좁혀서 요청)
       let answerBlock = null
+      let pagesByFile = []
       try {
         const ansRes = await axios.post(`${API_URL}/api/files/manual-answer`, {
           query, file_ids: files.map(f => f.id)
         })
         if (ansRes.data.answer) {
-          const pageNote = ansRes.data.pages?.length
-            ? `\n\n📖 참고하면 좋은 페이지: ${ansRes.data.pages.join(", ")}쪽`
-            : ""
-          answerBlock = ansRes.data.answer + pageNote
+          pagesByFile = ansRes.data.pages_by_file || []
+          answerBlock = ansRes.data.answer  // ✅ 페이지는 텍스트로 안 붙이고, 아래 클릭형 컴포넌트로 따로 보여줌
+        } else {
+          // ✅ 파일은 찾았지만 요약을 못 만든 경우 — 조용히 넘어가지 않고 명확히 안내
+          //    (OCR 실패/미인식 등으로 내용 추출이 부실했을 때 자주 발생)
+          answerBlock = "원본 파일에서 관련 답변 내용을 찾기 어려웠어요. 아래 파일을 직접 열람해서 확인해보시겠어요?"
         }
       } catch (e) {
         console.error("부품매뉴얼 요약 실패(파일 목록은 정상 표시)", e)
+        answerBlock = "원본 파일에서 관련 답변 내용을 찾기 어려웠어요. 아래 파일을 직접 열람해서 확인해보시겠어요?"
+      }
+
+      const components = [{
+        type:"manual_file_list",
+        title:`'${query}' 관련 부품매뉴얼 (${files.length}건)`,
+        data:files,
+        pagesByFile  // ✅ 파일별로 자기한테 맞는 페이지를 따로 찾아서 보여주게 전체 맵을 넘김
+      }]
+      if (pagesByFile.length) {
+        components.push({ type:"manual_page_refs", data:pagesByFile })
       }
 
       setMessages(prev => [...prev, {
         role:"bot",
         text: answerBlock || "",
         time:new Date(),
-        components: [{ type:"manual_file_list", title:`'${query}' 관련 부품매뉴얼 (${files.length}건)`, data:files }]
+        components
       }])
     } catch (e) {
       console.error("부품매뉴얼 검색 실패", e)
@@ -1557,8 +1630,20 @@ function ChatWidgetInner() {
   }
 
   // ✅ 부품매뉴얼 파일 클릭 시 — 요약 없이 원본 파일을 모달로 그대로 열어줌
-  const openManualFile = (file) => {
-    setViewingFile(file)
+  // ✅ 부품매뉴얼 파일 클릭 시 — 알람표의 "⛶ 확대"와 동일한 경로(OPEN_MODAL)로 로더에 위임.
+  //    로더가 별도의 큰 모달 iframe(ModalViewer)을 띄워주므로, 여기선 채팅창 안 작은 모달을 안 씀
+  const openManualFile = (file, jumpPage) => {
+    window.top.postMessage({
+      type: "OPEN_MODAL",
+      title: file.filename,
+      tableType: "pdf_viewer",
+      data: {
+        fileId:   file.id,
+        filename: file.filename,
+        jumpPage: jumpPage || null,
+        viewUrl:  `${API_URL}/api/files/${file.id}/view`
+      }
+    }, "*")
   }
 
   const handleFacSelect = async (facCode, remember, cancel=false) => {
@@ -1786,27 +1871,6 @@ function ChatWidgetInner() {
         />
       )}
 
-      {/* ✅ 부품매뉴얼 원본 파일 열람 모달 — LLM 요약 없이 파일 그대로 iframe으로 보여줌 */}
-      {viewingFile && (
-        <div style={modalStyles.overlay} onClick={() => setViewingFile(null)}>
-          <div style={{ ...modalStyles.container, width:"92vw", height:"92vh", maxWidth:"1000px" }}
-               onClick={e => e.stopPropagation()}>
-            <div style={modalStyles.header}>
-              <span>📄 {viewingFile.filename}</span>
-            </div>
-            <iframe
-              src={`${API_URL}/api/files/${viewingFile.id}/view`}
-              style={{ flex:1, border:"none", width:"100%" }}
-              title={viewingFile.filename}
-            />
-            <div style={modalStyles.footer}>
-              <button style={{ ...modalStyles.closeBtn, background:"#999" }}
-                      onClick={() => setViewingFile(null)}>닫기</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* 헤더 */}
       <div style={{ ...styles.header, background:userSettings.theme_color }}>
         <span>💬 EZ BOT</span>
@@ -1862,7 +1926,7 @@ function ChatWidgetInner() {
                 {msg.role==="bot" && idx===messages.length-1 && !loading
                   ? <TypingText text={msg.text} speed={15} />
                   : msg.role==="bot"
-                    ? <div className="bot-markdown"><ReactMarkdown>{msg.text}</ReactMarkdown></div>
+                    ? <div className="bot-markdown"><ReactMarkdown rehypePlugins={[rehypeRaw]}>{msg.text}</ReactMarkdown></div>
                     : <span>{msg.text}</span>
                 }
               </div>
@@ -1972,7 +2036,19 @@ function ChatWidgetInner() {
         <div style={{ padding:"6px 16px", background:"#FFF5F5", color:"#C53030",
                       fontSize:"12px", fontWeight:600, borderTop:"1px solid #FED7D7",
                       display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-          <span>🔧 부품매뉴얼 모드 — 부품/설비 이름으로 검색합니다</span>
+          <span>
+            🔧 부품매뉴얼 모드 — 부품/설비 이름으로 검색합니다
+            {activeManualCategory && (
+              <span style={{ marginLeft:"8px", color:"#2B6CB0" }}>
+                📌 '{activeManualCategory}' 고정중
+                <button onClick={() => setActiveManualCategory(null)}
+                  style={{ marginLeft:"4px", background:"none", border:"none",
+                           color:"#2B6CB0", textDecoration:"underline", cursor:"pointer", fontSize:"11px" }}>
+                  해제
+                </button>
+              </span>
+            )}
+          </span>
           <button onClick={togglePartsManualMode}
             style={{ background:"#fff", border:"1px solid #FEB2B2", color:"#C53030",
                      borderRadius:"6px", padding:"3px 10px", fontSize:"11px", cursor:"pointer" }}>

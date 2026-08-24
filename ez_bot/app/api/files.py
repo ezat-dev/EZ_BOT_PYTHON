@@ -1,6 +1,7 @@
 from fastapi import APIRouter, UploadFile, File, Form, Depends
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from pydantic import BaseModel
 from typing import Optional, List
 from app.db.database import get_db
@@ -9,6 +10,8 @@ from app.core.rag import process_file, search_manual_content, rag_chat_with_page
 import shutil
 import os
 import json
+import uuid
+from urllib.parse import quote
 
 router = APIRouter()
 
@@ -25,8 +28,14 @@ async def upload_file(
     db: Session = Depends(get_db)
 ):
     # 파일 저장
+    # ✅ 파일명 그대로 저장하면, 같은 이름으로 여러 번 업로드했을 때
+    #    실제 디스크 파일을 서로 공유(덮어씀)하게 돼서, 한쪽을 삭제하면
+    #    다른 DB 행이 참조하는 파일도 같이 사라지는 문제가 있었음 (실제로 발생함)
+    #    → 파일마다 고유 접두어를 붙여서 저장 경로 자체를 유일하게 만듦
     os.makedirs(UPLOAD_DIR, exist_ok=True)
-    file_path = f"{UPLOAD_DIR}/{file.filename}"
+    unique_prefix = uuid.uuid4().hex[:12]
+    safe_filename = f"{unique_prefix}_{file.filename}"
+    file_path = f"{UPLOAD_DIR}/{safe_filename}"
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
@@ -81,12 +90,14 @@ async def upload_file(
     }
 
 @router.get("/files")
-def get_files(doc_type: Optional[str] = None, db: Session = Depends(get_db)):
-    """doc_type을 주면 그 유형만, 안 주면 전체 목록.
-       각 파일에 매핑된 설비 목록(fac_codes)도 같이 붙여서 반환."""
+def get_files(doc_type: Optional[str] = None, category: Optional[str] = None, db: Session = Depends(get_db)):
+    """doc_type을 주면 그 유형만, category도 주면 그 분류까지 같이 필터링.
+       각 파일에 매핑된 설비 목록(fac_codes)과 파일 용량도 같이 붙여서 반환."""
     q = db.query(UploadedFile)
     if doc_type:
         q = q.filter(UploadedFile.doc_type == doc_type)
+    if category:
+        q = q.filter(UploadedFile.category == category)
     files = q.order_by(UploadedFile.created_at.desc()).all()
 
     file_ids = [f.id for f in files]
@@ -98,6 +109,11 @@ def get_files(doc_type: Optional[str] = None, db: Session = Depends(get_db)):
 
     result = []
     for f in files:
+        # ✅ 파일 용량은 별도 컬럼 없이, 디스크에서 그때그때 읽어옴 (파일이 없으면 None)
+        file_size = None
+        if f.file_path and os.path.exists(f.file_path):
+            file_size = os.path.getsize(f.file_path)
+
         result.append({
             "id": f.id,
             "filename": f.filename,
@@ -108,6 +124,7 @@ def get_files(doc_type: Optional[str] = None, db: Session = Depends(get_db)):
             "product_name": f.product_name,
             "ocr_used": f.ocr_used,
             "fac_codes": fac_map.get(f.id, []),
+            "file_size": file_size,
             "created_at": f.created_at,
         })
     return result
@@ -170,7 +187,11 @@ def search_manual_files(doc_type: str, q: str = "", category: Optional[str] = No
         query = query.filter(
             (UploadedFile.category.like(like)) |
             (UploadedFile.product_name.like(like)) |
-            (UploadedFile.filename.like(like))
+            (UploadedFile.filename.like(like)) |
+            # ✅ 반대 방향도 확인 — "센서 스펙은 어디서 볼수있어?"처럼 긴 문장 안에
+            #    "센서"(분류/제품명)라는 짧은 단어가 포함된 경우도 매칭되게
+            (func.locate(UploadedFile.category, q) > 0) |
+            (func.locate(UploadedFile.product_name, q) > 0)
         )
     files = query.order_by(UploadedFile.created_at.desc()).all()
 
@@ -204,25 +225,37 @@ class ManualAnswerRequest(BaseModel):
 
 
 @router.post("/files/manual-answer")
-def get_manual_answer(request: ManualAnswerRequest):
+def get_manual_answer(request: ManualAnswerRequest, db: Session = Depends(get_db)):
     """✅ 부품매뉴얼 모드 전용 — 이미 찾은 파일(들) 안에서만 내용을 조합해 답변 + 참고 페이지 반환.
        ⚠️ 평소 질문(search_documents)에서는 여전히 부품매뉴얼이 제외됨 — 이 경로로만 접근 가능."""
     if not request.file_ids:
-        return {"answer": None, "pages": []}
+        return {"answer": None, "pages_by_file": []}
 
     docs = search_manual_content(request.query, request.file_ids)
     if not docs:
-        return {"answer": None, "pages": []}
+        return {"answer": None, "pages_by_file": []}
 
     result = rag_chat_with_pages(request.query, docs)
-    return result
+
+    # ✅ file_id(문자열) → 실제 파일명으로 매핑해서 "어느 파일 몇 쪽인지" 알 수 있게 함
+    files = db.query(UploadedFile).filter(UploadedFile.id.in_(request.file_ids)).all()
+    filename_map = {str(f.id): f.filename for f in files}
+
+    pages_by_file = [
+        {"file_id": int(fid), "filename": filename_map.get(fid, fid), "pages": pages}
+        for fid, pages in result.get("pages_by_file", {}).items()
+    ]
+
+    return {"answer": result["answer"], "pages_by_file": pages_by_file}
 
 
 @router.get("/files/{file_id}/view")
 def view_file(file_id: int, db: Session = Depends(get_db)):
     """파일 원본을 그대로 반환 (모달 뷰어에서 iframe/새창으로 열람) — LLM이 내용을 요약/가공하지 않음
        ⚠️ filename= 파라미터로 FileResponse를 만들면 브라우저가 기본적으로 다운로드(attachment) 처리해버려서,
-          Content-Disposition을 inline으로 직접 지정해야 iframe 안에서 바로 보임"""
+          Content-Disposition을 inline으로 직접 지정해야 iframe 안에서 바로 보임
+       ⚠️ 한글 파일명을 그대로 헤더에 넣으면 500 에러남 (HTTP 헤더는 latin-1만 허용) —
+          RFC 5987 방식(filename*=UTF-8''퍼센트인코딩)으로 인코딩해서 넣어야 함"""
     file = db.query(UploadedFile).filter(UploadedFile.id == file_id).first()
     if not file or not os.path.exists(file.file_path):
         return {"error": "파일을 찾을 수 없습니다."}
@@ -230,8 +263,10 @@ def view_file(file_id: int, db: Session = Depends(get_db)):
     ext = os.path.splitext(file.filename)[1].lower()
     media_type = "application/pdf" if ext == ".pdf" else "application/octet-stream"
 
+    encoded_name = quote(file.filename)  # 한글/공백 등을 %EC%84%BC... 형태로 안전하게 변환
+
     return FileResponse(
         file.file_path,
         media_type=media_type,
-        headers={"Content-Disposition": f'inline; filename="{file.filename}"'}
+        headers={"Content-Disposition": f"inline; filename*=UTF-8''{encoded_name}"}
     )
