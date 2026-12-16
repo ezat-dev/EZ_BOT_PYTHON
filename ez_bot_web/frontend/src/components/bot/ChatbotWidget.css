@@ -1,0 +1,44 @@
+/* 플로팅 챗봇 — ez_bot chatbot-loader.js와 같은 모양 */
+.ezbw-btn {
+  position: fixed; bottom: 28px; right: 28px; border-radius: 50%; padding: 0;
+  background: var(--point); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4); z-index: 9998; transition: background 0.2s, transform 0.2s;
+  touch-action: none; user-select: none; -webkit-user-drag: none; color: #fff; line-height: 1;
+}
+.ezbw-btn:hover { background: var(--point-hover); transform: scale(1.08); }
+.ezbw-btn img { border-radius: 50%; object-fit: cover; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+
+.ezbw-popup {
+  position: fixed; bottom: 90px; right: 28px; width: 480px; height: 780px;
+  min-width: 380px; min-height: 500px; max-height: calc(100vh - 16px);
+  border-radius: 12px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15); border: 1px solid #e2e8f0;
+  display: none; z-index: 9997;
+}
+.ezbw-popup.is-open { display: block; }
+.ezbw-popup-inner { width: 100%; height: 100%; border-radius: 12px; overflow: hidden; background: #fff; }
+.ezbw-popup-inner iframe { width: 100%; height: 100%; border: none; display: block; }
+
+.ezbw-resize { position: absolute; z-index: 2; }
+.ezbw-resize.n { top: -4px; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.ezbw-resize.s { bottom: -4px; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.ezbw-resize.e { top: 8px; right: -4px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.ezbw-resize.w { top: 8px; left: -4px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.ezbw-resize.ne { top: -4px; right: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.ezbw-resize.nw { top: -4px; left: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+.ezbw-resize.se { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+.ezbw-resize.sw { bottom: -4px; left: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+
+.ezbw-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;
+  z-index: 99999;
+}
+.ezbw-modal-box {
+  width: 90vw; max-width: 900px; height: 80vh; background: #fff; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+}
+.ezbw-modal-box iframe { width: 100%; height: 100%; border: none; display: block; }
+/* 챗봇 "PLC 입출력" 래더 모달 (tableType plc_io) — 래더가 넓어서 더 크게 */
+.ezbw-modal-box.is-wide { width: 96vw; max-width: 1600px; height: 92vh; }
+
+/* 시스템 설정에 등록된 챗봇 런처 아이콘 (2026-12-03) — 버튼 원을 꽉 채운다 */
+.ezbw-btn-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; user-select: none; }

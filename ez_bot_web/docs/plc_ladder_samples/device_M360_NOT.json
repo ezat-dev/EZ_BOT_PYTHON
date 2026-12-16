@@ -1,0 +1,803 @@
+{
+  "success": true,
+  "code": "OK",
+  "message": null,
+  "data": {
+    "device": "M360",
+    "comment": null,
+    "outputs": {
+      "SET": [
+        {
+          "outputId": 3371,
+          "categoryId": 4,
+          "categoryCode": "DATA",
+          "categoryName": "03_DATA.csv",
+          "section": "[Title] TIC 변경적용 (MAN/AUTO 전환)",
+          "startStepNo": 2286,
+          "endStepNo": 2300,
+          "incomplete": false,
+          "tree": {
+            "id": 24742,
+            "type": "NOT",
+            "device": null,
+            "compareOp": null,
+            "compareSize": null,
+            "constValue": null,
+            "edge": null,
+            "comment": null,
+            "constComment": null,
+            "expandable": false,
+            "expansion": null,
+            "children": [
+              {
+                "id": 24743,
+                "type": "AND",
+                "device": null,
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": [
+                  {
+                    "id": 24744,
+                    "type": "AND",
+                    "device": null,
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": [
+                      {
+                        "id": 24745,
+                        "type": "AND",
+                        "device": null,
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": null,
+                        "constComment": null,
+                        "expandable": false,
+                        "expansion": null,
+                        "children": [
+                          {
+                            "id": 24746,
+                            "type": "AND",
+                            "device": null,
+                            "compareOp": null,
+                            "compareSize": null,
+                            "constValue": null,
+                            "edge": null,
+                            "comment": null,
+                            "constComment": null,
+                            "expandable": false,
+                            "expansion": null,
+                            "children": [
+                              {
+                                "id": 24747,
+                                "type": "AND",
+                                "device": null,
+                                "compareOp": null,
+                                "compareSize": null,
+                                "constValue": null,
+                                "edge": null,
+                                "comment": null,
+                                "constComment": null,
+                                "expandable": false,
+                                "expansion": null,
+                                "children": [
+                                  {
+                                    "id": 24748,
+                                    "type": "AND",
+                                    "device": null,
+                                    "compareOp": null,
+                                    "compareSize": null,
+                                    "constValue": null,
+                                    "edge": null,
+                                    "comment": null,
+                                    "constComment": null,
+                                    "expandable": false,
+                                    "expansion": null,
+                                    "children": [
+                                      {
+                                        "id": 24749,
+                                        "type": "AND",
+                                        "device": null,
+                                        "compareOp": null,
+                                        "compareSize": null,
+                                        "constValue": null,
+                                        "edge": null,
+                                        "comment": null,
+                                        "constComment": null,
+                                        "expandable": false,
+                                        "expansion": null,
+                                        "children": [
+                                          {
+                                            "id": 24750,
+                                            "type": "AND",
+                                            "device": null,
+                                            "compareOp": null,
+                                            "compareSize": null,
+                                            "constValue": null,
+                                            "edge": null,
+                                            "comment": null,
+                                            "constComment": null,
+                                            "expandable": false,
+                                            "expansion": null,
+                                            "children": [
+                                              {
+                                                "id": 24751,
+                                                "type": "AND",
+                                                "device": null,
+                                                "compareOp": null,
+                                                "compareSize": null,
+                                                "constValue": null,
+                                                "edge": null,
+                                                "comment": null,
+                                                "constComment": null,
+                                                "expandable": false,
+                                                "expansion": null,
+                                                "children": [
+                                                  {
+                                                    "id": 24752,
+                                                    "type": "AND",
+                                                    "device": null,
+                                                    "compareOp": null,
+                                                    "compareSize": null,
+                                                    "constValue": null,
+                                                    "edge": null,
+                                                    "comment": null,
+                                                    "constComment": null,
+                                                    "expandable": false,
+                                                    "expansion": null,
+                                                    "children": [
+                                                      {
+                                                        "id": 24753,
+                                                        "type": "AND",
+                                                        "device": null,
+                                                        "compareOp": null,
+                                                        "compareSize": null,
+                                                        "constValue": null,
+                                                        "edge": null,
+                                                        "comment": null,
+                                                        "constComment": null,
+                                                        "expandable": false,
+                                                        "expansion": null,
+                                                        "children": [
+                                                          {
+                                                            "id": 24754,
+                                                            "type": "AND",
+                                                            "device": null,
+                                                            "compareOp": null,
+                                                            "compareSize": null,
+                                                            "constValue": null,
+                                                            "edge": null,
+                                                            "comment": null,
+                                                            "constComment": null,
+                                                            "expandable": false,
+                                                            "expansion": null,
+                                                            "children": [
+                                                              {
+                                                                "id": 24755,
+                                                                "type": "NOT_CONTACT",
+                                                                "device": "M303",
+                                                                "compareOp": null,
+                                                                "compareSize": null,
+                                                                "constValue": null,
+                                                                "edge": null,
+                                                                "comment": null,
+                                                                "constComment": null,
+                                                                "expandable": true,
+                                                                "expansion": null,
+                                                                "children": []
+                                                              },
+                                                              {
+                                                                "id": 24756,
+                                                                "type": "NOT_CONTACT",
+                                                                "device": "M308",
+                                                                "compareOp": null,
+                                                                "compareSize": null,
+                                                                "constValue": null,
+                                                                "edge": null,
+                                                                "comment": null,
+                                                                "constComment": null,
+                                                                "expandable": true,
+                                                                "expansion": null,
+                                                                "children": []
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "id": 24757,
+                                                            "type": "NOT_CONTACT",
+                                                            "device": "M313",
+                                                            "compareOp": null,
+                                                            "compareSize": null,
+                                                            "constValue": null,
+                                                            "edge": null,
+                                                            "comment": null,
+                                                            "constComment": null,
+                                                            "expandable": true,
+                                                            "expansion": null,
+                                                            "children": []
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "id": 24758,
+                                                        "type": "NOT_CONTACT",
+                                                        "device": "M318",
+                                                        "compareOp": null,
+                                                        "compareSize": null,
+                                                        "constValue": null,
+                                                        "edge": null,
+                                                        "comment": null,
+                                                        "constComment": null,
+                                                        "expandable": true,
+                                                        "expansion": null,
+                                                        "children": []
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "id": 24759,
+                                                    "type": "NOT_CONTACT",
+                                                    "device": "M318",
+                                                    "compareOp": null,
+                                                    "compareSize": null,
+                                                    "constValue": null,
+                                                    "edge": null,
+                                                    "comment": null,
+                                                    "constComment": null,
+                                                    "expandable": true,
+                                                    "expansion": null,
+                                                    "children": []
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "id": 24760,
+                                                "type": "NOT_CONTACT",
+                                                "device": "M323",
+                                                "compareOp": null,
+                                                "compareSize": null,
+                                                "constValue": null,
+                                                "edge": null,
+                                                "comment": null,
+                                                "constComment": null,
+                                                "expandable": true,
+                                                "expansion": null,
+                                                "children": []
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": 24761,
+                                            "type": "NOT_CONTACT",
+                                            "device": "M328",
+                                            "compareOp": null,
+                                            "compareSize": null,
+                                            "constValue": null,
+                                            "edge": null,
+                                            "comment": null,
+                                            "constComment": null,
+                                            "expandable": true,
+                                            "expansion": null,
+                                            "children": []
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": 24762,
+                                        "type": "NOT_CONTACT",
+                                        "device": "M333",
+                                        "compareOp": null,
+                                        "compareSize": null,
+                                        "constValue": null,
+                                        "edge": null,
+                                        "comment": null,
+                                        "constComment": null,
+                                        "expandable": true,
+                                        "expansion": null,
+                                        "children": []
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": 24763,
+                                    "type": "NOT_CONTACT",
+                                    "device": "M338",
+                                    "compareOp": null,
+                                    "compareSize": null,
+                                    "constValue": null,
+                                    "edge": null,
+                                    "comment": null,
+                                    "constComment": null,
+                                    "expandable": true,
+                                    "expansion": null,
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "id": 24764,
+                                "type": "NOT_CONTACT",
+                                "device": "M343",
+                                "compareOp": null,
+                                "compareSize": null,
+                                "constValue": null,
+                                "edge": null,
+                                "comment": null,
+                                "constComment": null,
+                                "expandable": true,
+                                "expansion": null,
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": 24765,
+                            "type": "NOT_CONTACT",
+                            "device": "M343",
+                            "compareOp": null,
+                            "compareSize": null,
+                            "constValue": null,
+                            "edge": null,
+                            "comment": null,
+                            "constComment": null,
+                            "expandable": true,
+                            "expansion": null,
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": 24766,
+                        "type": "NOT_CONTACT",
+                        "device": "M348",
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": null,
+                        "constComment": null,
+                        "expandable": true,
+                        "expansion": null,
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": 24767,
+                    "type": "NOT_CONTACT",
+                    "device": "M353",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": true,
+                    "expansion": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "RST": [
+        {
+          "outputId": 3372,
+          "categoryId": 4,
+          "categoryCode": "DATA",
+          "categoryName": "03_DATA.csv",
+          "section": "[Title] TIC 변경적용 (MAN/AUTO 전환)",
+          "startStepNo": 2301,
+          "endStepNo": 2315,
+          "incomplete": false,
+          "tree": {
+            "id": 24768,
+            "type": "AND",
+            "device": null,
+            "compareOp": null,
+            "compareSize": null,
+            "constValue": null,
+            "edge": null,
+            "comment": null,
+            "constComment": null,
+            "expandable": false,
+            "expansion": null,
+            "children": [
+              {
+                "id": 24769,
+                "type": "AND",
+                "device": null,
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": [
+                  {
+                    "id": 24770,
+                    "type": "AND",
+                    "device": null,
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": [
+                      {
+                        "id": 24771,
+                        "type": "AND",
+                        "device": null,
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": null,
+                        "constComment": null,
+                        "expandable": false,
+                        "expansion": null,
+                        "children": [
+                          {
+                            "id": 24772,
+                            "type": "AND",
+                            "device": null,
+                            "compareOp": null,
+                            "compareSize": null,
+                            "constValue": null,
+                            "edge": null,
+                            "comment": null,
+                            "constComment": null,
+                            "expandable": false,
+                            "expansion": null,
+                            "children": [
+                              {
+                                "id": 24773,
+                                "type": "AND",
+                                "device": null,
+                                "compareOp": null,
+                                "compareSize": null,
+                                "constValue": null,
+                                "edge": null,
+                                "comment": null,
+                                "constComment": null,
+                                "expandable": false,
+                                "expansion": null,
+                                "children": [
+                                  {
+                                    "id": 24774,
+                                    "type": "AND",
+                                    "device": null,
+                                    "compareOp": null,
+                                    "compareSize": null,
+                                    "constValue": null,
+                                    "edge": null,
+                                    "comment": null,
+                                    "constComment": null,
+                                    "expandable": false,
+                                    "expansion": null,
+                                    "children": [
+                                      {
+                                        "id": 24775,
+                                        "type": "AND",
+                                        "device": null,
+                                        "compareOp": null,
+                                        "compareSize": null,
+                                        "constValue": null,
+                                        "edge": null,
+                                        "comment": null,
+                                        "constComment": null,
+                                        "expandable": false,
+                                        "expansion": null,
+                                        "children": [
+                                          {
+                                            "id": 24776,
+                                            "type": "AND",
+                                            "device": null,
+                                            "compareOp": null,
+                                            "compareSize": null,
+                                            "constValue": null,
+                                            "edge": null,
+                                            "comment": null,
+                                            "constComment": null,
+                                            "expandable": false,
+                                            "expansion": null,
+                                            "children": [
+                                              {
+                                                "id": 24777,
+                                                "type": "AND",
+                                                "device": null,
+                                                "compareOp": null,
+                                                "compareSize": null,
+                                                "constValue": null,
+                                                "edge": null,
+                                                "comment": null,
+                                                "constComment": null,
+                                                "expandable": false,
+                                                "expansion": null,
+                                                "children": [
+                                                  {
+                                                    "id": 24778,
+                                                    "type": "AND",
+                                                    "device": null,
+                                                    "compareOp": null,
+                                                    "compareSize": null,
+                                                    "constValue": null,
+                                                    "edge": null,
+                                                    "comment": null,
+                                                    "constComment": null,
+                                                    "expandable": false,
+                                                    "expansion": null,
+                                                    "children": [
+                                                      {
+                                                        "id": 24779,
+                                                        "type": "AND",
+                                                        "device": null,
+                                                        "compareOp": null,
+                                                        "compareSize": null,
+                                                        "constValue": null,
+                                                        "edge": null,
+                                                        "comment": null,
+                                                        "constComment": null,
+                                                        "expandable": false,
+                                                        "expansion": null,
+                                                        "children": [
+                                                          {
+                                                            "id": 24780,
+                                                            "type": "AND",
+                                                            "device": null,
+                                                            "compareOp": null,
+                                                            "compareSize": null,
+                                                            "constValue": null,
+                                                            "edge": null,
+                                                            "comment": null,
+                                                            "constComment": null,
+                                                            "expandable": false,
+                                                            "expansion": null,
+                                                            "children": [
+                                                              {
+                                                                "id": 24781,
+                                                                "type": "CONTACT",
+                                                                "device": "M360",
+                                                                "compareOp": null,
+                                                                "compareSize": null,
+                                                                "constValue": null,
+                                                                "edge": null,
+                                                                "comment": null,
+                                                                "constComment": null,
+                                                                "expandable": true,
+                                                                "expansion": null,
+                                                                "children": []
+                                                              },
+                                                              {
+                                                                "id": 24782,
+                                                                "type": "NOT_CONTACT",
+                                                                "device": "M303",
+                                                                "compareOp": null,
+                                                                "compareSize": null,
+                                                                "constValue": null,
+                                                                "edge": null,
+                                                                "comment": null,
+                                                                "constComment": null,
+                                                                "expandable": true,
+                                                                "expansion": null,
+                                                                "children": []
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "id": 24783,
+                                                            "type": "NOT_CONTACT",
+                                                            "device": "M308",
+                                                            "compareOp": null,
+                                                            "compareSize": null,
+                                                            "constValue": null,
+                                                            "edge": null,
+                                                            "comment": null,
+                                                            "constComment": null,
+                                                            "expandable": true,
+                                                            "expansion": null,
+                                                            "children": []
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "id": 24784,
+                                                        "type": "NOT_CONTACT",
+                                                        "device": "M313",
+                                                        "compareOp": null,
+                                                        "compareSize": null,
+                                                        "constValue": null,
+                                                        "edge": null,
+                                                        "comment": null,
+                                                        "constComment": null,
+                                                        "expandable": true,
+                                                        "expansion": null,
+                                                        "children": []
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "id": 24785,
+                                                    "type": "NOT_CONTACT",
+                                                    "device": "M318",
+                                                    "compareOp": null,
+                                                    "compareSize": null,
+                                                    "constValue": null,
+                                                    "edge": null,
+                                                    "comment": null,
+                                                    "constComment": null,
+                                                    "expandable": true,
+                                                    "expansion": null,
+                                                    "children": []
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "id": 24786,
+                                                "type": "NOT_CONTACT",
+                                                "device": "M318",
+                                                "compareOp": null,
+                                                "compareSize": null,
+                                                "constValue": null,
+                                                "edge": null,
+                                                "comment": null,
+                                                "constComment": null,
+                                                "expandable": true,
+                                                "expansion": null,
+                                                "children": []
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": 24787,
+                                            "type": "NOT_CONTACT",
+                                            "device": "M323",
+                                            "compareOp": null,
+                                            "compareSize": null,
+                                            "constValue": null,
+                                            "edge": null,
+                                            "comment": null,
+                                            "constComment": null,
+                                            "expandable": true,
+                                            "expansion": null,
+                                            "children": []
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": 24788,
+                                        "type": "NOT_CONTACT",
+                                        "device": "M328",
+                                        "compareOp": null,
+                                        "compareSize": null,
+                                        "constValue": null,
+                                        "edge": null,
+                                        "comment": null,
+                                        "constComment": null,
+                                        "expandable": true,
+                                        "expansion": null,
+                                        "children": []
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": 24789,
+                                    "type": "NOT_CONTACT",
+                                    "device": "M333",
+                                    "compareOp": null,
+                                    "compareSize": null,
+                                    "constValue": null,
+                                    "edge": null,
+                                    "comment": null,
+                                    "constComment": null,
+                                    "expandable": true,
+                                    "expansion": null,
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "id": 24790,
+                                "type": "NOT_CONTACT",
+                                "device": "M338",
+                                "compareOp": null,
+                                "compareSize": null,
+                                "constValue": null,
+                                "edge": null,
+                                "comment": null,
+                                "constComment": null,
+                                "expandable": true,
+                                "expansion": null,
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": 24791,
+                            "type": "NOT_CONTACT",
+                            "device": "M343",
+                            "compareOp": null,
+                            "compareSize": null,
+                            "constValue": null,
+                            "edge": null,
+                            "comment": null,
+                            "constComment": null,
+                            "expandable": true,
+                            "expansion": null,
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": 24792,
+                        "type": "NOT_CONTACT",
+                        "device": "M343",
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": null,
+                        "constComment": null,
+                        "expandable": true,
+                        "expansion": null,
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": 24793,
+                    "type": "NOT_CONTACT",
+                    "device": "M348",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": true,
+                    "expansion": null,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": 24794,
+                "type": "NOT_CONTACT",
+                "device": "M353",
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": true,
+                "expansion": null,
+                "children": []
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

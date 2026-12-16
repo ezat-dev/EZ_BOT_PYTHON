@@ -1,0 +1,93 @@
+/* 공통코드 관리(MstCommCodePage) 전용 — 좌측 그룹 목록 + 우측 코드값 표 */
+
+.ui-theme .cc-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+
+/* ── 좌측: 그룹 목록 ── */
+.ui-theme .cc-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  overflow: hidden;
+}
+.ui-theme .cc-sidebar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #eeeeee;
+  font-size: 12px;
+  font-weight: 600;
+  color: #888888;
+}
+.ui-theme .cc-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.ui-theme .cc-group-list li {
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555555;
+  border-left: 3px solid transparent;
+}
+.ui-theme .cc-group-list li:hover { background: #f9f9f9; }
+.ui-theme .cc-group-list li.active {
+  background: var(--ui-primary-l);
+  border-left-color: var(--ui-primary);
+  color: var(--ui-primary);
+  font-weight: 500;
+}
+.ui-theme .cc-group-list li small { display: block; font-size: 11px; color: var(--ui-light); margin-top: 2px; }
+.ui-theme .cc-group-list li.cc-empty { cursor: default; color: var(--ui-light); }
+.ui-theme .cc-group-list li.cc-empty:hover { background: transparent; }
+
+/* ── 우측 ── */
+.ui-theme .cc-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ui-theme .cc-main-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ui-theme .cc-main-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ui-text); display: inline; }
+.ui-theme .cc-main-head .cc-sub { margin-left: 8px; font-size: 12px; color: #888888; }
+.ui-theme .cc-main-head .cc-actions { display: flex; gap: 8px; }
+
+.ui-theme .cc-hint-banner {
+  padding: 8px 12px;
+  background: #faeeda;
+  border: 1px solid #ef9f27;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #854f0b;
+}
+
+.ui-theme .cc-fixed-hint { color: #854f0b; }
+
+/* 2026-12-02 좌/우 표 배치 */
+.ui-theme .ui-side.cc-side { width: 320px; }
+.ui-theme .cc-side .ui-side-h .ui-btn { margin-left: 6px; }
+.ui-theme .ui-main-h .cc-sub { font-weight: normal; font-size: 12px; color: #888; font-family: Consolas, monospace; }
+.ui-theme .ui-main-h .cc-count { font-size: 12px; color: #666; margin-right: 4px; }
+.ui-theme .ui-main .cc-hint-banner { margin: 10px 14px 0; flex-shrink: 0; }
+.ui-theme .ui-main .cc-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 14px; }
+.ui-theme .ui-main .cc-grid > * { flex: 1; min-height: 0; }
+.ui-theme .ui-main .cc-grid { position: relative; }

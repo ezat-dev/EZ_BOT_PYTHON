@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotMstTechinMapper">
+
+    <!-- 목록 조회 -->
+    <select id="getTechinList" parameterType="map" resultType="map">
+        SELECT
+            id, tech_no,
+            techin_val_001, techin_val_002, techin_val_003,
+            use_yn, created_at
+        FROM bot_mst_techin
+        WHERE 1=1
+        <if test="techHt != null and techHt != ''">
+            AND techin_val_002 = #{techHt}
+        </if>
+        <if test="useYn != null and useYn != ''">AND use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                tech_no         LIKE CONCAT('%', #{searchVal}, '%')
+             OR techin_val_002  LIKE CONCAT('%', #{searchVal}, '%')
+             OR techin_val_003  LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY tech_no ASC
+    </select>
+
+    <!-- 열처리종류 목록 -->
+    <select id="getHtList" resultType="map">
+        SELECT DISTINCT techin_val_002
+        FROM bot_mst_techin
+        WHERE techin_val_002 IS NOT NULL
+          AND use_yn = 'Y'
+        ORDER BY techin_val_002
+    </select>
+
+    <!-- 등록 -->
+    <insert id="insertTechin"
+            parameterType="BotMstTechin">
+        INSERT INTO bot_mst_techin (
+            tech_no,
+            techin_val_001, techin_val_002, techin_val_003,
+            use_yn, created_by
+        ) VALUES (
+            #{tech_no},
+            #{techin_val_001}, #{techin_val_002}, #{techin_val_003},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 -->
+    <update id="updateTechin"
+            parameterType="BotMstTechin">
+        UPDATE bot_mst_techin SET
+            techin_val_001 = #{techin_val_001},
+            techin_val_002 = #{techin_val_002},
+            techin_val_003 = #{techin_val_003},
+            use_yn         = #{use_yn},
+            updated_by     = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstTechin">
+        UPDATE bot_mst_techin SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+
+</mapper>

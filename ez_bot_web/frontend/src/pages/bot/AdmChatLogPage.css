@@ -1,0 +1,19 @@
+/* 대화이력 관리(AdmChatLogPage) 전용 — 구분(source) 뱃지 색. 원본 adm_chatlog.jsp의 .badge-* 그대로 */
+
+.ui-theme .chatlog-badge-faq     { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+.ui-theme .chatlog-badge-rag     { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+.ui-theme .chatlog-badge-parts   { background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; }
+.ui-theme .chatlog-badge-keyword { background: #fff8e1; color: #f57f17; border: 1px solid #ffe082; }
+.ui-theme .chatlog-badge-general { background: #fafafa; color: #999999; border: 1px solid #e0e0e0; }
+.ui-theme .chatlog-badge-db      { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; }
+
+.ui-theme .chatlog-empty { color: #cccccc; }
+
+/* 엑셀 다운로드 버튼(원본 .btn-success) */
+.ui-theme .chatlog-btn-excel {
+  background: var(--ui-success);
+  border-color: var(--ui-success);
+  color: #ffffff;
+  font-weight: 500;
+}
+.ui-theme .chatlog-btn-excel:hover:not(:disabled) { background: #1e7a47; }

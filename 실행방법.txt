@@ -1,7 +1,7 @@
 Fast API
 cd C:\Users\EZ_CHAT\ez_bot_master\ez_bot
 venv\Scripts\activate
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app.main:app --host 0.0.0.0 --port 8082 --reload
 
 
 React
@@ -11,7 +11,7 @@ npm run dev
 
 테스트페이지
 FastAPI Swagger:
-http://192.168.1.102:8000/docs
+http://192.168.1.102:8082/docs
 
 React 챗봇:
 http://192.168.1.102:5173

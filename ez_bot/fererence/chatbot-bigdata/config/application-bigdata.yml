@@ -1,0 +1,7 @@
+# 챗봇 백엔드 application.yml 에 추가할 내용
+bigdata:
+  base-url: http://192.168.1.102:8090     # 수집기 PC (지금은 개발 PC). 운영 수집기로 옮기면 이 주소만 바꾸기
+  api-key: ${BIGDATA_API_KEY}             # 환경 변수에서 주입. 키를 이 파일/깃에 직접 쓰지 마세요
+  timeout-sec: 10
+  # 시험용 시뮬레이터 값 변경 화면(iframe). 비우면 /api/bigdata/sim-panel-url 이 생기지 않습니다 - 운영에서는 비워 두기
+  sim-panel-key: ${BIGDATA_SIM_PANEL_KEY:}

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotMstFacilityMapper">
+
+    <!-- 설비 목록 조회 -->
+    <select id="getFacilityList" parameterType="map" resultType="map">
+        SELECT
+            id, fac_code, fac_name,
+            fac_type, fac_no, sort_order,
+            use_yn, created_at
+        FROM bot_mst_facility
+        WHERE 1=1
+        <if test="facType != null and facType != ''">
+            AND fac_type = #{facType}
+        </if>
+        <if test="useYn != null and useYn != ''">AND use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                fac_name LIKE CONCAT('%', #{searchVal}, '%')
+             OR fac_no   LIKE CONCAT('%', #{searchVal}, '%')
+             OR fac_type LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY sort_order ASC, fac_code ASC
+    </select>
+
+    <!-- 설비 유형 목록 (드롭다운) -->
+    <select id="getFacTypeList" resultType="map">
+        SELECT DISTINCT fac_type
+        FROM bot_mst_facility
+        WHERE fac_type IS NOT NULL
+          AND use_yn = 'Y'
+        ORDER BY fac_type
+    </select>
+
+    <!-- 설비 등록 -->
+    <insert id="insertFacility"
+            parameterType="BotMstFacility"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_mst_facility (
+            fac_code, fac_name, fac_type,
+            fac_no, sort_order, use_yn, created_by
+        ) VALUES (
+            #{fac_code}, #{fac_name}, #{fac_type},
+            #{fac_no}, #{sort_order}, 'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 설비 수정 -->
+    <update id="updateFacility"
+            parameterType="BotMstFacility">
+        UPDATE bot_mst_facility SET
+            fac_name   = #{fac_name},
+            fac_type   = #{fac_type},
+            fac_no     = #{fac_no},
+            sort_order = #{sort_order},
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstFacility">
+        UPDATE bot_mst_facility SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- ================================
+         설비 코멘트 (상세 스펙)
+    ================================ -->
+
+    <!-- 설비별 코멘트 목록 -->
+    <select id="getCommentList" parameterType="map" resultType="map">
+        SELECT
+            id, fac_code, col_name,
+            col_comment, col_value,
+            col_unit, sort_order, use_yn
+        FROM bot_mst_facility_comment
+        WHERE fac_code = #{facCode}
+          AND use_yn   = 'Y'
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 코멘트 등록 -->
+    <insert id="insertComment"
+            parameterType="BotMstFacilityComment">
+        INSERT INTO bot_mst_facility_comment (
+            fac_code, col_name, col_comment,
+            col_value, col_unit, sort_order,
+            use_yn, created_by
+        ) VALUES (
+            #{fac_code}, #{col_name}, #{col_comment},
+            #{col_value}, #{col_unit}, #{sort_order},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 코멘트 수정 -->
+    <update id="updateComment"
+            parameterType="BotMstFacilityComment">
+        UPDATE bot_mst_facility_comment SET
+            col_comment = #{col_comment},
+            col_value   = #{col_value},
+            col_unit    = #{col_unit},
+            sort_order  = #{sort_order},
+            updated_by  = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 코멘트 삭제 (논리삭제) -->
+    <update id="deleteComment"
+            parameterType="BotMstFacilityComment">
+        UPDATE bot_mst_facility_comment SET
+            use_yn     = 'N',
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

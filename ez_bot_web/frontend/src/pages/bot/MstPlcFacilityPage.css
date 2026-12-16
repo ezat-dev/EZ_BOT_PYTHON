@@ -1,0 +1,93 @@
+/* 기준관리 > 설비별 PLC(MstPlcFacilityPage) — 왼쪽 설비 목록 / 오른쪽 연결 PLC */
+
+.ui-theme .pf-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.ui-theme .pf-split > .ui-panel { min-width: 0; }
+.ui-theme .pf-split > .ui-panel:first-child { flex: 1.3; }
+.ui-theme .pf-split > .ui-panel:last-child { flex: 1; }
+
+@media (max-width: 1100px) {
+  .ui-theme .pf-split { flex-direction: column; }
+}
+
+.ui-theme .pf-grid .tabulator-row.pf-row-selected { background: var(--sel); font-weight: bold; }
+
+.ui-theme .pf-selected {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-primary);
+  white-space: nowrap;
+}
+.ui-theme .pf-selected.is-empty { color: var(--ui-light); font-weight: 400; }
+.ui-theme .pf-push-right { margin-left: auto; display: flex; gap: 6px; }
+
+.ui-theme .pf-body { display: flex; flex-direction: column; gap: 12px; padding: 12px; height: 100%; overflow: auto; }
+.ui-theme .pf-hint { font-size: 12px; color: var(--ui-muted); line-height: 1.5; }
+.ui-theme .pf-empty { padding: 24px 8px; text-align: center; color: var(--ui-light); font-size: 13px; }
+
+.ui-theme .pf-add { display: flex; gap: 6px; }
+.ui-theme .pf-add select { flex: 1; min-width: 0; }
+
+.ui-theme .pf-list { display: flex; flex-direction: column; gap: 6px; }
+.ui-theme .pf-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+}
+.ui-theme .pf-item.is-off { opacity: 0.6; }
+.ui-theme .pf-order {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eef2ff;
+  color: var(--ui-primary);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ui-theme .pf-name { flex: 1; min-width: 0; }
+.ui-theme .pf-name strong { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .pf-name span { font-size: 12px; color: var(--ui-muted); }
+.ui-theme .pf-item-actions { flex: none; display: flex; gap: 4px; }
+.ui-theme .pf-dirty { font-size: 12px; color: #c2410c; }
+
+/* 탭 — 설비 ↔ PLC 연결 / 통신 PLC */
+.ui-theme .pf-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; }
+.ui-theme .pf-tab {
+  padding: 8px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+.ui-theme .pf-tab.is-active { color: var(--ui-primary); border-bottom-color: var(--ui-primary); font-weight: 600; }
+.ui-theme .pf-tab-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.ui-theme .pf-io { font-size: 12px; color: var(--ui-muted); white-space: nowrap; }
+
+/* 통신 PLC 탭 */
+.ui-theme .cp-wrap { display: flex; flex-direction: column; height: 100%; }
+.ui-theme .cp-hint { padding: 10px 12px 6px; }
+.ui-theme .cp-grid { flex: 1; min-height: 0; }
+.ui-theme .cp-muted { color: var(--ui-light); font-size: 12px; }
+.ui-theme .cp-msg { font-size: 12px; color: var(--ui-muted); }
+.ui-theme .cp-result { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .cp-badge-bad { background: #fee2e2; color: #b91c1c; }
+.ui-theme .cp-gw { font-size: 12px; margin-left: 6px; }
+.ui-theme .cp-gw.is-on { color: #15803d; }
+.ui-theme .cp-gw.is-off { color: #b91c1c; }

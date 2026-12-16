@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 사용자별 볼 수 있는 설비(bot_adm_user_facility, 2026-12-07). 행이 없으면 전체, 메인관리자는 항상 전체. -->
+<mapper namespace="BotAdmUserFacilityMapper">
+
+    <!-- 로그인 ID → 등급 + 지정 설비(없으면 fac_code NULL 한 행). 사용자가 없으면 0행. -->
+    <select id="getScopeByLoginId" parameterType="string" resultType="map">
+        SELECT u.user_val_009 AS gradeCode, uf.fac_code AS facCode
+        FROM bot_mst_user u
+        LEFT JOIN bot_adm_user_facility uf ON uf.user_id = u.id
+        WHERE u.user_val_011 = #{loginId} AND u.use_yn = 'Y'
+    </select>
+
+    <!-- 사용자 한 명의 지정 설비 -->
+    <select id="getFacCodesByUserId" parameterType="long" resultType="string">
+        SELECT fac_code FROM bot_adm_user_facility WHERE user_id = #{userId} ORDER BY fac_code
+    </select>
+
+    <delete id="deleteByUserId" parameterType="long">
+        DELETE FROM bot_adm_user_facility WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertFacCodes" parameterType="map">
+        INSERT INTO bot_adm_user_facility (user_id, fac_code, created_by) VALUES
+        <foreach collection="facCodes" item="c" separator=",">
+            (#{userId}, #{c}, #{createdBy})
+        </foreach>
+    </insert>
+
+    <!-- 설비 관리 화면의 행 id → 설비코드 (수정·토글 때 볼 수 있는 설비인지 확인) -->
+    <select id="getFacCodeOfFacility" parameterType="long" resultType="string">
+        SELECT fac_code FROM bot_mst_facility WHERE id = #{id}
+    </select>
+
+    <select id="getFacCodeOfFacilityComment" parameterType="long" resultType="string">
+        SELECT fac_code FROM bot_mst_facility_comment WHERE id = #{id}
+    </select>
+
+    <!-- 설비에 딸린 PLC — bot_adm_plc.fac_code 또는 bot_adm_plc_facility 연결 (2026-12-07) -->
+    <select id="getPlcsOfFacilities" parameterType="map" resultType="map">
+        SELECT p.id AS id, p.plc_code AS plcCode
+        FROM bot_adm_plc p
+        WHERE p.fac_code IN <foreach collection="facCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+           OR p.id IN (SELECT pf.plc_id FROM bot_adm_plc_facility pf
+                       WHERE pf.use_yn = 'Y'
+                         AND pf.fac_code IN <foreach collection="facCodes" item="c" open="(" separator="," close=")">#{c}</foreach>)
+    </select>
+
+    <!-- 설비에 딸린 데이터 출처(src_db) — 설비 매핑·동기화 설정에서. 그 출처의 스키마 이름(db_schema/db_name)도 같이 -->
+    <select id="getSourcesOfFacilities" parameterType="map" resultType="string">
+        SELECT x.src_db FROM (
+            SELECT src_db FROM bot_adm_mapping_fac WHERE use_yn = 'Y'
+               AND fac_code IN <foreach collection="facCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+            UNION
+            SELECT src_db FROM bot_adm_sync_config WHERE use_yn = 'Y'
+               AND fac_code IN <foreach collection="facCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        ) x
+        JOIN bot_adm_source s ON s.src_db = x.src_db
+        WHERE s.source_kind NOT IN ('BIGDATA_API', 'PLC_API')
+    </select>
+
+    <select id="getSchemasOfSources" parameterType="map" resultType="string">
+        SELECT db_schema FROM bot_adm_source WHERE db_schema IS NOT NULL AND db_schema != ''
+           AND src_db IN <foreach collection="srcs" item="c" open="(" separator="," close=")">#{c}</foreach>
+        UNION
+        SELECT db_name FROM bot_adm_source WHERE db_name IS NOT NULL AND db_name != ''
+           AND src_db IN <foreach collection="srcs" item="c" open="(" separator="," close=")">#{c}</foreach>
+    </select>
+
+    <!-- 설비 하나에 매이지 않는 공용 출처(수집기·PLC 게이트웨이) — 설비 제한 사용자도 조회만 -->
+    <select id="getGlobalSources" resultType="string">
+        SELECT src_db FROM bot_adm_source WHERE source_kind IN ('BIGDATA_API', 'PLC_API')
+    </select>
+
+    <!-- 행 id → 설비코드. table 은 BotScopeRegistry 의 고정 목록(또는 이름 검사한 *_comment 표)만 들어온다 -->
+    <select id="getFacCodeOfRow" parameterType="map" resultType="string">
+        SELECT fac_code FROM ${table} WHERE id = #{id}
+    </select>
+
+    <select id="getPlcIdOfCategory" parameterType="long" resultType="long">
+        SELECT plc_id FROM bot_adm_plc_category WHERE id = #{id}
+    </select>
+
+
+</mapper>

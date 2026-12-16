@@ -1,0 +1,13 @@
+/* 사용자 관리(MstUserPage) 전용 — 등급 뱃지. 기본 모양은 common.css의 .ui-badge를 쓴다. */
+
+.ui-theme .user-badge-admin {
+  background: var(--sel);
+  color: var(--grp-t);
+  border: 1px solid var(--grp);
+}
+
+.ui-theme .user-badge-main-admin {
+  background: #fff5f5;
+  color: #c53030;
+  border: 1px solid #feb2b2;
+}

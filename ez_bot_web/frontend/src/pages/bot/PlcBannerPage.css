@@ -1,0 +1,58 @@
+/* PLC관리 > 알림 설정(테스트·이력) — 좌/우 배치(ui-split), 본문 전체 스크롤 없음(안쪽 패널만), 머리글 띠는 테마색(--grp/--grp-t) */
+.ui-theme .nt-root { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.ui-theme .nt-root > .ui-split { padding: 1px 3px 3px 1px; }
+
+/* 탭 */
+.ui-theme .nt-tabs { display: flex; gap: 0; flex-shrink: 0; border-bottom: 1px solid var(--line, #d6d9de); }
+.ui-theme .nt-tab {
+  padding: 7px 18px; border: 1px solid transparent; border-bottom: none; background: none; font: inherit; font-size: 13px;
+  color: #444; cursor: pointer; margin-bottom: -1px; border-radius: 2px 2px 0 0;
+}
+.ui-theme .nt-tab:hover { background: #f5f6f7; }
+.ui-theme .nt-tab.is-on { background: var(--sel); font-weight: bold; color: #222; border-color: var(--line, #d6d9de); border-bottom: 1px solid var(--sel); }
+
+/* 머리글 띠 — 테마색 */
+.ui-theme .nt-root .ui-side-table thead th,
+.ui-theme .nt-root .nt-table thead th { background: var(--grp); color: var(--grp-t); font-weight: bold; }
+
+.ui-theme .nt-sub { font-weight: normal; color: #666; font-size: 12px; }
+.ui-theme .nt-empty { color: #999; text-align: center; padding: 14px 8px; font-size: 12px; }
+.ui-theme .nt-c { text-align: center !important; }
+
+.ui-theme .nt-root input[type=number], .ui-theme .nt-root input[type=text], .ui-theme .nt-root input[type=date], .ui-theme .nt-root select {
+  font-family: inherit; font-size: 12px; height: 28px; padding: 0 6px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; color: #222; background: #fff;
+}
+.ui-theme .nt-root input:focus, .ui-theme .nt-root select:focus { outline: none; border-color: var(--point, #2c6e74); }
+
+/* 표 */
+.ui-theme .nt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .nt-table th, .ui-theme .nt-table td {
+  border: 1px solid var(--line, #d6d9de); padding: 0 8px; height: 30px; text-align: left; vertical-align: middle; color: #222; white-space: nowrap;
+}
+.ui-theme .nt-table thead th { position: sticky; top: 0; z-index: 1; height: 29px; }
+.ui-theme .nt-table tr.is-alarm td { background: var(--alarm-bg, #fdecea); }
+.ui-theme .nt-ell { overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .nt-grid { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .nt-grid > .nt-table tr > :first-child { border-left: none; }
+.ui-theme .nt-grid > .nt-table tr > :last-child { border-right: none; }
+.ui-theme .nt-grid > .nt-table thead th { border-top: none; }
+.ui-theme .nt-list tbody tr:hover td { background: #f5f6f7; }
+.ui-theme .nt-list tbody tr.is-alarm:hover td { background: var(--alarm-bg, #fdecea); }
+
+/* 테스트 폼 (왼쪽) */
+.ui-theme .ui-side.nt-side-wide { width: 320px; }
+.ui-theme .ui-side-top select { height: 28px; }
+.ui-theme .nt-tform { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ui-theme .nt-tform label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; }
+.ui-theme .nt-tform-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ui-theme .nt-tform input, .ui-theme .nt-tform select { width: 100%; min-width: 0; box-sizing: border-box; }
+.ui-theme .nt-tform .ui-btn { align-self: flex-end; margin-top: 4px; }
+.ui-theme .ui-side-foot { line-height: 1.5; }
+
+/* 이력 */
+.ui-theme .nt-hist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 1px 3px 3px 1px; }
+.ui-theme .nt-hist > .ui-main { flex: 1; }
+.ui-theme .nt-filter { padding: 8px 12px; gap: 14px; flex-shrink: 0; }
+.ui-theme .nt-filter .ui-filter-item { gap: 6px; font-size: 12px; }
+.ui-theme .nt-filter select { min-width: 110px; }
+.ui-theme .nt-pre, .ui-theme .nt-table td.nt-pre { white-space: pre-line; height: auto; padding-top: 3px; padding-bottom: 3px; line-height: 1.35; }   /* 알림 내용 "기준 : …" / "현재 …" 두 줄 (2026-12-08) */

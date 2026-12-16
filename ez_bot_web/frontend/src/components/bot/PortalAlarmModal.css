@@ -1,0 +1,25 @@
+/* 관리 포털 정중앙 알람 창 (2026-12-07) */
+.ui-theme .pam-overlay {
+  position: fixed; inset: 0; z-index: 9990; background: rgba(0, 0, 0, .35);
+  display: flex; align-items: center; justify-content: center;
+}
+.ui-theme .pam-box {
+  width: min(760px, 92vw); max-height: 80vh; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #b9bfc6; border-radius: 3px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+}
+.ui-theme .pam-head { background: var(--point); color: #fff; font-weight: bold; font-size: 15px; padding: 11px 16px; }
+.ui-theme .pam-sub { padding: 8px 16px; font-size: 12px; color: #444; border-bottom: 1px solid var(--line); }
+.ui-theme .pam-body { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .pam-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+.ui-theme .pam-table td { border-bottom: 1px solid #e3e6e9; padding: 6px 10px; color: #222; vertical-align: top; }
+.ui-theme .pam-group td {
+  position: sticky; top: 0; z-index: 1; background: var(--grp); color: var(--grp-t);
+  font-weight: bold; padding: 5px 10px;
+}
+.ui-theme .pam-table tr.is-fault td { background: var(--alarm-bg, #fdecea); }
+.ui-theme .pam-table tr.is-warn td { background: #fdf6e7; }
+.ui-theme .pam-c { text-align: center; white-space: nowrap; }
+.ui-theme .pam-item { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .pam-content { white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ui-theme .pam-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }

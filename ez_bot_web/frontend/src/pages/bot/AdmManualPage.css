@@ -1,0 +1,165 @@
+/* 매뉴얼 관리(AdmManualPage) 전용 — 좌측 문서유형 트리 + 우측 파일목록, 업로드/분류/보기 모달 */
+
+.ui-theme .mn-layout { flex: 1; min-height: 0; display: flex; gap: 16px; }
+
+/* ── 좌측 트리 ── */
+.ui-theme .mn-tree-panel {
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  overflow: hidden;
+}
+.ui-theme .mn-tree-head { padding: 12px 14px; border-bottom: 1px solid #eeeeee; flex-shrink: 0; }
+.ui-theme .mn-tree-head .ui-btn { width: 100%; justify-content: center; }
+.ui-theme .mn-tree-scroll { flex: 1; overflow-y: auto; padding: 0; }
+.ui-theme .mn-tree-hint { color: var(--ui-light); font-size: 12px; }
+/* 한 줄 리스트 행 (2026-12-02 UI 지침 2·7번) — 30px, 얇은 구분선, 선택은 연한 배경 + 굵게, 하위는 들여쓰기만 */
+.ui-theme .mn-tree-node {
+  display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px;
+  border-bottom: 1px solid #eef0f2; cursor: pointer; font-size: 13px; color: #222; user-select: none;
+}
+.ui-theme .mn-tree-node:hover { background: #f5f6f7; }
+.ui-theme .mn-tree-node.selected { background: var(--sel); font-weight: bold; }
+.ui-theme .mn-tree-node.child { padding-left: 30px; }
+.ui-theme .mn-caret { width: 14px; flex-shrink: 0; text-align: center; font-weight: bold; color: var(--sub, #666); }
+.ui-theme .mn-caret.empty { visibility: hidden; }
+.ui-theme .mn-tree-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .mn-tree-count {
+  min-width: 18px; padding: 0 5px; border-radius: 2px; background: #eef0f2; color: var(--sub, #666);
+  font-size: 11px; font-weight: normal; text-align: center; line-height: 16px;
+}
+.ui-theme .mn-tree-foot {
+  border-top: 1px solid #eeeeee;
+  padding: 12px 14px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #555555;
+}
+
+/* ── 우측 파일목록 ── */
+.ui-theme .mn-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.ui-theme .mn-content-head { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+.ui-theme .mn-content-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ui-text); }
+.ui-theme .mn-content-head .mn-path { color: var(--ui-primary); }
+
+/* 표 안 배지 */
+.ui-theme .mn-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.ui-theme .mn-badge-common { background: #e9d8fd; color: #6b46c1; }
+.ui-theme .mn-badge-fac { background: #ebf8ff; color: var(--grp-t); }
+.ui-theme .mn-badge-uncat { background: #fff5f5; color: #c53030; cursor: pointer; }
+.ui-theme .mn-badge-ok { background: #f0fff4; color: #2f855a; }
+.ui-theme .mn-badge-processing { background: #fffbea; color: #92400e; }
+.ui-theme .mn-badge-ocr { background: #fff5f5; color: #c53030; margin-left: 4px; }
+.ui-theme .mn-dash { color: #cbd5e0; }
+.ui-theme .mn-filename { cursor: pointer; }
+
+/* ── 업로드 모달 ── */
+.ui-theme .mn-muted { font-weight: normal; color: #999999; }
+.ui-theme .mn-radio-group { display: flex; gap: 16px; align-items: center; }
+.ui-theme .mn-radio-group label,
+.ui-theme .mn-fac-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: normal;
+  font-size: 13px;
+  color: #333333;
+}
+.ui-theme .mn-radio-group input,
+.ui-theme .mn-fac-list input { width: auto; margin: 0; }
+.ui-theme .mn-fac-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #eeeeee;
+  border-radius: 6px;
+  padding: 10px;
+  margin-top: 8px;
+}
+.ui-theme .mn-fac-list label { padding: 4px 6px; border-radius: 4px; }
+.ui-theme .mn-fac-list label:hover { background: #f7fafc; }
+
+.ui-theme .mn-drop-row { display: flex; gap: 12px; }
+.ui-theme .mn-drop-zone {
+  border: 2px dashed #cbd5e0;
+  border-radius: 8px;
+  padding: 24px 12px;
+  text-align: center;
+  cursor: pointer;
+  background: #fafbfc;
+  transition: all 0.15s ease;
+  font-size: 13px;
+  color: #718096;
+  min-height: 110px;
+  min-width: 0;
+}
+.ui-theme .mn-drop-zone:hover { border-color: var(--point); background: #f5f9ff; }
+.ui-theme .mn-drop-zone.drag-over { border-color: var(--ui-primary); background: var(--sel); color: var(--ui-primary); font-weight: 600; }
+.ui-theme .mn-preview-zone { cursor: default; text-align: left; overflow-y: auto; height: 110px; padding: 10px; }
+.ui-theme .mn-preview-zone:hover { border-color: #cbd5e0; background: #fafbfc; }
+.ui-theme .mn-preview-empty { color: #bbbbbb; text-align: center; padding-top: 8px; }
+.ui-theme .mn-preview-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+.ui-theme .mn-file-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: #333333;
+}
+.ui-theme .mn-file-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .mn-file-chip-remove {
+  background: none;
+  border: none;
+  color: #a32d2d;
+  cursor: pointer;
+  font-size: 13px;
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 0 4px;
+}
+.ui-theme .mn-file-chip-remove:hover { color: #7a1f1f; }
+
+.ui-theme .mn-progress { margin-top: 10px; }
+.ui-theme .mn-progress-text { display: flex; justify-content: space-between; font-size: 12px; color: #666666; margin-bottom: 4px; }
+.ui-theme .mn-progress-track { background: #e2e8f0; border-radius: 6px; height: 8px; overflow: hidden; }
+.ui-theme .mn-progress-bar { background: var(--ui-primary); height: 100%; transition: width 0.25s ease; }
+
+/* ── 분류 관리 모달 ── */
+.ui-theme .mn-cat-grid { position: relative; height: 220px; margin-bottom: 16px; }
+.ui-theme .mn-cat-grid .tabulator-row { cursor: pointer; }
+.ui-theme .mn-cat-grid .tabulator-row.mn-cat-row-selected { background: var(--sel) !important; }
+.ui-theme .mn-cat-form { border-top: 1px solid #eeeeee; padding-top: 14px; }
+.ui-theme .mn-cat-form-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.ui-theme .mn-cat-form-actions { display: flex; gap: 8px; justify-content: flex-end; padding-bottom: 16px; }
+
+/* ── 파일 보기 모달 ── */
+.ui-theme .mn-view-wrap { display: flex; flex-direction: column; height: 72vh; }
+.ui-theme .mn-sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+.ui-theme .mn-view-body { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .mn-view-iframe { width: 100%; height: 100%; border: none; }
+.ui-theme .mn-view-msg { color: #999999; }
+.ui-theme .mn-view-msg.is-error { color: #e53e3e; }
+.ui-theme .mn-excel-area table { border-collapse: collapse; font-size: 12.5px; }
+.ui-theme .mn-excel-area td,
+.ui-theme .mn-excel-area th { border: 1px solid #e2e8f0; padding: 4px 8px; white-space: nowrap; }

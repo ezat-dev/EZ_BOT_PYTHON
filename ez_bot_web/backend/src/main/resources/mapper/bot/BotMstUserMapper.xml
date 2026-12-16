@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotMstUserMapper">
+
+    <!-- ✅ 로그인ID(user_val_011)로 사용자 1건 조회 — 등급/허용메뉴 확인용 -->
+    <select id="getUserByLoginId" parameterType="string" resultType="map">
+        SELECT id, user_val_002 AS userName, user_val_011 AS loginId,
+               user_val_008 AS gradeName, user_val_009 AS gradeCode,
+               allowed_menu AS allowedMenu
+        FROM bot_mst_user
+        WHERE user_val_011 = #{loginId} AND use_yn = 'Y'
+        LIMIT 1
+    </select>
+
+    <!-- 목록 조회 -->
+    <select id="getUserList" parameterType="map" resultType="map">
+        SELECT
+            id,
+            user_val_001, user_val_002, user_val_003,
+            user_val_004, user_val_005, user_val_006,
+            user_val_007, user_val_008, user_val_009,
+            user_val_010, user_val_011, user_val_012,
+            user_val_013, user_val_014, user_val_015,
+            user_val_016, user_val_017, user_val_018,
+            user_val_019, sort_order,
+            use_yn, created_at,
+            <!-- 볼 수 있는 설비(2026-12-07) — 콤마 구분, 비어 있으면 전체 -->
+            (SELECT GROUP_CONCAT(uf.fac_code ORDER BY uf.fac_code SEPARATOR ',')
+               FROM bot_adm_user_facility uf WHERE uf.user_id = bot_mst_user.id) AS fac_codes
+        FROM bot_mst_user
+        WHERE 1=1
+        <if test="userBuso != null and userBuso != ''">
+            AND user_val_003 = #{userBuso}
+        </if>
+        <if test="useYn != null and useYn != ''">AND use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                user_val_002 LIKE CONCAT('%', #{searchVal}, '%')
+             OR user_val_011 LIKE CONCAT('%', #{searchVal}, '%')
+             OR user_val_003 LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 부서 목록 -->
+    <select id="getBusoList" resultType="map">
+        SELECT DISTINCT user_val_003
+        FROM bot_mst_user
+        WHERE user_val_003 IS NOT NULL
+          AND use_yn = 'Y'
+        ORDER BY user_val_003
+    </select>
+
+    <!-- 등록 -->
+    <!-- user_code(작업자코드)는 NOT NULL·UNIQUE 인데 화면에 칸이 없다 — 사용자번호가 있으면 그것, 없으면 UUID(2026-12-07).
+         새 id 는 볼 수 있는 설비 저장에 쓴다(useGeneratedKeys). -->
+    <insert id="insertUser"
+            parameterType="BotMstUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_mst_user (
+            user_code,
+            user_val_001, user_val_002, user_val_003,
+            user_val_004, user_val_005, user_val_008,
+            user_val_009, user_val_011, user_val_012, user_val_013,
+            sort_order, use_yn, created_by
+        ) VALUES (
+            COALESCE(NULLIF(#{user_val_001}, ''), REPLACE(UUID(), '-', '')),
+            #{user_val_001}, #{user_val_002}, #{user_val_003},
+
+            #{user_val_004}, #{user_val_005}, #{user_val_008},
+            #{user_val_009}, #{user_val_011}, #{user_val_012}, #{user_val_013},
+            #{sort_order}, 'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 -->
+    <update id="updateUser"
+            parameterType="BotMstUser">
+        UPDATE bot_mst_user SET
+            user_val_001 = #{user_val_001},
+            user_val_002 = #{user_val_002},
+            user_val_003 = #{user_val_003},
+            user_val_004 = #{user_val_004},
+            user_val_005 = #{user_val_005},
+            user_val_008 = #{user_val_008},
+            user_val_009 = #{user_val_009},
+            user_val_011 = #{user_val_011},
+            user_val_013 = #{user_val_013},
+            sort_order   = #{sort_order},
+            use_yn       = #{use_yn},
+            updated_by   = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstUser">
+        UPDATE bot_mst_user SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 삭제 (논리삭제) -->
+    <update id="deleteUser"
+            parameterType="BotMstUser">
+        UPDATE bot_mst_user SET
+            use_yn     = 'N',
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

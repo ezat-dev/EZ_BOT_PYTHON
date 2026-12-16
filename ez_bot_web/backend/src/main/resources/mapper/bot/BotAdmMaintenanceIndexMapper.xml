@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotAdmMaintenanceIndexMapper">
+
+    <!-- 전체 노드 목록 (모든 설비) — 화면에서 한 번에 받아 parent_id로 트리를 재구성함 -->
+    <select id="getIndexList" resultType="map">
+        SELECT id, fac_code, parent_id, name, sort_order, summary, use_yn, created_at
+        FROM bot_adm_maintenance_index
+        WHERE use_yn = 'Y'
+        AND (bot_adm_maintenance_index.fac_code IS NULL OR bot_adm_maintenance_index.fac_code = '' OR EXISTS (SELECT 1 FROM bot_mst_facility af WHERE af.fac_code = bot_adm_maintenance_index.fac_code AND af.use_yn = 'Y'))  <!-- 설비관리 사용 설비만 (2026-12-08) -->
+        ORDER BY fac_code, parent_id, sort_order, name
+    </select>
+
+    <!-- 노드 1건 상세 — id로 바로 조회 -->
+    <select id="getIndexDetail" parameterType="long" resultType="map">
+        SELECT id, fac_code, parent_id, name, sort_order, summary, use_yn, created_at
+        FROM bot_adm_maintenance_index
+        WHERE id = #{id} AND use_yn = 'Y'
+    </select>
+
+    <insert id="insertIndex"
+            parameterType="BotAdmMaintenanceIndex"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_maintenance_index
+            (fac_code, parent_id, name, sort_order, summary, use_yn, created_by)
+        VALUES
+            (#{fac_code}, #{parent_id}, #{name}, #{sort_order}, #{summary}, 'Y', #{created_by})
+    </insert>
+
+    <!-- 요약 저장 (이름은 안 건드림) -->
+    <update id="updateIndex" parameterType="BotAdmMaintenanceIndex">
+        UPDATE bot_adm_maintenance_index SET
+            summary    = #{summary},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 이름변경 — 이 한 줄만 바꾸면 끝 (하위는 parent_id로 연결돼있어 영향 없음) -->
+    <update id="renameIndex" parameterType="BotAdmMaintenanceIndex">
+        UPDATE bot_adm_maintenance_index SET
+            name = #{name}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 실제 삭제 (이 노드 한 건만 — 하위 노드까지 지우는 건 호출부에서 각 id마다 반복 호출) -->
+    <delete id="deleteIndex" parameterType="BotAdmMaintenanceIndex">
+        DELETE FROM bot_adm_maintenance_index
+        WHERE id = #{id}
+    </delete>
+
+    <!-- ══ 정렬순서 이동용 ══ -->
+    <select id="getIndexById" parameterType="long" resultType="map">
+        SELECT id, fac_code, parent_id, sort_order
+        FROM bot_adm_maintenance_index
+        WHERE id = #{id}
+    </select>
+
+    <select id="getMaxSortOrder" parameterType="map" resultType="int">
+        SELECT COALESCE(MAX(sort_order), 0)
+        FROM bot_adm_maintenance_index
+        WHERE fac_code = #{facCode} AND use_yn = 'Y'
+        <if test="parentId != null">AND parent_id = #{parentId}</if>
+        <if test="parentId == null">AND parent_id IS NULL</if>
+    </select>
+
+    <!-- direction='up'이면 나보다 작은 sort_order 중 가장 큰 것(바로 위, 같은 부모 안에서만),
+         direction='down'이면 나보다 큰 sort_order 중 가장 작은 것(바로 아래, 같은 부모 안에서만) -->
+    <select id="getAdjacentSibling" parameterType="map" resultType="map">
+        SELECT id, sort_order
+        FROM bot_adm_maintenance_index
+        WHERE fac_code = #{facCode} AND use_yn = 'Y'
+        <if test="parentId != null">AND parent_id = #{parentId}</if>
+        <if test="parentId == null">AND parent_id IS NULL</if>
+        <if test="direction == 'up'">
+            AND sort_order &lt; #{sortOrder}
+            ORDER BY sort_order DESC
+        </if>
+        <if test="direction == 'down'">
+            AND sort_order &gt; #{sortOrder}
+            ORDER BY sort_order ASC
+        </if>
+        LIMIT 1
+    </select>
+
+    <update id="updateSortOrder" parameterType="map">
+        UPDATE bot_adm_maintenance_index
+        SET sort_order = #{sortOrder}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

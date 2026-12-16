@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- BotSysSchemaColumnCommentMapper.xml -->
+<!-- tableName은 Service 계층에서 화이트리스트 검증 후 넘어오므로 여기서는 그대로 치환한다 -->
+<mapper namespace="BotSysSchemaColumnCommentMapper">
+
+    <!-- 설비 목록 -->
+    <select id="getFacilities" resultType="map">
+        SELECT
+            fac_code AS facCode,
+            fac_name AS facName,
+            fac_no   AS facNo,
+            fac_type AS facType
+        FROM bot_mst_facility
+        WHERE use_yn = 'Y'
+        ORDER BY fac_code
+    </select>
+
+    <!-- 코멘트 목록 (설비 기준) -->
+    <select id="getComments" parameterType="map"
+            resultType="BotSysSchemaColumnComment">
+        SELECT
+            id,
+            fac_code    AS facCode,
+            col_name    AS colName,
+            col_comment AS colComment,
+            col_unit    AS colUnit,
+            scale_factor AS scaleFactor,
+            sort_order  AS sortOrder,
+            use_yn      AS useYn
+        FROM `${tableName}`
+        WHERE fac_code = #{facCode}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 코멘트 추가 -->
+    <insert id="addComment" parameterType="map"
+            useGeneratedKeys="true" keyProperty="dto.id">
+        INSERT INTO `${tableName}`
+            (fac_code, col_name, col_comment, col_unit, scale_factor, sort_order, use_yn, created_at)
+        VALUES
+            (#{dto.facCode}, #{dto.colName}, #{dto.colComment}, #{dto.colUnit},
+             #{dto.scaleFactor}, #{dto.sortOrder}, #{dto.useYn}, NOW())
+    </insert>
+
+    <!-- 코멘트 수정 -->
+    <update id="modifyComment" parameterType="map">
+        UPDATE `${tableName}`
+        SET
+            col_name    = #{dto.colName},
+            col_comment = #{dto.colComment},
+            col_unit    = #{dto.colUnit},
+            scale_factor = #{dto.scaleFactor},
+            sort_order  = #{dto.sortOrder},
+            use_yn      = #{dto.useYn},
+            updated_at  = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 코멘트 삭제 -->
+    <delete id="deleteComment" parameterType="map">
+        DELETE FROM `${tableName}`
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

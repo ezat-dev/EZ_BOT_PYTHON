@@ -1,0 +1,33 @@
+/* PLC관리 > I/O 마스터 관리 */
+.ui-theme .iop-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ui-theme .iop-bar > label { font-size: 13px; font-weight: 600; }
+.ui-theme .iop-spacer { flex: 1; }
+
+.ui-theme .iop-sample-bar {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 8px;
+  padding: 8px 12px; border-radius: 6px; font-size: 12px;
+  background: #fff7e6; color: #92400e; border: 1px solid #fde4b5;
+}
+.ui-theme .iop-sample-bar .ui-btn { margin-left: auto; }
+
+.ui-theme .iop-addr { font-family: Consolas, monospace; font-weight: 600; color: var(--grp-t); }
+.ui-theme .iop-dim { color: #94a3b8; }
+.ui-theme .iop-badge { padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; background: #fff7e6; color: #b45309; }
+.ui-theme .iop-foot { margin-top: 6px; font-size: 12px; color: #94a3b8; }
+
+.ui-theme .iop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
+.ui-theme .iop-grid .iop-wide { grid-column: 1 / -1; }
+@media (max-width: 720px) { .ui-theme .iop-grid { grid-template-columns: 1fr; } }
+
+.ui-theme .iop-preview {
+  margin-bottom: 6px; padding: 9px 12px; border-radius: 6px;
+  background: #f1f5f9; border: 1px dashed #cbd5e1;
+  font-family: Consolas, monospace; font-size: 12px; color: #1e293b; line-height: 1.6; word-break: break-all;
+}
+.ui-theme .iop-preview > span {
+  display: inline-block; margin-right: 8px; padding: 0 6px; border-radius: 4px;
+  background: #334155; color: #fff; font-family: var(--ui-font); font-size: 11px;
+}
+.ui-theme .iop-check { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #92400e; }
+.ui-theme .iop-note { margin-bottom: 8px; font-size: 12px; color: #64748b; }
+.ui-theme .iop-import-grid { height: 360px; }

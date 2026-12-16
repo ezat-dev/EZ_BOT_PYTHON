@@ -1,0 +1,54 @@
+/* 설비 관리(MstFacilityPage) 전용 — 왼쪽 설비 목록 / 오른쪽 상세 스펙 가로 분할(원본 비율 1.5 : 1). */
+
+.ui-theme .fac-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.ui-theme .fac-split > .ui-panel { min-width: 0; }
+.ui-theme .fac-split > .ui-panel:first-child { flex: 1.5; }
+.ui-theme .fac-split > .ui-panel:last-child { flex: 1; }
+
+/* 좁은 화면(1600 미만 — 두 표 최소 폭 합 약 1300px)은 위아래로 — 왼쪽 표가 오른쪽에서 잘리지 않게 (2026-12-08) */
+@media (max-width: 1599px) {
+  .ui-theme .fac-split { flex-direction: column; }
+  .ui-theme .fac-split > .ui-panel { min-height: 260px; }
+}
+
+/* 오른쪽 패널 제목 옆 "▶ 선택한 설비" */
+.ui-theme .fac-selected {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-theme .fac-selected.is-empty { color: var(--ui-light); font-weight: 400; }
+
+.ui-theme .fac-push-right { margin-left: auto; }
+
+/* 원본 btn-outline-green(스펙 추가) */
+.ui-theme .fac-btn-green {
+  color: #2ba05d;
+  border-color: #b9e4c9;
+  background: #f0faf4;
+}
+.ui-theme .fac-btn-green:hover:not(:disabled) { background: #dff3e7; }
+
+/* 선택한 설비 행 */
+.ui-theme .fac-split .ui-grid .tabulator-row.fac-row-selected {
+  background: var(--sel);
+  font-weight: bold;
+}
+
+/* 컬럼명(col_name) 코드 모양 */
+.ui-theme .fac-code-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f5f6fa;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}

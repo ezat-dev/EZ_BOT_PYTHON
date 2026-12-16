@@ -1,0 +1,329 @@
+/* ==========================================================================
+   EZ BOT 관리 포털 — ez_bot(JSP) main.jsp의 색과 배치를 옮긴 것.
+   SCADA(scada.css)와 섞이지 않게 토큰과 규칙을 전부 .bot-root 아래에 둔다.
+   ========================================================================== */
+
+.bot-root {
+  /* 색은 styles/theme.css 의 테마 변수를 가리킨다 (2026-12-02 UI 지침) */
+  --bot-bg: var(--bg);
+  --bot-surface: #ffffff;
+  --bot-primary: var(--point);
+  --bot-primary-d: var(--point-hover);
+  --bot-primary-l: var(--sel);
+  --bot-primary-m: var(--grp);
+  --bot-green: #38a169;
+  --bot-red: var(--alarm);
+  --bot-red-l: var(--alarm-bg);
+  --bot-text: var(--text);
+  --bot-muted: #718096;
+  --bot-light: #a0aec0;
+  --bot-border: #e2e8f0;
+  --bot-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  --bot-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --bot-radius: 2px;
+
+  display: flex;
+  height: 100vh;
+  background: var(--bot-bg);
+  color: var(--bot-text);
+  font-family: var(--font);
+  font-size: 13px;
+}
+
+.bot-root *,
+.bot-root *::before,
+.bot-root *::after {
+  box-sizing: border-box;
+}
+
+/* ===== 사이드바 (2026-12-02 UI 지침 6·7번) ==============================
+   흰 배경 + 진한 글씨. 분류 행 = 테마색 연한 띠(36px, 굵게, +/-), 하위 메뉴 = 32px · 들여쓰기 26px.
+   선택은 연한 배경 + 굵게(왼쪽 세로줄 없음). 너비는 --side-w(끌어서 160~400px), 닫으면 완전히 숨긴다. */
+
+.bot-sidebar {
+  position: relative;
+  width: var(--side-w, 220px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  color: #222;
+  font-size: 14px;
+}
+.bot-root.is-collapsed .bot-sidebar { display: none; }
+
+.bot-sb-top {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.bot-sb-logo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #222;
+  text-decoration: none;
+}
+/* 회사 로고색 사각 마크 — 테마와 무관하게 고정 */
+.bot-sb-mark {
+  width: 18px;
+  height: 18px;
+  background: var(--brand);
+  flex-shrink: 0;
+}
+.bot-sb-logo-text {
+  font-size: 18px;
+  font-weight: bold;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+.bot-sb-logo-text b { color: var(--brand); }
+
+.bot-sb-close,
+.bot-sb-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bot-sb-close:hover,
+.bot-sb-open:hover { color: var(--point); border-color: var(--point); }
+.bot-sb-open { margin-right: 12px; flex-shrink: 0; }
+
+.bot-sb-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.bot-sb-group-header {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 14px;
+  border: none;
+  border-bottom: 1px solid #fff;
+  background: var(--grp);
+  color: var(--grp-t);
+  font: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: left;
+  cursor: pointer;
+}
+.bot-sb-group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bot-sb-group-sign {
+  width: 14px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.bot-sb-group-body { padding: 2px 0 4px; }
+
+.bot-sb-item {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px 0 26px;
+  color: #222;
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.bot-sb-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bot-sb-item:hover { background: #f4f5f6; }
+.bot-sb-item.is-active {
+  background: var(--sel);
+  font-weight: bold;
+}
+
+/* 너비 조절 핸들 — 오른쪽 경계 6px */
+.bot-sb-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 5;
+}
+.bot-sb-resizer:hover,
+body.bot-resizing .bot-sb-resizer { background: rgba(var(--point-rgb), .25); }
+body.bot-resizing { cursor: col-resize; user-select: none; }
+body.bot-resizing iframe { pointer-events: none; }   /* 챗봇 iframe 위를 지나도 끌기가 끊기지 않게 */
+
+/* ===== 본문 ============================================================== */
+
+.bot-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bot-topbar {
+  height: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  background: var(--bot-surface);
+  border-bottom: 1px solid var(--bot-border);
+}
+
+.bot-topbar-heading {
+  margin-right: auto;   /* 메뉴 열기 버튼이 있어도 제목은 왼쪽에 붙인다 */
+  min-width: 0;
+}
+
+.bot-topbar-breadcrumb {
+  font-size: 11px;
+  color: var(--bot-light);
+}
+
+.bot-topbar-title {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bot-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bot-topbar-date {
+  font-size: 12px;
+  color: var(--bot-muted);
+}
+
+.bot-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--bot-border);
+  border-radius: 6px;
+  background: var(--bot-surface);
+  color: var(--bot-muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bot-topbar-btn:hover {
+  background: var(--bot-bg);
+  color: var(--bot-text);
+}
+
+.bot-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 20px;
+  background: var(--bot-bg);
+}
+
+.bot-user-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bot-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bot-user-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bot-user-grade {
+  font-size: 11px;
+  color: var(--bot-primary-d);
+}
+
+.bot-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px;
+}
+
+/* ===== 빈 화면 안내 ========================================================= */
+
+.bot-empty {
+  height: 100%;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--bot-light);
+}
+
+.bot-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bot-muted);
+}
+
+.bot-empty-desc {
+  font-size: 12px;
+}
+
+/* ⚠️ 테스트 전용 계정 전환 드롭다운 (ez_bot main.jsp와 같은 것) */
+.bot-test-account {
+  padding: 5px 8px;
+  border: 1px dashed #dd6b20;
+  border-radius: 6px;
+  background: #fffaf0;
+  color: #9c4221;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 시스템 설정에 등록된 메인 로고 (2026-12-03) */
+.bot-sb-logo-img { display: block; max-height: 32px; max-width: 100%; object-fit: contain; }

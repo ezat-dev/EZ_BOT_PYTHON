@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react"
-import { TabulatorFull as Tabulator } from "tabulator-tables"
-import "tabulator-tables/dist/css/tabulator.min.css"
+import Tabulator from "../../components/common/PlainTable"   // 일반 <table> (UI 지침 3번)
 import axios from "axios"
 
 function LogViewer() {
@@ -9,7 +8,7 @@ function LogViewer() {
 
   useEffect(() => {
     tabulatorRef.current = new Tabulator(tableRef.current, {
-      height: "calc(100vh - 120px)",
+      height: "calc(100vh - 160px)",   // 아래 페이지 줄(약 30px)까지 화면 안에 — 전체 스크롤 없음
       layout: "fitColumns",
       placeholder: "데이터가 없습니다.",
       columns: [
@@ -28,7 +27,7 @@ function LogViewer() {
             const val = cell.getValue()
             const colors = {
               KEYWORD: "#4CAF50",
-              FAQ: "#2196F3",
+              FAQ: "#2c6e74",
               RAG: "#FF9800",
               GENERAL: "#9E9E9E"
             }
@@ -40,7 +39,7 @@ function LogViewer() {
           title: "별점", field: "star", width: 100, hozAlign: "center",
           formatter: (cell) => {
             const val = cell.getValue()
-            return val ? "⭐".repeat(val) : "-"
+            return val ? "★".repeat(val) : "-"
           }
         },
         { title: "현장", field: "site", width: 100, hozAlign: "center",
@@ -54,7 +53,7 @@ function LogViewer() {
 
   const fetchLogs = async () => {
     try {
-      const response = await axios.get("http://127.0.0.1:8000/api/chat/logs")
+      const response = await axios.get("http://127.0.0.1:8082/api/chat/logs")
       tabulatorRef.current.setData(response.data.reverse())
     } catch (error) {
       console.error("로그 조회 실패", error)
@@ -64,7 +63,7 @@ function LogViewer() {
   return (
     <div>
       <div style={styles.header}>
-        <h2 style={styles.title}>📋 대화 로그</h2>
+        <h2 style={styles.title}>대화 로그</h2>
         <button style={styles.refreshBtn} onClick={fetchLogs}>새로고침</button>
       </div>
       <div ref={tableRef} />
@@ -82,10 +81,10 @@ const styles = {
   title: { margin: 0, fontSize: "20px" },
   refreshBtn: {
     padding: "8px 16px",
-    background: "#4A90E2",
-    color: "white",
-    border: "none",
-    borderRadius: "6px",
+    background: "#fff",
+    color: "#222", fontWeight: "bold",
+    border: "1px solid #c3c8ce", borderBottomColor: "#9fa6ae", boxShadow: "0 1px 2px rgba(0,0,0,.14)",
+    borderRadius: "3px",
     cursor: "pointer"
   }
 }

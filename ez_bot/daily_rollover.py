@@ -42,16 +42,28 @@ engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 PRODUCTION_DAY_CUTOFF_HOUR = 7   # 생산일 경계 (07:00)
 RETENTION_DAYS = 7               # 이 일수보다 오래된 데이터는 삭제
 
+# 2026-12-07 — 샘플 MES(101) 설비는 수집기·시간별 작업(tools/sample_mes)이 채우고 90일 보관(DATA_RETENTION_DAYS)한다.
+#   여기서 +1일 복제하면 미래 시각·같은 분 중복 온도가 생겨 온도 추이 선이 표 밖으로 나갔다 → 복제·7일 정리 모두 제외.
+SKIP_FACS = ("BATCH-01", "MESH-01", "CONT-01")
+
+# 2026-12-16 — alarm_code 90억 이상은 예약 번호대 (샘플 MES 원천 91~93억, 발생달력 이력 95억+실행 id).
+#   예전엔 MAX+1 로 채번해서 복제 행이 95억대로 넘어가 달력 이력 번호를 먼저 차지했다 → 이 아래에서만 채번.
+ALARM_CODE_RESERVED_FROM = 9_000_000_000
+
 LOT_DATE_PATTERNS = [
     (re.compile(r"^(\d{8})"), "%Y%m%d"),
     (re.compile(r"^(\d{6})"), "%y%m%d"),
 ]
 
 
-def shift_lot_no(lot_no: str, days: int = 1) -> str:
-    """lot_no 앞부분이 날짜형식이면 +days 만큼 밀어서 새 lot_no를 만든다."""
-    if not lot_no:
+def shift_lot_no(lot_no, days: int = 1):
+    """lot_no 앞부분이 날짜형식이면 +days 만큼 밀어서 새 lot_no를 만든다.
+       ⚠️ work_code에도 이 함수가 그대로 호출되는데, work_code가 숫자(정수) 타입이면
+          re.match()가 문자열이 아닌 값을 받아 TypeError로 스크립트 전체가 죽는
+          문제가 있었음(실제로 확인됨). 문자열로 변환 후 처리하도록 방어."""
+    if lot_no is None or lot_no == "":
         return lot_no
+    lot_no = str(lot_no)  # ✅ 숫자 등 문자열이 아닌 값이 들어와도 안전하게 처리
     for pat, fmt in LOT_DATE_PATTERNS:
         m = pat.match(lot_no)
         if not m:
@@ -80,22 +92,29 @@ def get_production_day_bounds(now: datetime):
     return today_cutoff  # 이 시각이 "오늘 생산일의 시작"
 
 
-def rollover(force: bool = False):
+def rollover(force: bool = False, dry_run: bool = False):
     now = datetime.now()
     today_start = get_production_day_bounds(now)     # 오늘 생산일 시작 (예: 오늘 07:00)
     yesterday_start = today_start - timedelta(days=1)  # 어제 생산일 시작
     yesterday_end = today_start                        # 어제 생산일 끝 = 오늘 생산일 시작
 
-    print(f"[{now}] 롤오버 시작")
+    print(f"[{now}] 롤오버 시작" + (" (DRY-RUN)" if dry_run else ""))
     print(f"  복제 대상(어제 생산일): {yesterday_start} ~ {yesterday_end}")
     print(f"  생성될 날짜(오늘 생산일): {today_start} ~")
 
-    with engine.begin() as conn:
+    # ✅ dry_run이면 실제로 전부 실행은 하되(진짜와 동일하게 검증하기 위해),
+    #    마지막에 commit 대신 rollback해서 DB에는 아무 것도 안 남게 함.
+    #    engine.begin()은 성공 시 자동 commit이라 dry-run에 못 씀 —
+    #    직접 connect() + 수동 트랜잭션으로 제어.
+    conn_ctx = engine.connect()
+    conn = conn_ctx.__enter__()
+    trans = conn.begin()
+    try:
         # ✅ 오늘 생산일 데이터가 이미 있으면 "복제" 단계만 건너뜀 (중복 쌓이는 걸 막기 위해).
         #    ⚠️ 알람 보정/7일 정리는 복제와 무관하게 매번 실행돼야 해서 여기서 return하지 않음
         existing_today = conn.execute(text("""
-            SELECT COUNT(*) AS cnt FROM ez_bot_mes.bot_prc_work WHERE work_strt >= :today_start
-        """), {"today_start": today_start}).fetchone().cnt
+            SELECT COUNT(*) AS cnt FROM ez_bot_mes.bot_prc_work WHERE work_strt >= :today_start AND fac_code NOT IN :skip_facs
+        """), {"today_start": today_start, "skip_facs": SKIP_FACS}).fetchone().cnt
 
         skip_duplication = existing_today > 0 and not force
         if skip_duplication:
@@ -108,16 +127,16 @@ def rollover(force: bool = False):
             work_rows = conn.execute(text("""
                 SELECT * FROM ez_bot_mes.bot_prc_work
                 WHERE work_strt >= :start AND work_strt < :end
-                  AND use_yn = 'Y'
-            """), {"start": yesterday_start, "end": yesterday_end}).mappings().all()
+                  AND use_yn = 'Y' AND fac_code NOT IN :skip_facs
+            """), {"start": yesterday_start, "end": yesterday_end, "skip_facs": SKIP_FACS}).mappings().all()
 
             old_to_new_work_code = {}
             new_windows_by_fac = defaultdict(list)  # ✅ 오늘 새로 생긴 작업시간대 — 알람 재배치용으로 수집
             inserted_work = 0
             for row in work_rows:
                 new_work_code = shift_lot_no(row["work_code"], days=1)
-                if new_work_code == row["work_code"]:
-                    # work_code에 날짜 패턴이 없는 경우 대비 폴백
+                if new_work_code == row["work_code"] or new_work_code == str(row["work_code"]):
+                    # work_code에 날짜 패턴이 없는 경우(숫자 채번 등) 대비 폴백
                     new_work_code = new_code("WK")
                 old_to_new_work_code[row["work_code"]] = new_work_code
 
@@ -149,8 +168,8 @@ def rollover(force: bool = False):
             temp_rows = conn.execute(text("""
                 SELECT * FROM ez_bot_mes.bot_prc_temp
                 WHERE measured_dt >= :start AND measured_dt < :end
-                  AND use_yn = 'Y'
-            """), {"start": yesterday_start, "end": yesterday_end}).mappings().all()
+                  AND use_yn = 'Y' AND fac_code NOT IN :skip_facs
+            """), {"start": yesterday_start, "end": yesterday_end, "skip_facs": SKIP_FACS}).mappings().all()
 
             inserted_temp = 0
             for row in temp_rows:
@@ -177,15 +196,16 @@ def rollover(force: bool = False):
             alarm_rows = conn.execute(text("""
                 SELECT * FROM ez_bot_mes.bot_prc_alarm
                 WHERE alarm_dt >= :start AND alarm_dt < :end
-                  AND use_yn = 'Y'
+                  AND use_yn = 'Y' AND fac_code NOT IN :skip_facs
                 ORDER BY alarm_dt
-            """), {"start": yesterday_start, "end": yesterday_end}).mappings().all()
+            """), {"start": yesterday_start, "end": yesterday_end, "skip_facs": SKIP_FACS}).mappings().all()
 
             # ✅ alarm_code는 work_code/temp_code와 달리 정수(INT) 컬럼이라
             #    문자열 채번(new_code)을 못 씀 — 현재 MAX값 다음부터 순번으로 채번
             next_alarm_code = conn.execute(text(
-                "SELECT COALESCE(MAX(alarm_code), 0) + 1 AS next_val FROM ez_bot_mes.bot_prc_alarm"
-            )).fetchone().next_val
+                "SELECT COALESCE(MAX(alarm_code), 0) + 1 AS next_val FROM ez_bot_mes.bot_prc_alarm "
+                "WHERE alarm_code < :reserved"
+            ), {"reserved": ALARM_CODE_RESERVED_FROM}).fetchone().next_val
 
             round_robin_idx = defaultdict(int)
             inserted_alarm = 0
@@ -238,19 +258,30 @@ def rollover(force: bool = False):
         retention_cutoff = today_start - timedelta(days=RETENTION_DAYS)
 
         res = conn.execute(text("""
-            DELETE FROM ez_bot_mes.bot_prc_work WHERE work_strt < :cutoff
-        """), {"cutoff": retention_cutoff})
+            DELETE FROM ez_bot_mes.bot_prc_work WHERE work_strt < :cutoff AND fac_code NOT IN :skip_facs
+        """), {"cutoff": retention_cutoff, "skip_facs": SKIP_FACS})
         print(f"  🗑️  bot_prc_work 7일 이전 데이터 삭제: {res.rowcount}건")
 
         res = conn.execute(text("""
-            DELETE FROM ez_bot_mes.bot_prc_temp WHERE measured_dt < :cutoff
-        """), {"cutoff": retention_cutoff})
+            DELETE FROM ez_bot_mes.bot_prc_temp WHERE measured_dt < :cutoff AND fac_code NOT IN :skip_facs
+        """), {"cutoff": retention_cutoff, "skip_facs": SKIP_FACS})
         print(f"  🗑️  bot_prc_temp 7일 이전 데이터 삭제: {res.rowcount}건")
 
         res = conn.execute(text("""
-            DELETE FROM ez_bot_mes.bot_prc_alarm WHERE alarm_dt < :cutoff
-        """), {"cutoff": retention_cutoff})
+            DELETE FROM ez_bot_mes.bot_prc_alarm WHERE alarm_dt < :cutoff AND fac_code NOT IN :skip_facs
+        """), {"cutoff": retention_cutoff, "skip_facs": SKIP_FACS})
         print(f"  🗑️  bot_prc_alarm 7일 이전 데이터 삭제: {res.rowcount}건")
+
+        if dry_run:
+            trans.rollback()
+            print("  ↩️  DRY-RUN이라 위 내용을 전부 롤백했습니다 (DB에는 반영되지 않음).")
+        else:
+            trans.commit()
+    except Exception:
+        trans.rollback()
+        raise
+    finally:
+        conn_ctx.__exit__(None, None, None)
 
     print(f"[{datetime.now()}] 롤오버 완료\n")
 
@@ -258,7 +289,8 @@ def rollover(force: bool = False):
 if __name__ == "__main__":
     try:
         force = "--force" in sys.argv
-        rollover(force=force)
+        dry_run = "--dry-run" in sys.argv
+        rollover(force=force, dry_run=dry_run)
     except Exception as e:
         print(f"❌ 롤오버 중 오류 발생: {e}")
         sys.exit(1)

@@ -1,0 +1,94 @@
+/* 데이터 미리보기 패널 — ez_bot #previewPanel. 모달(z-index 100)보다 아래에 둔다(원본도 모달이 위). */
+.ui-theme .schema-preview {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: 90vw;
+  max-width: 1100px;
+}
+
+.ui-theme .schema-preview-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 55vh;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.22);
+}
+
+.ui-theme .schema-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #805ad5;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: move;
+  user-select: none;
+}
+.ui-theme .schema-preview-title { display: flex; align-items: center; gap: 8px; }
+.ui-theme .schema-preview-info { font-size: 11px; font-weight: 400; opacity: 0.85; }
+.ui-theme .schema-preview-tools { display: flex; align-items: center; gap: 8px; }
+.ui-theme .schema-preview-tools label { font-size: 11px; font-weight: 400; color: #fff; }
+.ui-theme .schema-preview-tools select { height: 24px; width: 60px; padding: 0 4px; font-size: 11px; }
+.ui-theme .schema-preview-tools button {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.ui-theme .schema-preview-body { flex: 1; min-height: 0; overflow: auto; }
+
+.ui-theme .schema-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ui-theme .schema-preview-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  background: #f0f2f7;
+  border-bottom: 2px solid #dde0e8;
+  border-right: 1px solid #e2e8f0;
+  color: #444;
+  font-weight: 600;
+  text-align: left;
+}
+.ui-theme .schema-preview-table th.is-clickable { cursor: pointer; }
+.ui-theme .schema-preview-table th.is-clickable:hover { background: #e3e7f0; color: var(--grp-t); }
+.ui-theme .schema-preview-edit-hint { display: block; font-size: 9px; font-weight: 400; color: #a0aec0; }
+.ui-theme .schema-preview-table td {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 10px;
+  border-bottom: 1px solid #f0f0f0;
+  border-right: 1px solid #f5f5f5;
+}
+.ui-theme .schema-preview-table tr:hover td { background: #f7fafc; }
+.ui-theme .schema-preview-table td.is-null { color: #cbd5e0; font-style: italic; }
+
+.ui-theme .schema-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #718096;
+}
+.ui-theme .schema-preview-hint { font-size: 11px; color: #a0aec0; }
+
+.ui-theme .schema-preview-msg { padding: 32px; text-align: center; color: #a0aec0; }
+.ui-theme .schema-preview-msg.is-error { color: #e53e3e; }

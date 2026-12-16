@@ -1,0 +1,51 @@
+/* 대화이력·FAQ 후보 상세보기 — ez_bot adm_chatlog.jsp의 .detail-* 스타일 */
+
+.ui-theme .chatdetail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 18px;
+}
+
+.ui-theme .chatdetail-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ui-theme .chatdetail-inline .chatdetail-field {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #edf2f7;
+}
+
+.ui-theme .chatdetail-label {
+  margin-bottom: 3px;
+  color: var(--grp-t);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ui-theme .chatdetail-value {
+  color: #1a202c;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ui-theme .chatdetail-field.is-block {
+  padding: 14px 16px;
+  border-left: 4px solid var(--grp-t);
+  border-radius: 8px;
+  background: #f5f9fd;
+}
+.ui-theme .chatdetail-field.is-block .chatdetail-label { font-size: 12px; }
+.ui-theme .chatdetail-field.is-block .chatdetail-value {
+  margin-top: 4px;
+  color: #2d3748;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ui-theme .chatdetail-empty { color: #cccccc; }

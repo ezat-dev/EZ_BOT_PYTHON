@@ -1,0 +1,55 @@
+/* 동기화 스케줄(SysSyncSchedulePage) 전용 — .ssch- 접두어. 목록·표는 SysMappingPage.css(.smap-)를 같이 쓴다 */
+
+/* 왼쪽 카드 위: 자동 실행 체크 + 새로고침 */
+.ui-theme .ssch-auto { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: bold; white-space: nowrap; cursor: pointer; }
+.ui-theme .ssch-auto input { margin: 0; }
+.ui-theme .ssch-auto-state { font-weight: normal; color: #666; font-size: 12px; }
+.ui-theme .ssch-refresh { margin-left: auto; }
+.ui-theme .ssch-warn { color: #c05621; font-size: 11px; font-weight: bold; }
+
+/* 오른쪽 머리 */
+.ui-theme .ssch-main-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .ssch-head-meta { font-size: 12px; color: #666; white-space: nowrap; }
+
+.ui-theme .ssch-common {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #eef0f2;
+}
+.ui-theme .ssch-common-title { margin-right: 6px; font-size: 13px; font-weight: bold; color: #222; }
+.ui-theme .ssch-common label { font-size: 12px; font-weight: bold; color: #555; }
+.ui-theme .ssch-input {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+.ui-theme .ssch-num { width: 100px; }
+.ui-theme .ssch-hint { font-size: 12px; color: var(--ui-light); }
+
+.ui-theme .ssch-body { flex: 1; min-height: 0; overflow: auto; padding-bottom: 60px; }   /* 오른쪽 아래 챗봇 버튼에 마지막 줄이 가리지 않게 */
+.ui-theme .ssch-table td { white-space: nowrap; }
+.ui-theme .ssch-code { font-size: 11px; color: var(--ui-light); }
+.ui-theme .ssch-muted { font-size: 12px; color: #718096; }
+.ui-theme .ssch-log-title {
+  padding: 14px 14px 6px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #222;
+}
+.ui-theme .ssch-log { font-size: 12px; }
+/* 2026-12-03: 머리글 고정(공통 규칙)을 끄던 줄을 지움 */
+.ui-theme .ssch-err { color: #c53030; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 2026-12-02 가로 스크롤 없앰 — 칸 폭 고정, 넘치는 글자는 … (전체 글자는 마우스를 올리면) */
+.ui-theme .ssch-table { table-layout: fixed; width: 100%; }
+.ui-theme .ssch-table td, .ui-theme .ssch-table th { overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .ssch-table td:first-child { min-width: 90px; }
+.ui-theme .ssch-table .smap-row-actions { display: flex; gap: 4px; flex-wrap: nowrap; }
+.ui-theme .ssch-table .smap-row-actions .ui-btn { padding: 2px 8px; }
+.ui-theme .ssch-table td select, .ui-theme .ssch-table td input { width: 100%; box-sizing: border-box; min-width: 0; }
+.ui-theme .ssch-table td, .ui-theme .ssch-table th { padding-left: 6px; padding-right: 6px; }

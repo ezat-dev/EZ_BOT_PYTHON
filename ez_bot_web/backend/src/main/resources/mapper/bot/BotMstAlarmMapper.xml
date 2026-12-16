@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotMstAlarmMapper">
+
+    <!-- 목록 조회 -->
+    <select id="getAlarmList" parameterType="map" resultType="map">
+        SELECT
+            a.id, a.fac_code, a.alarm_cd, a.alarm_nm,
+            a.use_yn, a.created_at, a.updated_at
+        FROM bot_mst_alarm a
+        WHERE 1=1
+        AND (a.fac_code IS NULL OR a.fac_code = '' OR EXISTS (SELECT 1 FROM bot_mst_facility af WHERE af.fac_code = a.fac_code AND af.use_yn = 'Y'))  <!-- 설비관리 사용 설비만 (2026-12-08) -->
+        <if test="facCode != null and facCode != ''">
+            AND a.fac_code = #{facCode}
+        </if>
+        <if test="useYn != null and useYn != ''">AND a.use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                a.alarm_cd LIKE CONCAT('%', #{searchVal}, '%')
+             OR a.alarm_nm LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY a.fac_code ASC, a.alarm_cd ASC
+    </select>
+
+    <!-- 등록 -->
+    <insert id="insertAlarm"
+            parameterType="BotMstAlarm">
+        INSERT INTO bot_mst_alarm (
+            fac_code, alarm_cd, alarm_nm,
+            use_yn, created_by
+        ) VALUES (
+            #{fac_code}, #{alarm_cd}, #{alarm_nm},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 -->
+    <update id="updateAlarm"
+            parameterType="BotMstAlarm">
+        UPDATE bot_mst_alarm SET
+            fac_code   = #{fac_code},
+            alarm_cd   = #{alarm_cd},
+            alarm_nm   = #{alarm_nm},
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstAlarm">
+        UPDATE bot_mst_alarm SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

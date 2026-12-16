@@ -1,0 +1,645 @@
+/* ==========================================================================
+   관리화면 공통 컴포넌트(components/common/*) 스타일.
+
+   색·간격 토큰은 .ui-theme에 둔다. 이 클래스를 단 요소 안에서만 컴포넌트가 제 모양을 낸다 —
+   SCADA(HMI) 화면은 이 클래스가 없어서 영향을 받지 않는다. 지금은 BotLayout 루트에 달려 있다.
+   ========================================================================== */
+
+.ui-theme {
+  /* 색은 styles/theme.css 의 테마 변수를 가리킨다 (2026-12-02 UI 지침) */
+  --ui-bg: var(--bg);
+  --ui-surface: #ffffff;
+  --ui-primary: var(--point);
+  --ui-primary-hover: var(--point-hover);
+  --ui-primary-l: var(--sel);
+  --ui-primary-line: rgba(var(--point-rgb), .35);
+  --ui-success: #2ba05d;
+  --ui-danger: var(--alarm);
+  --ui-danger-l: var(--alarm-bg);
+  --ui-danger-line: #f8c8c8;
+  --ui-text: var(--text);
+  --ui-text-2: #444444;
+  --ui-muted: #666666;
+  --ui-light: #aaaaaa;
+  --ui-line: #e8e8e8;
+  --ui-line-2: #e0e0e0;
+  --ui-radius: 2px;
+  --ui-font: var(--font);
+}
+
+/* ===== 버튼 ============================================================== */
+
+.ui-theme .ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 16px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ui-theme .ui-btn:hover:not(:disabled) { background: #f5f6fa; }
+.ui-theme .ui-btn:disabled { opacity: 0.55; cursor: default; }
+
+.ui-theme .ui-btn-primary {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: #ffffff;
+  font-weight: 500;
+}
+.ui-theme .ui-btn-primary:hover:not(:disabled) { background: var(--ui-primary-hover); }
+
+.ui-theme .ui-btn-danger {
+  background: var(--ui-danger);
+  border-color: var(--ui-danger);
+  color: #ffffff;
+  font-weight: 500;
+}
+.ui-theme .ui-btn-danger:hover:not(:disabled) { background: #c42f2f; }
+
+.ui-theme .ui-btn-sm {
+  padding: 3px 10px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.ui-theme .ui-btn-outline-blue {
+  color: var(--ui-primary);
+  border-color: var(--ui-primary-line);
+  background: var(--ui-primary-l);
+}
+.ui-theme .ui-btn-outline-blue:hover:not(:disabled) { background: #dce8fd; }
+
+.ui-theme .ui-btn-outline-red {
+  color: var(--ui-danger);
+  border-color: var(--ui-danger-line);
+  background: var(--ui-danger-l);
+}
+.ui-theme .ui-btn-outline-red:hover:not(:disabled) { background: #fde8e8; }
+
+/* ===== 뱃지 ============================================================== */
+
+.ui-theme .ui-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.ui-theme .ui-badge-on { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+.ui-theme .ui-badge-off { background: #fafafa; color: #999999; border: 1px solid var(--ui-line-2); }
+
+.ui-theme .ui-count-badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--ui-danger-line);
+  background: #fff0f0;
+  color: var(--ui-danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ===== 화면 틀 ============================================================ */
+
+.ui-theme .ui-page {
+  height: 100%;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--ui-font);
+}
+
+.ui-theme .ui-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ui-theme .ui-page-header-left h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--ui-text); }
+.ui-theme .ui-page-header-left p { margin: 4px 0 0; font-size: 12px; color: var(--ui-light); }
+.ui-theme .ui-page-header-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ui-theme .ui-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  overflow: hidden;
+}
+.ui-theme .ui-panel.is-fill { flex: 1; min-height: 240px; }
+
+.ui-theme .ui-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.ui-theme .ui-panel-title { font-size: 13px; font-weight: 600; color: #333333; }
+.ui-theme .ui-panel-count { margin-left: auto; font-size: 12px; color: var(--ui-light); }
+
+.ui-theme .ui-panel-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+/* ===== 검색 조건 줄 ====================================================== */
+
+.ui-theme .ui-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+}
+
+.ui-theme .ui-filter-item { display: flex; align-items: center; gap: 8px; }
+.ui-theme .ui-filter-item label { font-size: 12px; font-weight: 500; color: var(--ui-muted); }
+
+.ui-theme .ui-filter-item select,
+.ui-theme .ui-filter-item input {
+  padding: 7px 10px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: #333333;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  outline: none;
+}
+.ui-theme .ui-filter-item select { min-width: 130px; }
+.ui-theme .ui-filter-item input[type='text'] { min-width: 200px; }
+.ui-theme .ui-filter-item select:focus,
+.ui-theme .ui-filter-item input:focus { border-color: var(--ui-primary); }
+
+.ui-theme .ui-filter-right { margin-left: auto; }
+
+/* ===== 표(DataGrid) ====================================================== */
+
+/* 일반 <table> (2026-12-02 UI 지침 3번 — Tabulator 제거). 테두리 1px, 머리글 회색 바탕 + 굵게, 셀 6px 8px, 표 12px.
+   행·셀의 tabulator-row / tabulator-cell 클래스는 화면별 CSS(선택 행 표시) 호환용으로 남겼다. */
+.ui-theme .ui-grid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ui-theme .ui-grid-scroll { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .ui-grid-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text, #222);
+}
+.ui-theme .ui-grid-table th,
+.ui-theme .ui-grid-table td {
+  border: 1px solid var(--line, #d6d9de);
+  padding: 6px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ui-theme .ui-grid-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--th, #f2f6f6);
+  font-weight: bold;
+  text-align: center;
+  user-select: none;
+}
+.ui-theme .ui-grid-table thead tr.ui-grid-filter-row th { top: 29px; padding: 3px 4px; font-weight: normal; }
+.ui-theme .ui-grid-filter-row input {
+  width: 100%; box-sizing: border-box; padding: 2px 5px; border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px; font: inherit; font-size: 12px;
+}
+.ui-theme .ui-grid-table th.is-sortable { cursor: pointer; }
+.ui-theme .ui-grid-sort { margin-left: 4px; font-size: 8px; color: #c4c8cd; vertical-align: 1px; }
+.ui-theme .ui-grid-sort.is-on { color: var(--point); }
+.ui-theme .ui-grid-table .is-frozen { position: sticky; z-index: 1; background: inherit; }
+.ui-theme .ui-grid-table thead .is-frozen { z-index: 3; }
+.ui-theme .ui-grid-table td.is-frozen { background: #fff; }
+.ui-theme .ui-grid-check { text-align: center; padding: 0 !important; }
+.ui-theme .ui-grid-check input { margin: 0; vertical-align: middle; accent-color: var(--point); }
+
+.ui-theme .ui-grid .tabulator-row { background: #fff; }
+.ui-theme .ui-grid .tabulator-row.tabulator-row-even,
+.ui-theme .ui-grid .tabulator-row.tabulator-row-even td.is-frozen { background: #fafbfc; }
+.ui-theme .ui-grid .tabulator-row:hover,
+.ui-theme .ui-grid .tabulator-row:hover td.is-frozen { background: #f3f5f6; }
+.ui-theme .ui-grid .tabulator-row.tabulator-selected,
+.ui-theme .ui-grid .tabulator-row.tabulator-selected td.is-frozen { background: var(--sel); font-weight: bold; }
+.ui-theme .ui-grid-empty { text-align: center; color: var(--ui-light); padding: 28px 8px !important; white-space: normal !important; }
+.ui-theme .ui-grid-editor { width: 100%; font: inherit; font-size: 12px; padding: 1px 4px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; }
+.ui-theme .ui-grid-tree { display: inline-block; vertical-align: middle; }
+.ui-theme .ui-grid-tree-btn, .ui-theme .ui-grid-tree-sp { display: inline-block; width: 16px; margin-right: 4px; }
+.ui-theme .ui-grid-tree-btn {
+  height: 16px; padding: 0; border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff;
+  font: inherit; font-size: 11px; font-weight: bold; line-height: 13px; color: var(--sub, #666); cursor: pointer;
+}
+.ui-theme .ui-grid-pager {
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-shrink: 0;
+  padding: 6px 8px; border-top: 1px solid var(--line, #d6d9de); background: #fff; font-size: 12px;
+}
+.ui-theme .ui-grid-pager button {
+  padding: 2px 8px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff;
+  font: inherit; font-size: 12px; cursor: pointer; color: var(--text, #222);
+}
+.ui-theme .ui-grid-pager button:disabled { color: #bbb; cursor: default; }
+.ui-theme .ui-grid-pager-info { margin-right: auto; color: var(--sub, #666); }
+.ui-theme .ui-grid-pager-no { min-width: 60px; text-align: center; }
+.ui-theme .ui-grid-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.ui-theme .ui-grid-scroll::-webkit-scrollbar-thumb { background: #cccccc; border-radius: 3px; }
+
+.ui-theme .ui-grid-actions { display: inline-flex; gap: 4px; }
+
+.ui-theme .ui-grid-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+.ui-theme .ui-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ui-primary-line);
+  border-top-color: var(--ui-primary);
+  border-radius: 50%;
+  animation: ui-spin 0.7s linear infinite;
+}
+
+@keyframes ui-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== 모달 ============================================================== */
+
+.ui-theme .ui-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.ui-theme .ui-modal {
+  max-width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  font-family: var(--ui-font);
+}
+
+.ui-theme .ui-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px 0;
+}
+.ui-theme .ui-modal-header h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ui-text); }
+
+.ui-theme .ui-modal-close {
+  display: flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--ui-light);
+  cursor: pointer;
+}
+.ui-theme .ui-modal-close:hover { color: var(--ui-text-2); }
+
+.ui-theme .ui-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 28px 4px;
+}
+
+.ui-theme .ui-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 12px 28px 0;
+  padding: 16px 0 22px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.ui-theme .ui-confirm-msg {
+  padding: 4px 0 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ui-text-2);
+  white-space: pre-line;
+}
+
+/* ===== 폼 ================================================================ */
+
+.ui-theme .ui-form-section {
+  margin: 8px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ui-light);
+}
+
+.ui-theme .ui-form-grid { display: grid; gap: 12px; }
+
+.ui-theme .ui-form-row { margin-bottom: 13px; min-width: 0; }
+
+.ui-theme .ui-form-row label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+
+.ui-theme .ui-required { color: var(--ui-danger); }
+
+.ui-theme .ui-form-row input,
+.ui-theme .ui-form-row select,
+.ui-theme .ui-form-row textarea {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: #333333;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  outline: none;
+}
+
+.ui-theme .ui-form-row input:focus,
+.ui-theme .ui-form-row select:focus,
+.ui-theme .ui-form-row textarea:focus { border-color: var(--ui-primary); }
+
+.ui-theme .ui-form-row.has-error input,
+.ui-theme .ui-form-row.has-error select,
+.ui-theme .ui-form-row.has-error textarea { border-color: var(--ui-danger); }
+
+.ui-theme .ui-form-error { margin-top: 4px; font-size: 12px; color: var(--ui-danger); }
+.ui-theme .ui-form-hint { margin-top: 4px; font-size: 12px; color: var(--ui-light); }
+
+/* ===== 토스트 ============================================================ */
+
+.ui-theme .ui-toast-stack {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.ui-theme .ui-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 12px 14px 12px 16px;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: ui-toast-in 0.18s ease-out;
+}
+
+.ui-theme .ui-toast-success { background: var(--ui-success); }
+.ui-theme .ui-toast-error { background: var(--ui-danger); }
+.ui-theme .ui-toast-info { background: #4a5568; }
+
+.ui-theme .ui-toast-icon { flex-shrink: 0; margin-top: 1px; }
+.ui-theme .ui-toast-msg { flex: 1; white-space: pre-line; word-break: break-word; }
+.ui-theme .ui-toast-close { flex-shrink: 0; margin-top: 3px; opacity: 0.7; }
+
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 2026-12-02: 배지(상태·등급·종류 표시)는 바탕·테두리 없이 검정 글씨만 — 사용자 요청.
+   고르는 칩(perm-chip, fms-chip)과 바탕색 버튼은 그대로 둔다. */
+.bot-root .ui-badge, .bot-root .ui-badge-on, .bot-root .ui-badge-off, .bot-root .ui-count-badge,
+.bot-root .user-badge-admin, .bot-root .user-badge-main-admin, .bot-root .chatlog-badge-db,
+.bot-root .perm-grade, .bot-root .qchip-badge, .bot-root .smap-col-badge, .bot-root .smap-sync-badge,
+.bot-root .smap-tag, .bot-root .sset-badge, .bot-root .mn-badge, .bot-root .mn-tree-count, .bot-root .mh-count,
+.bot-root .schema-pk, .bot-root .schema-type, .bot-root .faq-example-tag, .bot-root .bh-fhint,
+.bot-root .sm-badge, .bot-root .pl-badge, .bot-root .ptrn-code-chip, .bot-root .ld-pill, .bot-root .ld-coil-pill,
+.bot-root .ht-leaf-state, .bot-root .pl-chip, .bot-root .bot-user-grade {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #222 !important;
+}
+
+/* ===== 버튼 통일 (2026-12-02 사용자 요청) =====
+   모든 관리 화면 버튼: 색 없이 흰 바탕 + 검정 글씨, 입체감(아래로 짙어지는 테두리 + 그림자, 누르면 들어감).
+   예전에 바탕색이 있던 주요 버튼(저장·추가·실행 등)은 굵은 글씨로만 구분한다. */
+.ui-theme .ui-btn,
+.ui-theme .ui-btn-primary, .ui-theme .ui-btn-danger,
+.ui-theme .ui-btn-outline-blue, .ui-theme .ui-btn-outline-red,
+.ui-theme .chatlog-btn-excel, .ui-theme .insp-btn-export, .ui-theme .insp-btn-import,
+.ui-theme .schema-btn-preview, .ui-theme .sscc-btn-preview, .ui-theme .smap-btn-preview, .ui-theme .smap-btn-warning,
+.ui-theme .perm-btn-manage, .ui-theme .fac-btn-green, .ui-theme .ptrn-btn-green, .ui-theme .sset-btn-test,
+.bot-root .pl-tool-btn, .bot-root .bh-scenario-btn {
+  background: #fff !important;
+  color: #222 !important;
+  border: 1px solid #c3c8ce !important;
+  border-bottom-color: #9fa6ae !important;
+  border-radius: 3px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14), inset 0 1px 0 #fff !important;
+  transition: background .1s, box-shadow .1s, transform .05s;
+}
+.ui-theme .ui-btn svg, .bot-root .pl-tool-btn svg { color: #222; }
+.ui-theme .ui-btn:hover:not(:disabled),
+.bot-root .pl-tool-btn:hover:not(:disabled), .bot-root .bh-scenario-btn:hover {
+  background: #f3f4f6 !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .16), inset 0 1px 0 #fff !important;
+}
+.ui-theme .ui-btn:active:not(:disabled),
+.bot-root .pl-tool-btn:active:not(:disabled), .bot-root .bh-scenario-btn:active {
+  background: #eceef1 !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .2) !important;
+  transform: translateY(1px);
+}
+.ui-theme .ui-btn:disabled { background: #f7f7f8 !important; color: #999 !important; box-shadow: none !important; }
+.ui-theme .ui-btn-primary, .ui-theme .ui-btn-danger,
+.ui-theme .chatlog-btn-excel, .ui-theme .insp-btn-export, .ui-theme .insp-btn-import,
+.ui-theme .schema-btn-preview, .ui-theme .sscc-btn-preview, .ui-theme .smap-btn-preview, .ui-theme .smap-btn-warning,
+.ui-theme .perm-btn-manage, .ui-theme .fac-btn-green, .ui-theme .ptrn-btn-green,
+.bot-root .pl-tool-btn.is-primary, .bot-root .bh-scenario-btn.is-primary { font-weight: bold !important; }
+
+/* ===== 좌/우 배치 공통 (2026-12-02) — 보전이력 관리와 같은 모양 =====
+   <div class="ui-split">
+     <div class="ui-side">                         왼쪽 목록 카드 (폭 280px)
+       <div class="ui-side-top">…</div>            설비 고르기·검색·버튼 (카드 안 맨 위)
+       <div class="ui-side-scroll">
+         <div class="ui-row-group">기준정보 <span class="ui-row-meta">11</span></div>   묶음 머리(선택)
+         <div class="ui-row is-sel">                한 줄 30px, 선택은 연한 배경 + 굵게
+           <span class="ui-row-name">이름</span><span class="ui-row-sub">보조 글</span>
+           <span class="ui-row-fill"></span><span class="ui-row-meta">오른쪽 작은 글</span>
+         </div>
+       </div>
+       <div class="ui-side-foot">도움말</div>
+     </div>
+     <div class="ui-main">…</div>                  오른쪽 (카드가 필요하면 ui-main card)
+   </div> */
+.ui-theme .ui-split { flex: 1; min-height: 0; display: flex; gap: 16px; overflow: hidden; }
+.ui-theme .ui-side {
+  width: 280px; flex-shrink: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid var(--line, #d6d9de); border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 3px 8px rgba(0, 0, 0, .08);
+}
+.ui-theme .ui-side-h { padding: 9px 12px; border-bottom: 1px solid var(--line, #d6d9de); font-weight: bold; font-size: 13px;
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ui-theme .ui-side-h .ui-row-meta { margin-left: auto; }
+.ui-theme .ui-side-top { padding: 8px 10px; border-bottom: 1px solid #eef0f2; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.ui-theme .ui-side-top > .ui-side-line { display: flex; align-items: center; gap: 6px; }
+.ui-theme .ui-side-top select, .ui-theme .ui-side-top input[type=text], .ui-theme .ui-side-top input[type=search] {
+  flex: 1; min-width: 0; height: 28px; padding: 0 6px; font: inherit; font-size: 12px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff; color: #222;
+}
+.ui-theme .ui-side-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.ui-theme .ui-side-foot { border-top: 1px solid #eef0f2; padding: 8px 12px; font-size: 11px; color: #999; flex-shrink: 0; }
+.ui-theme .ui-side-empty { padding: 14px 12px; color: #999; font-size: 12px; text-align: center; }
+
+.ui-theme .ui-row {
+  display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+  border-bottom: 1px solid #eef0f2; cursor: pointer; font-size: 13px; color: #222; user-select: none; white-space: nowrap;
+}
+.ui-theme .ui-row:hover { background: #f5f6f7; }
+.ui-theme .ui-row.is-sel { background: var(--sel); font-weight: bold; }
+.ui-theme .ui-row.is-child { padding-left: 28px; }
+.ui-theme .ui-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.ui-theme .ui-row-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 2; font-size: 11px; color: #888; font-weight: normal; }
+.ui-theme .ui-row-mono { font-family: Consolas, monospace; font-size: 12px; }
+.ui-theme .ui-row-fill { flex: 1; }
+.ui-theme .ui-row-meta { flex-shrink: 0; font-size: 11px; color: #666; font-weight: normal; }
+.ui-theme .ui-row-caret { width: 12px; flex-shrink: 0; text-align: center; font-weight: bold; color: #666; }
+.ui-theme .ui-row-group {
+  display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: #eceef1;
+  color: #555; font-size: 12px; font-weight: bold; border-bottom: 1px solid #e2e5e8; white-space: nowrap;
+}
+.ui-theme .ui-row-group.is-click { cursor: pointer; }
+.ui-theme .ui-row-group .ui-row-meta { margin-left: auto; }
+
+.ui-theme .ui-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ui-theme .ui-main.card { background: #fff; }
+.ui-theme .ui-main-h { padding: 9px 14px; border-bottom: 1px solid var(--line, #d6d9de); font-weight: bold; font-size: 13px;
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 22px; }
+.ui-theme .ui-main-h .ui-main-h-right { margin-left: auto; display: flex; align-items: center; gap: 6px; font-weight: normal; }
+.ui-theme .ui-main-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+.ui-theme .ui-main-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: #999; font-size: 13px; }
+
+/* 보전이력 왼쪽 카드도 같은 모서리·그림자 */
+.mh-tree-panel { border-radius: 2px !important; border-color: var(--line, #d6d9de) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 3px 8px rgba(0, 0, 0, .08); }
+
+/* ===== 입체감 있는 칸 (2026-12-02 사용자 요청) — 조회 조건 띠·목록 패널·좌우 카드 모두 같은 그림자, 그 안에 표 ===== */
+.ui-theme .ui-panel,
+.ui-theme .ui-filter-bar,
+.ui-theme .ui-side,
+.ui-theme .ui-main.card,
+.ui-theme .card {
+  background: #fff;
+  border: 1px solid #cfd4d9 !important;
+  border-bottom-color: #b9bfc6 !important;
+  border-radius: 3px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 4px 10px rgba(0, 0, 0, .09) !important;
+}
+/* 칸 안의 표는 칸 테두리와 겹치지 않게 바깥 테두리를 없앤다 */
+.ui-theme .ui-panel-body > .ui-grid, .ui-theme .ui-panel-body .ui-grid-scroll { border-left: none; border-right: none; }
+
+/* 왼쪽 목록을 표로 (ui-side 안) — 머리글 고정, 행 30px, 선택은 연한 배경 + 굵게 */
+.ui-theme .ui-side-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .ui-side-table th, .ui-theme .ui-side-table td {
+  border-bottom: 1px solid #eef0f2; border-right: 1px solid #eef0f2; padding: 0 8px; height: 30px;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #222;
+}
+.ui-theme .ui-side-table th:last-child, .ui-theme .ui-side-table td:last-child { border-right: none; }
+.ui-theme .ui-side-table thead th { position: sticky; top: 0; z-index: 1; background: var(--th, #f2f6f6); font-weight: bold; height: 28px;
+  border-bottom: 1px solid var(--line, #d6d9de); }
+.ui-theme .ui-side-table tbody tr { cursor: pointer; }
+.ui-theme .ui-side-table tbody tr:hover { background: #f5f6f7; }
+.ui-theme .ui-side-table tbody tr.is-sel { background: var(--sel); font-weight: bold; }
+.ui-theme .ui-side-table .is-mono { font-family: Consolas, monospace; }
+.ui-theme .ui-side-table .is-sub { color: #777; }
+.ui-theme .ui-side-table .is-c { text-align: center; }
+.ui-theme .ui-side-table .is-r { text-align: right; }
+
+/* ===== 딥 틸 테마 띠 (2026-12-02 사용자 요청) — 표 머리글·목록 묶음 머리를 사이드바 분류와 같은 테마 띠로 =====
+   배경 var(--grp) · 글자 var(--grp-t) 굵게. 테마를 바꾸면 같이 바뀐다. */
+.ui-theme .ui-grid-table thead tr:first-child th,
+.ui-theme .ui-side-table thead th,
+.ui-theme .smap-table thead th, .ui-theme .smap-table > tr > th,
+.ui-theme .smap-preview-table th,
+.ui-theme .qchip-table th,
+.ui-theme .perm-table th,
+.ui-theme .bn-table thead th,
+.ui-theme .ar-table thead th,
+.ui-theme .sm-stats th {
+  background: var(--grp) !important;
+  color: var(--grp-t) !important;
+  font-weight: bold;
+  border-color: #cfdedf;
+}
+.ui-theme .ui-row-group {
+  background: var(--grp) !important;
+  color: var(--grp-t) !important;
+  border-bottom-color: #cfdedf;
+}
+.ui-theme .ui-grid-sort, .ui-theme .ui-grid-table th .ui-grid-sort { color: var(--grp-t); opacity: .45; }
+.ui-theme .ui-grid-sort.is-on { opacity: 1; }
+
+/* ===== 모든 표 머리글 고정 (2026-12-03 사용자 요청) =====
+   스크롤되는 칸 안에서 머리글 줄이 위에 붙어 있게 한다. :where 로 우선순위를 낮춰 두어
+   화면별 규칙(예: 검색칸 줄 top: 29px)이 있으면 그쪽이 이긴다. 머리글 바탕은 불투명(딥 틸 띠)이라 아래 행이 비치지 않는다. */
+.ui-theme :where(table) > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-clip: padding-box;
+}
+.ui-theme :where(table) > thead > tr > th:not([style*="background"]) { background-color: var(--grp); }

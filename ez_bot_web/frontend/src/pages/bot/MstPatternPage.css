@@ -1,0 +1,107 @@
+/* 패턴 관리(MstPatternPage) 전용 — 왼쪽 패턴 목록 / 오른쪽 패턴 코멘트 가로 분할(원본 비율 1.5 : 1). */
+
+.ui-theme .ptrn-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.ui-theme .ptrn-split > .ui-panel { min-width: 0; }
+.ui-theme .ptrn-split > .ui-panel:first-child { flex: 1; }
+.ui-theme .ptrn-split > .ui-panel:last-child { flex: 1.1; }
+
+@media (max-width: 1100px) {
+  .ui-theme .ptrn-split { flex-direction: column; }
+}
+
+/* 오른쪽 패널 제목 옆 "▶ 선택한 패턴" */
+.ui-theme .ptrn-selected {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-theme .ptrn-selected.is-empty { color: var(--ui-light); font-weight: 400; }
+
+.ui-theme .ptrn-push-right { margin-left: auto; }
+
+/* 원본 btn-outline-green(코멘트 추가) */
+.ui-theme .ptrn-btn-green {
+  color: #2ba05d;
+  border-color: #b9e4c9;
+  background: #f0faf4;
+}
+.ui-theme .ptrn-btn-green:hover:not(:disabled) { background: #dff3e7; }
+
+/* 선택한 패턴 행 */
+.ui-theme .ptrn-split .ui-grid .tabulator-row.ptrn-row-selected {
+  background: var(--sel);
+  font-weight: bold;
+}
+
+/* 컬럼명(col_name) 코드 모양 */
+.ui-theme .ptrn-code-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f5f6fa;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
+
+/* 항목명이 비어 있는 코멘트 */
+.ui-theme .ptrn-undefined { color: #cccccc; }
+
+/* ===== 패턴 등록/수정 창(components/bot/mstPattern/PatternEditModal) ===== */
+.bot-root .ptrn-modal-loading { padding: 40px 0; text-align: center; color: #aaaaaa; }
+.bot-root .ptrn-modal-section { display: flex; align-items: center; gap: 6px; width: 100%; }
+.bot-root .ptrn-modal-section-hint { font-weight: 400; letter-spacing: 0; color: #bbbbbb; }
+.bot-root .ptrn-modal-showall {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+  font-weight: 500; letter-spacing: 0; color: #666666; cursor: pointer;
+}
+.bot-root .ptrn-modal-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  column-gap: 12px;
+}
+
+/* ===== 오른쪽 탭 — [기준값·편차] [패턴 코멘트] ===== */
+.ui-theme .ptrn-tabs { display: inline-flex; flex-shrink: 0; border: 1px solid var(--line, #d6d9de); border-radius: 2px; overflow: hidden; }
+.ui-theme .ptrn-tab {
+  padding: 4px 12px; border: none; background: #fff; font: inherit; font-size: 12px; color: #444; cursor: pointer;
+}
+.ui-theme .ptrn-tab + .ptrn-tab { border-left: 1px solid var(--line, #d6d9de); }
+.ui-theme .ptrn-tab:hover { background: #f5f6f7; }
+.ui-theme .ptrn-tab.is-on { background: var(--sel); font-weight: bold; color: #222; }
+
+/* ===== 기준값·편차 (components/bot/mstPattern/PatternTolPanel) ===== */
+.ui-theme .ptol-root { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 12px; }
+.ui-theme .ptol-scroll { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .ptol-table { width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .ptol-table th, .ui-theme .ptol-table td {
+  border-bottom: 1px solid #eef0f2; border-right: 1px solid #eef0f2; padding: 0 8px; height: 32px;
+  text-align: left; vertical-align: middle; white-space: nowrap; color: #222;
+}
+.ui-theme .ptol-table th:last-child, .ui-theme .ptol-table td:last-child { border-right: none; }
+.ui-theme .ptol-table thead th { height: 29px; background: var(--grp); color: var(--grp-t); font-weight: bold; border-color: #cfdedf; }
+.ui-theme .ptol-table .is-r { text-align: right; }
+.ui-theme .ptol-table .is-c { text-align: center; }
+.ui-theme .ptol-table tr.is-off td { color: #aaa; }
+.ui-theme .ptol-ell { overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .ptol-table select, .ui-theme .ptol-table input[type=number] {
+  width: 100%; min-width: 0; box-sizing: border-box; height: 26px; padding: 0 5px; font: inherit; font-size: 12px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff; color: #222;
+}
+.ui-theme .ptol-table select:disabled, .ui-theme .ptol-table input:disabled { background: #f7f7f8; color: #aaa; }
+.ui-theme .ptol-sel { display: flex; align-items: center; gap: 4px; }
+.ui-theme .ptol-sel select { flex: 1; }
+.ui-theme .ptol-guess { flex-shrink: 0; font-size: 11px; color: #888; }
+.ui-theme .ptol-foot {
+  flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 8px 72px 8px 12px; border-top: 1px solid #eef0f2; /* 오른쪽 아래 챗봇 버튼과 겹치지 않게 */
+}
+.ui-theme .ptol-help { flex: 1; min-width: 0; font-size: 12px; color: #777; line-height: 1.4; }
+.ui-theme .ptol-dirty { flex-shrink: 0; font-size: 12px; color: #222; }
+.ui-theme .ptol-empty { padding: 18px 12px; text-align: center; color: #999; font-size: 12px; }

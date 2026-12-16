@@ -1,0 +1,46 @@
+/* 챗봇 위젯 일반 표 (UI 지침 3번) — 테두리 1px, 머리글 회색 바탕 + 굵게, 셀 6px 8px */
+.ez-pt { font-family: inherit; }
+.ez-pt-scroll { overflow: auto; border: 1px solid var(--line, #d6d9de); background: #fff; }
+.ez-pt table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: inherit; color: var(--text, #222); }
+.ez-pt th, .ez-pt td {
+  border: 1px solid var(--line, #d6d9de); padding: 6px 8px; vertical-align: middle;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;   /* Tabulator 와 같이 한 줄 + 말줄임(줄바꿈은 formatter 의 div 로) */
+}
+.ez-pt tr:first-child th { border-top: none; }
+.ez-pt th:first-child, .ez-pt td:first-child { border-left: none; }
+.ez-pt th:last-child, .ez-pt td:last-child { border-right: none; }
+.ez-pt thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--th, #f2f4f6); font-weight: bold;
+  text-align: center; user-select: none;
+}
+.ez-pt th.is-sortable { cursor: pointer; }
+.ez-pt-sort { margin-left: 3px; font-size: 8px; color: #c4c8cd; vertical-align: 1px; }
+.ez-pt-sort.is-on { color: var(--point, #2c6e74); }
+.ez-pt tbody tr:hover { background: #f5f6f7; }
+.ez-pt-group td { background: #eceef1; font-weight: bold; }
+.ez-pt-empty { text-align: center; color: #999; padding: 16px 8px !important; }
+.ez-pt-input { width: 100%; box-sizing: border-box; padding: 2px 4px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; font: inherit; }
+.ez-pt-pager { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 5px 0 0; font-size: 10pt; }
+.ez-pt-pager button {
+  padding: 1px 7px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff;
+  font: inherit; font-size: 10pt; cursor: pointer;
+}
+.ez-pt-pager button:disabled { color: #bbb; cursor: default; }
+.ez-pt-info { margin-right: auto; color: #666; }
+.ez-pt-no { min-width: 48px; text-align: center; }
+
+/* 2026-12-15: 대화창 표 — PLC 입출력 표와 같은 모양(테마색 머리줄, 가로줄만, 13px, 긴 글은 한 줄 "…" + 마우스를 올리면 전체).
+   위젯 글씨 크기 설정은 대화창 전체 배율(zoom)로 들어가므로 여기 px 도 같이 커진다. 색은 위젯 테마 변수(--ez-*) */
+.ez-chat-tbl { margin-top: 2px; }
+.ez-chat-tbl .ez-pt-scroll { border: 1px solid #c9d8da; border-radius: 4px; }
+.ez-chat-tbl .ez-pt table { font-size: 13px; }
+.ez-chat-tbl .ez-pt th, .ez-chat-tbl .ez-pt td { border: none; border-bottom: 1px solid #e2e5e8; padding: 5px 6px; }
+.ez-chat-tbl .ez-pt thead th {
+  background: var(--ez-grp, #e2eeef); color: var(--ez-grp-t, #1d5257); border-bottom: 1px solid #b9d2d4;
+  text-align: left; font-weight: 700; padding: 6px 6px;
+}
+.ez-chat-tbl .ez-pt-sort.is-on { color: var(--ez-point, #2c6e74); }
+.ez-chat-tbl .ez-pt-group td { background: var(--ez-sel, #e7f1f1); color: var(--ez-grp-t, #1d5257); }
+.ez-chat-tbl .ez-pt-pager { font-size: 12px; }
+.ez-chat-tbl .ez-pt-pager button { font-size: 12px; background: #fff; color: #222; border-color: #c3c8ce; box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+.ez-chat-tbl.is-big .ez-pt th, .ez-chat-tbl.is-big .ez-pt td { padding: 7px 8px; }

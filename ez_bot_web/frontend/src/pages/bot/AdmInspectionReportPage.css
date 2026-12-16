@@ -1,0 +1,26 @@
+/* 점검보고서(AdmInspectionReportPage) 전용 — 원본 adm_inspection_report.jsp의 뱃지·버튼 색 */
+
+.ui-theme .insp-badge-ok       { background: #f0fff4; color: #2f855a; border: 1px solid #c6f6d5; }
+.ui-theme .insp-badge-abnormal { background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; }
+.ui-theme .insp-badge-mes      { background: var(--sel); color: var(--grp-t); }
+.ui-theme .insp-badge-chatbot  { background: #f0f0f0; color: #666666; }
+
+.ui-theme .insp-btn-import {
+  background: #2f855a;
+  border-color: #2f855a;
+  color: #ffffff;
+}
+.ui-theme .insp-btn-import:hover:not(:disabled) { background: #276749; }
+
+.ui-theme .insp-btn-export {
+  background: #3b6d11;
+  border-color: #3b6d11;
+  color: #ffffff;
+}
+.ui-theme .insp-btn-export:hover:not(:disabled) { background: #2f570d; }
+
+.ui-theme .insp-date-sep { color: var(--ui-muted); }
+
+.ui-theme .insp-search { width: 180px; }
+
+.ui-theme .insp-modal textarea { min-height: 60px; resize: vertical; }

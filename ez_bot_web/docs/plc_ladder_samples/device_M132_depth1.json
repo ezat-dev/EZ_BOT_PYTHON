@@ -1,0 +1,1099 @@
+{
+  "success": true,
+  "code": "OK",
+  "message": null,
+  "data": {
+    "device": "M132",
+    "comment": "승온 정지",
+    "outputs": {
+      "SET": [
+        {
+          "outputId": 3277,
+          "categoryId": 4,
+          "categoryCode": "DATA",
+          "categoryName": "03_DATA.csv",
+          "section": "[Title](미사용)분당승온/강온",
+          "startStepNo": 1017,
+          "endStepNo": 1065,
+          "incomplete": false,
+          "tree": {
+            "id": 24232,
+            "type": "AND",
+            "device": null,
+            "compareOp": null,
+            "compareSize": null,
+            "constValue": null,
+            "edge": null,
+            "comment": null,
+            "constComment": null,
+            "expandable": false,
+            "expansion": null,
+            "children": [
+              {
+                "id": 24233,
+                "type": "AND",
+                "device": null,
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": [
+                  {
+                    "id": 24234,
+                    "type": "AND",
+                    "device": null,
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": [
+                      {
+                        "id": 24235,
+                        "type": "CONTACT",
+                        "device": "SM401",
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": "항상 OFF",
+                        "constComment": null,
+                        "expandable": false,
+                        "expansion": null,
+                        "children": []
+                      },
+                      {
+                        "id": 24236,
+                        "type": "CONTACT",
+                        "device": "M130",
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": "분당 승온 시작",
+                        "constComment": null,
+                        "expandable": true,
+                        "expansion": {
+                          "device": "M130",
+                          "comment": "분당 승온 시작",
+                          "outputs": {
+                            "SET": [
+                              {
+                                "outputId": 3272,
+                                "categoryId": 4,
+                                "categoryCode": "DATA",
+                                "categoryName": "03_DATA.csv",
+                                "section": "[Title](미사용)분당승온/강온",
+                                "startStepNo": 1017,
+                                "endStepNo": 1027,
+                                "incomplete": false,
+                                "tree": {
+                                  "id": 24203,
+                                  "type": "AND",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 24204,
+                                      "type": "CONTACT",
+                                      "device": "SM401",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": "항상 OFF",
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": []
+                                    },
+                                    {
+                                      "id": 24205,
+                                      "type": "OR",
+                                      "device": null,
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": [
+                                        {
+                                          "id": 24206,
+                                          "type": "COMPARE",
+                                          "device": "R400",
+                                          "compareOp": "<>",
+                                          "compareSize": "W",
+                                          "constValue": "R420",
+                                          "edge": null,
+                                          "comment": "현재 온도",
+                                          "constComment": "목표 온도",
+                                          "expandable": false,
+                                          "expansion": null,
+                                          "children": []
+                                        },
+                                        {
+                                          "id": 24207,
+                                          "type": "AND",
+                                          "device": null,
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": null,
+                                          "constComment": null,
+                                          "expandable": false,
+                                          "expansion": null,
+                                          "children": [
+                                            {
+                                              "id": 24208,
+                                              "type": "CONTACT",
+                                              "device": "M302",
+                                              "compareOp": null,
+                                              "compareSize": null,
+                                              "constValue": null,
+                                              "edge": "RISING",
+                                              "comment": "히터 일괄 ON",
+                                              "constComment": null,
+                                              "expandable": true,
+                                              "expansion": null,
+                                              "children": []
+                                            },
+                                            {
+                                              "id": 24209,
+                                              "type": "NOT_CONTACT",
+                                              "device": "M132",
+                                              "compareOp": null,
+                                              "compareSize": null,
+                                              "constValue": null,
+                                              "edge": null,
+                                              "comment": "승온 정지",
+                                              "constComment": null,
+                                              "expandable": true,
+                                              "expansion": null,
+                                              "children": []
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "RST": [
+                              {
+                                "outputId": 3278,
+                                "categoryId": 4,
+                                "categoryCode": "DATA",
+                                "categoryName": "03_DATA.csv",
+                                "section": "[Title](미사용)분당승온/강온",
+                                "startStepNo": 1017,
+                                "endStepNo": 1067,
+                                "incomplete": false,
+                                "tree": {
+                                  "id": 24239,
+                                  "type": "AND",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 24240,
+                                      "type": "AND",
+                                      "device": null,
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": [
+                                        {
+                                          "id": 24241,
+                                          "type": "CONTACT",
+                                          "device": "SM401",
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": "항상 OFF",
+                                          "constComment": null,
+                                          "expandable": false,
+                                          "expansion": null,
+                                          "children": []
+                                        },
+                                        {
+                                          "id": 24242,
+                                          "type": "CONTACT",
+                                          "device": "M130",
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": "분당 승온 시작",
+                                          "constComment": null,
+                                          "expandable": true,
+                                          "expansion": null,
+                                          "children": []
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": 24243,
+                                      "type": "CONTACT",
+                                      "device": "T10",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": true,
+                                      "expansion": null,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": 24237,
+                    "type": "CONTACT",
+                    "device": "T10",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": true,
+                    "expansion": {
+                      "device": "T10",
+                      "comment": null,
+                      "outputs": {
+                        "OUT": [
+                          {
+                            "outputId": 3275,
+                            "categoryId": 4,
+                            "categoryCode": "DATA",
+                            "categoryName": "03_DATA.csv",
+                            "section": "[Title](미사용)분당승온/강온",
+                            "startStepNo": 1017,
+                            "endStepNo": 1051,
+                            "incomplete": false,
+                            "tree": {
+                              "id": 24222,
+                              "type": "AND",
+                              "device": null,
+                              "compareOp": null,
+                              "compareSize": null,
+                              "constValue": null,
+                              "edge": null,
+                              "comment": null,
+                              "constComment": null,
+                              "expandable": false,
+                              "expansion": null,
+                              "children": [
+                                {
+                                  "id": 24223,
+                                  "type": "CONTACT",
+                                  "device": "SM401",
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": "항상 OFF",
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": []
+                                },
+                                {
+                                  "id": 24224,
+                                  "type": "CONTACT",
+                                  "device": "M130",
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": "분당 승온 시작",
+                                  "constComment": null,
+                                  "expandable": true,
+                                  "expansion": null,
+                                  "children": []
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": 24238,
+                "type": "COMPARE",
+                "device": "R400",
+                "compareOp": ">",
+                "compareSize": "W",
+                "constValue": "D1000",
+                "edge": null,
+                "comment": "현재 온도",
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": []
+              }
+            ]
+          }
+        }
+      ],
+      "RST": [
+        {
+          "outputId": 3274,
+          "categoryId": 4,
+          "categoryCode": "DATA",
+          "categoryName": "03_DATA.csv",
+          "section": "[Title](미사용)분당승온/강온",
+          "startStepNo": 1017,
+          "endStepNo": 1045,
+          "incomplete": false,
+          "tree": {
+            "id": 24216,
+            "type": "AND",
+            "device": null,
+            "compareOp": null,
+            "compareSize": null,
+            "constValue": null,
+            "edge": null,
+            "comment": null,
+            "constComment": null,
+            "expandable": false,
+            "expansion": null,
+            "children": [
+              {
+                "id": 24217,
+                "type": "CONTACT",
+                "device": "SM401",
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": "항상 OFF",
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": []
+              },
+              {
+                "id": 24218,
+                "type": "OR",
+                "device": null,
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": [
+                  {
+                    "id": 24219,
+                    "type": "CONTACT",
+                    "device": "M130",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": "분당 승온 시작",
+                    "constComment": null,
+                    "expandable": true,
+                    "expansion": {
+                      "device": "M130",
+                      "comment": "분당 승온 시작",
+                      "outputs": {
+                        "SET": [
+                          {
+                            "outputId": 3272,
+                            "categoryId": 4,
+                            "categoryCode": "DATA",
+                            "categoryName": "03_DATA.csv",
+                            "section": "[Title](미사용)분당승온/강온",
+                            "startStepNo": 1017,
+                            "endStepNo": 1027,
+                            "incomplete": false,
+                            "tree": {
+                              "id": 24203,
+                              "type": "AND",
+                              "device": null,
+                              "compareOp": null,
+                              "compareSize": null,
+                              "constValue": null,
+                              "edge": null,
+                              "comment": null,
+                              "constComment": null,
+                              "expandable": false,
+                              "expansion": null,
+                              "children": [
+                                {
+                                  "id": 24204,
+                                  "type": "CONTACT",
+                                  "device": "SM401",
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": "항상 OFF",
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": []
+                                },
+                                {
+                                  "id": 24205,
+                                  "type": "OR",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 24206,
+                                      "type": "COMPARE",
+                                      "device": "R400",
+                                      "compareOp": "<>",
+                                      "compareSize": "W",
+                                      "constValue": "R420",
+                                      "edge": null,
+                                      "comment": "현재 온도",
+                                      "constComment": "목표 온도",
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": []
+                                    },
+                                    {
+                                      "id": 24207,
+                                      "type": "AND",
+                                      "device": null,
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": [
+                                        {
+                                          "id": 24208,
+                                          "type": "CONTACT",
+                                          "device": "M302",
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": "RISING",
+                                          "comment": "히터 일괄 ON",
+                                          "constComment": null,
+                                          "expandable": true,
+                                          "expansion": null,
+                                          "children": []
+                                        },
+                                        {
+                                          "id": 24209,
+                                          "type": "NOT_CONTACT",
+                                          "device": "M132",
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": "승온 정지",
+                                          "constComment": null,
+                                          "expandable": true,
+                                          "expansion": null,
+                                          "children": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        "RST": [
+                          {
+                            "outputId": 3278,
+                            "categoryId": 4,
+                            "categoryCode": "DATA",
+                            "categoryName": "03_DATA.csv",
+                            "section": "[Title](미사용)분당승온/강온",
+                            "startStepNo": 1017,
+                            "endStepNo": 1067,
+                            "incomplete": false,
+                            "tree": {
+                              "id": 24239,
+                              "type": "AND",
+                              "device": null,
+                              "compareOp": null,
+                              "compareSize": null,
+                              "constValue": null,
+                              "edge": null,
+                              "comment": null,
+                              "constComment": null,
+                              "expandable": false,
+                              "expansion": null,
+                              "children": [
+                                {
+                                  "id": 24240,
+                                  "type": "AND",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 24241,
+                                      "type": "CONTACT",
+                                      "device": "SM401",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": "항상 OFF",
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": []
+                                    },
+                                    {
+                                      "id": 24242,
+                                      "type": "CONTACT",
+                                      "device": "M130",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": "분당 승온 시작",
+                                      "constComment": null,
+                                      "expandable": true,
+                                      "expansion": null,
+                                      "children": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": 24243,
+                                  "type": "CONTACT",
+                                  "device": "T10",
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": true,
+                                  "expansion": null,
+                                  "children": []
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "children": []
+                  },
+                  {
+                    "id": 24220,
+                    "type": "PULSE",
+                    "device": null,
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": "RISING",
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": [
+                      {
+                        "id": 24221,
+                        "type": "NOT_CONTACT",
+                        "device": "M302",
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": "히터 일괄 ON",
+                        "constComment": null,
+                        "expandable": true,
+                        "expansion": {
+                          "device": "M302",
+                          "comment": "히터 일괄 ON",
+                          "outputs": {
+                            "SET": [
+                              {
+                                "outputId": 3190,
+                                "categoryId": 4,
+                                "categoryCode": "DATA",
+                                "categoryName": "03_DATA.csv",
+                                "section": "히터 일괄 ON",
+                                "startStepNo": 68,
+                                "endStepNo": 102,
+                                "incomplete": false,
+                                "tree": {
+                                  "id": 23772,
+                                  "type": "PULSE",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": "RISING",
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 23773,
+                                      "type": "AND",
+                                      "device": null,
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": [
+                                        {
+                                          "id": 23774,
+                                          "type": "AND",
+                                          "device": null,
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": null,
+                                          "constComment": null,
+                                          "expandable": false,
+                                          "expansion": null,
+                                          "children": [
+                                            {
+                                              "id": 23775,
+                                              "type": "CONTACT",
+                                              "device": "SM400",
+                                              "compareOp": null,
+                                              "compareSize": null,
+                                              "constValue": null,
+                                              "edge": null,
+                                              "comment": null,
+                                              "constComment": null,
+                                              "expandable": false,
+                                              "expansion": null,
+                                              "children": []
+                                            },
+                                            {
+                                              "id": 23776,
+                                              "type": "CONTACT",
+                                              "device": "M123",
+                                              "compareOp": null,
+                                              "compareSize": null,
+                                              "constValue": null,
+                                              "edge": null,
+                                              "comment": null,
+                                              "constComment": null,
+                                              "expandable": true,
+                                              "expansion": null,
+                                              "children": []
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "id": 23777,
+                                          "type": "COMPARE",
+                                          "device": "C190",
+                                          "compareOp": "=",
+                                          "compareSize": "W",
+                                          "constValue": "K1",
+                                          "edge": null,
+                                          "comment": null,
+                                          "constComment": null,
+                                          "expandable": false,
+                                          "expansion": null,
+                                          "children": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "RST": [
+                              {
+                                "outputId": 2959,
+                                "categoryId": 2,
+                                "categoryCode": "MAIN",
+                                "categoryName": "01_MAIN.csv",
+                                "section": "히터 제어",
+                                "startStepNo": 44,
+                                "endStepNo": 57,
+                                "incomplete": false,
+                                "tree": {
+                                  "id": 21897,
+                                  "type": "AND",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 21898,
+                                      "type": "CONTACT",
+                                      "device": "SM400",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": []
+                                    },
+                                    {
+                                      "id": 21899,
+                                      "type": "OR",
+                                      "device": null,
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": [
+                                        {
+                                          "id": 21900,
+                                          "type": "OR",
+                                          "device": null,
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": null,
+                                          "constComment": null,
+                                          "expandable": false,
+                                          "expansion": null,
+                                          "children": [
+                                            {
+                                              "id": 21901,
+                                              "type": "OR",
+                                              "device": null,
+                                              "compareOp": null,
+                                              "compareSize": null,
+                                              "constValue": null,
+                                              "edge": null,
+                                              "comment": null,
+                                              "constComment": null,
+                                              "expandable": false,
+                                              "expansion": null,
+                                              "children": [
+                                                {
+                                                  "id": 21902,
+                                                  "type": "CONTACT",
+                                                  "device": "X20",
+                                                  "compareOp": null,
+                                                  "compareSize": null,
+                                                  "constValue": null,
+                                                  "edge": null,
+                                                  "comment": null,
+                                                  "constComment": null,
+                                                  "expandable": false,
+                                                  "expansion": null,
+                                                  "children": []
+                                                },
+                                                {
+                                                  "id": 21903,
+                                                  "type": "NOT_CONTACT",
+                                                  "device": "M110",
+                                                  "compareOp": null,
+                                                  "compareSize": null,
+                                                  "constValue": null,
+                                                  "edge": null,
+                                                  "comment": null,
+                                                  "constComment": null,
+                                                  "expandable": true,
+                                                  "expansion": null,
+                                                  "children": []
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "id": 21904,
+                                              "type": "AND",
+                                              "device": null,
+                                              "compareOp": null,
+                                              "compareSize": null,
+                                              "constValue": null,
+                                              "edge": null,
+                                              "comment": null,
+                                              "constComment": null,
+                                              "expandable": false,
+                                              "expansion": null,
+                                              "children": [
+                                                {
+                                                  "id": 21905,
+                                                  "type": "CONTACT",
+                                                  "device": "SM401",
+                                                  "compareOp": null,
+                                                  "compareSize": null,
+                                                  "constValue": null,
+                                                  "edge": null,
+                                                  "comment": "항상 OFF",
+                                                  "constComment": null,
+                                                  "expandable": false,
+                                                  "expansion": null,
+                                                  "children": []
+                                                },
+                                                {
+                                                  "id": 21906,
+                                                  "type": "CONTACT",
+                                                  "device": "M607",
+                                                  "compareOp": null,
+                                                  "compareSize": null,
+                                                  "constValue": null,
+                                                  "edge": null,
+                                                  "comment": null,
+                                                  "constComment": null,
+                                                  "expandable": true,
+                                                  "expansion": null,
+                                                  "children": []
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "id": 21907,
+                                          "type": "CONTACT",
+                                          "device": "M125",
+                                          "compareOp": null,
+                                          "compareSize": null,
+                                          "constValue": null,
+                                          "edge": null,
+                                          "comment": null,
+                                          "constComment": null,
+                                          "expandable": true,
+                                          "expansion": null,
+                                          "children": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "FF": [
+                              {
+                                "outputId": 2958,
+                                "categoryId": 2,
+                                "categoryCode": "MAIN",
+                                "categoryName": "01_MAIN.csv",
+                                "section": "히터 제어",
+                                "startStepNo": 44,
+                                "endStepNo": 47,
+                                "incomplete": false,
+                                "tree": {
+                                  "id": 21894,
+                                  "type": "AND",
+                                  "device": null,
+                                  "compareOp": null,
+                                  "compareSize": null,
+                                  "constValue": null,
+                                  "edge": null,
+                                  "comment": null,
+                                  "constComment": null,
+                                  "expandable": false,
+                                  "expansion": null,
+                                  "children": [
+                                    {
+                                      "id": 21895,
+                                      "type": "CONTACT",
+                                      "device": "SM400",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": []
+                                    },
+                                    {
+                                      "id": 21896,
+                                      "type": "CONTACT",
+                                      "device": "M300",
+                                      "compareOp": null,
+                                      "compareSize": null,
+                                      "constValue": null,
+                                      "edge": null,
+                                      "comment": null,
+                                      "constComment": null,
+                                      "expandable": false,
+                                      "expansion": null,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "outputId": 3280,
+          "categoryId": 4,
+          "categoryCode": "DATA",
+          "categoryName": "03_DATA.csv",
+          "section": "[Title](미사용)분당승온/강온",
+          "startStepNo": 1017,
+          "endStepNo": 1130,
+          "incomplete": false,
+          "tree": {
+            "id": 24247,
+            "type": "AND",
+            "device": null,
+            "compareOp": null,
+            "compareSize": null,
+            "constValue": null,
+            "edge": null,
+            "comment": null,
+            "constComment": null,
+            "expandable": false,
+            "expansion": null,
+            "children": [
+              {
+                "id": 24248,
+                "type": "AND",
+                "device": null,
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": [
+                  {
+                    "id": 24249,
+                    "type": "CONTACT",
+                    "device": "SM401",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": "항상 OFF",
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": []
+                  },
+                  {
+                    "id": 24250,
+                    "type": "CONTACT",
+                    "device": "M132",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": "승온 정지",
+                    "constComment": null,
+                    "expandable": true,
+                    "expansion": null,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": 24251,
+                "type": "COMPARE",
+                "device": "R100",
+                "compareOp": ">=",
+                "compareSize": "W",
+                "constValue": "R400",
+                "edge": null,
+                "comment": null,
+                "constComment": "현재 온도",
+                "expandable": false,
+                "expansion": null,
+                "children": []
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

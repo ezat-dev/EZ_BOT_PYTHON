@@ -1,0 +1,266 @@
+/* 시스템 설정(SysSettingsPage) 전용 — .sset- 접두어 */
+
+.ui-theme .sset-wrap {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+/* ===== 좌(목록)/우(설정) ===== */
+
+.ui-theme .sset-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.ui-theme .sset-tree {
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+.ui-theme .sset-tree-scroll { flex: 1; overflow-y: auto; padding: 8px; }
+.ui-theme .sset-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-theme .sset-tree-node:hover { background: #f5f8fb; }
+.ui-theme .sset-tree-node.is-selected { background: var(--ui-primary-l); color: var(--ui-primary-hover); font-weight: 600; }
+.ui-theme .sset-tree-footer {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-light);
+  font-size: 11px;
+}
+
+.ui-theme .sset-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  color: var(--ui-text);
+}
+/* 알림 설정만 "알람별 개별 설정" 카드가 남는 높이를 다 쓰고 그 안에서 스크롤한다(원본과 같다) */
+.ui-theme .sset-content.is-flex { display: flex; flex-direction: column; overflow: hidden; }
+.ui-theme .sset-notify { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ui-theme .sset-alarm-card { flex: 1; min-height: 260px; display: flex; flex-direction: column; overflow: hidden; }
+.ui-theme .sset-alarm-scroll { flex: 1; min-height: 0; }
+
+/* ===== 카드/표 ===== */
+
+.ui-theme .sset-card {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+.ui-theme .sset-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ui-theme .sset-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ui-theme .sset-tbl th {
+  padding: 9px 12px;
+  border: 1px solid var(--ui-line);
+  background: #f7fafc;
+  color: var(--ui-muted);
+  font-weight: 600;
+  text-align: left;
+}
+.ui-theme .sset-tbl td { padding: 8px 12px; border: 1px solid var(--ui-line); vertical-align: middle; }
+.ui-theme .sset-tbl tr:hover td { background: #fafbfc; }
+.ui-theme .sset-tbl.is-sticky th { position: sticky; top: 0; z-index: 1; }
+.ui-theme .sset-tbl .is-center { text-align: center; }
+.ui-theme .sset-tbl .is-right { text-align: right; }
+.ui-theme .sset-tbl code { font-size: 12px; }
+
+.ui-theme .sset-table-scroll { overflow: auto; }
+
+.ui-theme .sset-grid-box { position: relative; }
+
+.ui-theme .sset-cell-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 5px;
+  background: #fff;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+.ui-theme .sset-cell-input:focus { outline: none; border-color: var(--ui-primary); }
+
+.ui-theme .sset-inline-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ui-theme .sset-inline-actions.is-center { justify-content: center; }
+
+.ui-theme .sset-select-sm {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 6px;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+
+.ui-theme .sset-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ui-theme .sset-filter-row label { font-size: 12px; font-weight: 600; color: var(--ui-muted); white-space: nowrap; }
+.ui-theme .sset-filter-row select,
+.ui-theme .sset-filter-row input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 6px;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+
+.ui-theme .sset-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-theme .sset-badge.is-y { background: #f0fff4; color: #38a169; }
+.ui-theme .sset-badge.is-n { background: #fff5f5; color: #e53e3e; }
+.ui-theme .sset-badge.is-direct { background: var(--sel); color: var(--point-hover); }
+.ui-theme .sset-badge.is-same { background: #e9d8fd; color: #6b46c1; }
+
+.ui-theme .sset-btn-test { background: #fffff0; border-color: #fcd34d; color: #92400e; }
+.ui-theme .sset-btn-test:hover:not(:disabled) { background: #fef9c3; }
+
+.ui-theme .sset-info-box {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #fbd38d;
+  border-radius: var(--ui-radius);
+  background: #fffbeb;
+  color: #744210;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.ui-theme .sset-hint { margin-top: 6px; font-size: 11px; color: var(--ui-light); }
+.ui-theme .sset-empty { padding: 40px; color: var(--ui-light); font-size: 13px; text-align: center; }
+.ui-theme .sset-muted { color: var(--ui-muted); font-size: 12px; }
+.ui-theme .sset-light { color: #a0aec0; }
+.ui-theme .sset-red { color: var(--ui-danger); }
+.ui-theme .sset-small { font-size: 11px; }
+
+/* ===== DB 접속 설정 ===== */
+
+.ui-theme .sset-src-card {
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+}
+.ui-theme .sset-src-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.ui-theme .sset-src-card-title { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.ui-theme .sset-src-card-title code { font-size: 12px; }
+.ui-theme .sset-src-card-body { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; font-size: 12px; }
+.ui-theme .sset-src-field label { display: block; margin-bottom: 2px; color: var(--ui-muted); font-size: 11px; }
+.ui-theme .sset-src-field span { font-weight: 500; }
+
+.ui-theme .sset-form-grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+
+.ui-theme .sset-conn-result { margin: 4px 0 12px; padding: 8px 12px; border-radius: 6px; background: #f7fafc; font-size: 12px; }
+.ui-theme .sset-conn-result.is-ok { background: #f0fff4; color: #38a169; }
+.ui-theme .sset-conn-result.is-fail { background: #fff5f5; color: #e53e3e; }
+
+/* ===== 로고/아이콘 ===== */
+
+.ui-theme .sset-logo-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border: 1px dashed var(--ui-line-2);
+  border-radius: var(--ui-radius);
+  background: #fafafa;
+}
+.ui-theme .sset-logo-box img { max-width: 90%; max-height: 90%; object-fit: contain; }
+
+/* ===== 매뉴얼 요약 상세 ===== */
+
+.ui-theme .sset-detail { display: flex; flex-direction: column; gap: 18px; padding-bottom: 16px; }
+.ui-theme .sset-detail-inline { display: flex; gap: 10px; flex-wrap: wrap; }
+.ui-theme .sset-detail-field { padding: 8px 12px; border-radius: var(--ui-radius); background: #edf2f7; }
+.ui-theme .sset-detail-label {
+  margin-bottom: 3px;
+  color: var(--grp-t);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ui-theme .sset-detail-value { color: #1a202c; font-size: 14px; font-weight: 500; }
+.ui-theme .sset-detail-field.is-block { padding: 14px 16px; border-left: 4px solid var(--grp-t); background: #f5f9fd; }
+.ui-theme .sset-detail-field.is-block .sset-detail-value {
+  margin-top: 4px;
+  color: #2d3748;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* DB 접속 설정 — 표 (2026-12-02) */
+.ui-theme .sset-src-scroll { overflow: auto; border: 1px solid var(--line, #d6d9de); }
+.ui-theme .sset-src-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .sset-src-table th, .ui-theme .sset-src-table td {
+  border: 1px solid #e3e6e9; padding: 0 8px; height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #222;
+}
+.ui-theme .sset-src-table thead th { position: sticky; top: 0; z-index: 1; }
+.ui-theme .sset-src-table .is-c { text-align: center; }
+.ui-theme .sset-src-table .is-mono { font-family: Consolas, monospace; }
+.ui-theme .sset-src-table tr.is-open > td { background: var(--sel); font-weight: bold; }
+.ui-theme .sset-src-toggle { width: 20px; height: 20px; padding: 0; border: 1px solid #c3c8ce; border-radius: 2px; background: #fff;
+  font: inherit; font-weight: bold; cursor: pointer; line-height: 1; }
+.ui-theme .sset-src-detail > td { background: #fafbfc; height: auto; padding: 8px; white-space: normal; }
+.ui-theme .sset-src-detail-grid { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 12px; }
+.ui-theme .sset-src-detail-grid label { color: #777; margin-right: 6px; }
+.ui-theme .sset-src-table .sset-inline-actions { display: inline-flex; gap: 4px; }
+.ui-theme .sset-src-table .sset-inline-actions { flex-wrap: nowrap; white-space: nowrap; }
+.ui-theme .sset-src-table .sset-inline-actions .ui-btn { padding: 2px 9px; }

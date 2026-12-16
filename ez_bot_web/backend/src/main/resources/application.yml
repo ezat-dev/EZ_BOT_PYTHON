@@ -1,0 +1,70 @@
+server:
+  port: 8081
+
+spring:
+  servlet:
+    multipart:
+      # EZ BOT 관리화면 엑셀 올리기(점검보고서 등). 기본값 1MB로는 엑셀 하나도 넘는다.
+      # ez_bot(JSP)의 CommonsMultipartResolver는 제한이 없었다.
+      max-file-size: 50MB
+      max-request-size: 50MB
+  application:
+    name: ez_mate-backend
+  datasource:
+    driver-class-name: org.mariadb.jdbc.Driver
+    # SCADA 화면이 쓰는 스키마(ez_mate, 서버 192.168.1.19).
+    # 계정/비밀번호는 레포에 커밋하지 않고 환경변수로 주입한다 — run-backend.bat 참고.
+    # 실행 전 DB_USERNAME, DB_PASSWORD 필수 / DB_HOST, DB_PORT, DB_NAME은 기본값 있음.
+    url: jdbc:mariadb://${DB_HOST:192.168.1.19}:${DB_PORT:3306}/${DB_NAME:ez_mate}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # DB가 아직 준비되지 않아도 서버 기동은 되도록 함
+      initialization-fail-timeout: -1
+
+# EZ BOT 관리화면(/bot/**)이 쓰는 두 번째 스키마(ez_bot_mes). common/config/BotDataSourceConfig 참고.
+# 위 spring.datasource와 달리 HikariDataSource에 바로 바인딩하므로 url이 아니라 jdbc-url이다.
+# 실행 전 BOT_DB_USERNAME, BOT_DB_PASSWORD 필수 / BOT_DB_HOST, BOT_DB_PORT, BOT_DB_NAME은 기본값 있음.
+bot:
+  datasource:
+    driver-class-name: org.mariadb.jdbc.Driver
+    jdbc-url: jdbc:mariadb://${BOT_DB_HOST:192.168.1.19}:${BOT_DB_PORT:3306}/${BOT_DB_NAME:ez_bot_mes}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    username: ${BOT_DB_USERNAME}
+    password: ${BOT_DB_PASSWORD}
+    pool-name: bot-pool
+    # 기본 DataSource와 마찬가지로, bot DB가 죽어 있어도 SCADA 화면은 떠야 한다
+    initialization-fail-timeout: -1
+  # MES↔챗봇 자동 동기화(1분마다 확인, scheduler/bot/BotSyncScheduler). 켜면 실DB에 주기적으로 쓰기가 나간다.
+  # ez_bot(톰캣)이 같은 DB로 함께 돌고 있으면 두 번 실행되므로, ez_bot을 내린 뒤에만 true로 켠다.
+  sync:
+    scheduler:
+      # 2026-11-29: 켜고 끄기는 관리화면 스위치(bot_adm_config.SYNC_SCHEDULER_ENABLED). 이 값을 false로 주면 비상 정지.
+      enabled: ${BOT_SYNC_SCHEDULER_ENABLED:true}
+
+# PLC 하드웨어와 통신하는 C# API 서버(C#/PlcApiServer). 별도 머신에서 돌기 때문에
+# localhost가 아니라 실제 네트워크 주소를 써야 한다.
+plc-api:
+  base-url: ${PLC_API_BASE_URL:http://localhost:5050}
+
+# EZ BOT Python 백엔드(ez_bot). PLC 값은 관리 백엔드가 직접 읽지 않고, 로그인·권한 확인 뒤
+# Python의 POST /api/plc/read 로 요청만 전달한다 (md/plc-flow-contract.md §4).
+# internal-token 은 Python .env 의 PLC_INTERNAL_TOKEN 과 같은 값이어야 한다 — 헤더 X-EZBOT-Internal-Token 으로 보냄.
+# 토큰은 레포에 커밋하지 않고 환경변수로 주입한다 — run-backend.bat 참고. 비어 있으면 Python이 403으로 거부한다.
+ezbot-python:
+  base-url: ${EZBOT_PYTHON_URL:http://localhost:8082}
+  internal-token: ${PLC_INTERNAL_TOKEN:}
+
+logging:
+  level:
+    com.mes: debug
+  # 콘솔과 함께 파일에도 남긴다. 콘솔은 스크롤백이 짧고 새 출력이 오면 맨 아래로
+  # 끌려가서, 지나간 오류를 되짚기에는 파일이 낫다(에디터로 열거나 검색할 수 있다).
+  # 경로는 실행 디렉터리(run-backend.bat이 cd 하는 backend/) 기준이다.
+  file:
+    name: logs/backend.log
+  logback:
+    rollingpolicy:
+      # 한 파일이 10MB를 넘으면 날짜별로 넘기고, 7일치만 남긴다 —
+      # debug 레벨이라 그냥 두면 디스크가 계속 찬다.
+      max-file-size: 10MB
+      max-history: 7

@@ -1,0 +1,110 @@
+/* 권한 설정(adm_permission) — 좌/우 배치(공통 ui-split): 왼쪽 대상 계정(ui-side) + 오른쪽 권한 매트릭스(ui-main card) */
+
+/* ── 오른쪽: 머리 보조 글 · 권한그룹 칩 줄 ── */
+.ui-theme .perm-main-sub { font-size: 12px; font-weight: normal; color: #888; }
+.ui-theme .perm-group-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #eef0f2;
+}
+.ui-theme .perm-group-label { flex-shrink: 0; font-size: 12px; color: #666; }
+.ui-theme .perm-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ui-theme .perm-chips-empty { font-size: 12px; color: #999; }
+.ui-theme .perm-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px;
+  background: #fff;
+  color: #222;
+  font-family: var(--ui-font);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-theme .perm-chip:hover { border-color: var(--point); }
+.ui-theme .perm-chip.is-selected { background: var(--sel); border-color: var(--point); font-weight: bold; }
+.ui-theme .perm-chip:disabled { opacity: 0.6; cursor: default; }
+.ui-theme .perm-main-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 14px 12px; }
+.ui-theme .perm-main-body > .perm-matrix { flex: 1; height: auto !important; }
+
+/* ── 매트릭스(PermMatrix) ── */
+.ui-theme .perm-matrix { display: flex; flex-direction: column; min-height: 0; }
+.ui-theme .perm-tabbar { flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.ui-theme .perm-tabs { flex: 1; display: flex; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; }
+.ui-theme .perm-tabbar > .ui-btn { margin-bottom: 6px; }
+.ui-theme .perm-tab {
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #718096;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ui-theme .perm-tab:hover { color: var(--point); }
+.ui-theme .perm-tab.is-active { color: var(--grp-t); border-bottom-color: var(--point); font-weight: 600; }
+.ui-theme .perm-tab.is-locked,
+.ui-theme .perm-tab.is-locked:hover { color: #ccc; cursor: not-allowed; }
+
+.ui-theme .perm-table-wrap {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+.ui-theme .perm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ui-theme .perm-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 12px;
+  background: #f0f2f7;
+  border-bottom: 2px solid #dde0e8;
+  border-right: 1px solid #e0e0e0;
+  color: var(--ui-text-2);
+  font-weight: 600;
+  text-align: center;
+}
+.ui-theme .perm-table td { padding: 9px 12px; border-bottom: 1px solid #eee; color: var(--ui-text); }
+.ui-theme .perm-table tbody tr:nth-child(even) td { background: #fafbfc; }
+.ui-theme .perm-table tbody tr:hover td { background: #eef3ff; }
+.ui-theme .perm-table th.perm-col-label,
+.ui-theme .perm-table td.perm-col-label { text-align: left; }
+.ui-theme .perm-table .perm-col-cb { width: 90px; text-align: center; }
+.ui-theme .perm-table .is-clickable { cursor: pointer; user-select: none; }
+.ui-theme .perm-table input[type='checkbox'] { width: 16px; height: 16px; margin: 0; pointer-events: none; vertical-align: middle; }
+.ui-theme .perm-head-cb { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.ui-theme .perm-table td.perm-empty { padding: 30px; text-align: center; color: #aaa; }
+
+/* ── 권한그룹 관리 모달 — 안에서도 좌/우(왼쪽 그룹 목록, 오른쪽 선택한 그룹 편집) ── */
+.ui-theme .perm-tpl-split { height: min(560px, calc(85vh - 150px)); flex: none; gap: 12px; padding: 2px 2px 6px; }
+.ui-theme .perm-tpl-side { width: 240px; }
+.ui-theme .perm-tpl-side .ui-side-top { flex-direction: row; }
+.ui-theme .perm-tpl-form { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 12px; }
+.ui-theme .perm-tpl-inputs { flex-shrink: 0; display: flex; gap: 8px; margin-bottom: 2px; }
+.ui-theme .perm-tpl-inputs input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px;
+  font-family: var(--ui-font);
+  font-size: 13px;
+}
+.ui-theme .perm-tpl-inputs input[type='text']:first-child { flex: 0 0 40%; }
+.ui-theme .perm-tpl-inputs input[type='text']:focus { outline: none; border-color: var(--ui-primary); }
+.ui-theme .perm-tpl-form > .perm-matrix { flex: 1; height: auto !important; }
+.ui-theme .perm-tpl-split .ui-main-h { min-height: 26px; }
+.ui-theme .perm-tpl-form .perm-table .perm-col-cb { width: 72px; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.ui-theme .perm-tpl-form .perm-table td.perm-col-label { white-space: nowrap; }
+.ui-theme .perm-tpl-form .perm-table td { padding: 7px 10px; }

@@ -1,0 +1,202 @@
+/* 기준데이터관리(SysBaseDataPage) 전용 — .bd- 접두어. 좌/우 배치는 common.css "좌/우 배치 공통"
+   2026-12-07: 표를 넓게(왼쪽 220px·접기, 한 줄 도구 띠, 작은 글자·여백, 머리글 두 줄), 경도 입력 창 */
+
+.ui-theme .bd-split { gap: 12px; }
+
+/* ===== 왼쪽 표 목록 (220px, 접을 수 있음) ===== */
+.ui-theme .bd-side { width: 220px; }
+.ui-theme .bd-side .ui-side-h { padding: 7px 8px 7px 12px; }
+.ui-theme .bd-side .bd-side-tg { padding: 0 4px; min-width: 0; height: 22px; }
+.ui-theme .bd-side .ui-side-top { padding: 6px 8px; }
+.ui-theme .bd-side-table td { line-height: 1.15; }
+.ui-theme .bd-side-table td .is-mono { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+.ui-theme .bd-side .ui-side-table td.is-view { color: #222; font-weight: normal; }
+.ui-theme .bd-side .ui-side-table tr.is-sel td.is-view { font-weight: bold; }
+.ui-theme .bd-side .ui-side-foot { padding: 6px 10px; line-height: 1.4; }
+
+.ui-theme .bd-side-mini {
+  width: 28px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0;
+  background: #fff; color: #222; font: inherit; font-size: 12px; cursor: pointer;
+  border: 1px solid #cfd4d9; border-bottom-color: #b9bfc6; border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 4px 10px rgba(0, 0, 0, .09);
+}
+.ui-theme .bd-side-mini:hover { background: #f5f6fa; }
+.ui-theme .bd-side-mini span { writing-mode: vertical-rl; letter-spacing: 2px; }
+
+/* ===== 오른쪽 한 줄 도구 띠 ===== */
+.ui-theme .bd-toolbar { padding: 6px 10px; gap: 6px; }
+.ui-theme .bd-toolbar .ui-main-h-right { gap: 4px; flex-shrink: 0; }
+.ui-theme .bd-toolbar .ui-btn-sm { height: 26px; padding: 0 8px; font-size: 12px; }
+.ui-theme .bd-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .bd-title-name { font-family: Consolas, monospace; font-size: 13px; }
+.ui-theme .bd-title-cmt { margin-left: 6px; font-weight: normal; color: #555; font-size: 12px; }
+.ui-theme .bd-ro { margin-left: 8px; font-size: 12px; font-weight: normal; color: #222; }
+.ui-theme .bd-search {
+  width: 150px; height: 26px; padding: 0 6px; font: inherit; font-size: 12px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff; color: #222;
+}
+.ui-theme .bd-tb-schema {
+  height: 26px; max-width: 170px; padding: 0 4px; font: inherit; font-size: 12px; font-weight: normal;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff; color: #222; flex-shrink: 0;
+}
+.ui-theme .bd-fit { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #222; cursor: pointer; white-space: nowrap; margin: 0 2px; }
+.ui-theme .bd-fit input { margin: 0; accent-color: var(--point); }
+.ui-theme .bd-tb-sep { width: 1px; height: 18px; background: var(--line, #d6d9de); margin: 0 2px; }
+
+/* 보이는 컬럼 고르기 */
+.ui-theme .bd-colpick { position: relative; }
+.ui-theme .bd-colpick-pop {
+  position: absolute; top: 30px; right: 0; z-index: 20; width: 520px; max-height: 60vh; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #cfd4d9; border-radius: 3px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  font-size: 12px; color: #222;
+}
+.ui-theme .bd-colpick-h { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #eef0f2; font-weight: bold; }
+.ui-theme .bd-colpick-h span { margin-right: auto; }
+.ui-theme .bd-colpick-list { overflow: auto; padding: 6px 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
+.ui-theme .bd-colpick-list label { display: flex; align-items: center; gap: 5px; height: 22px; cursor: pointer; min-width: 0; white-space: nowrap; }
+.ui-theme .bd-colpick-list input { margin: 0; accent-color: var(--point); }
+.ui-theme .bd-colpick-t { overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .bd-colpick-n { color: #888; font-family: Consolas, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== 표 — DataGrid(.ui-grid)는 position:absolute 로 이 칸을 채운다. 글자 11.5px·여백 작게, 머리글 두 줄까지 ===== */
+.ui-theme .bd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ui-theme .bd-grid { flex: 1; min-height: 0; position: relative; }
+.ui-theme .bd-grid .ui-grid-table { font-size: 11.5px; }
+.ui-theme .bd-grid .ui-grid-table td { padding: 3px 5px; white-space: nowrap; text-overflow: ellipsis; line-height: 1.35; }
+.ui-theme .bd-grid .ui-grid-table thead th {
+  padding: 3px 4px; white-space: normal; word-break: break-all; line-height: 1.2; font-size: 11.5px;
+  height: 34px; vertical-align: middle;
+}
+.ui-theme .bd-grid .bd-pk { font-weight: bold; }
+
+/* 컬럼 너비 조절 손잡이 (2026-12-07) — 머리글 칸(sticky)의 오른쪽 끝. 끌기: 너비, 두 번 누름: 내용에 맞춤 */
+.ui-theme .bd-grid .bd-th { display: block; }
+.ui-theme .bd-grid .bd-rsz {
+  position: absolute; top: 0; right: -1px; width: 7px; height: 100%; z-index: 4; cursor: col-resize;
+}
+.ui-theme .bd-grid .bd-rsz::after {
+  content: ''; position: absolute; top: 28%; bottom: 28%; right: 3px; width: 1px; background: currentColor; opacity: .25;
+}
+.ui-theme .bd-grid .bd-rsz:hover { background: rgba(0, 0, 0, .1); }
+.ui-theme .bd-grid .bd-rsz:hover::after, .ui-theme .bd-grid .bd-rsz.is-custom::after { opacity: .6; }
+body.bd-resizing, body.bd-resizing * { cursor: col-resize !important; user-select: none !important; }
+.ui-theme .bd-colpick-tip { padding: 4px 8px; font-size: 11px; color: #777; border-bottom: 1px solid #eef0f2; }
+.ui-theme .bd-grid td.bd-k-dt, .ui-theme .bd-grid td.bd-k-date, .ui-theme .bd-grid td.bd-k-num { font-variant-numeric: tabular-nums; }
+.ui-theme .bd-grid .tabulator-row { cursor: pointer; }
+
+/* 아래 쪽수 띠 — ui-grid-pager 모양 그대로, 정렬 고르기 추가 */
+.ui-theme .bd-pager { padding: 4px 70px 4px 8px; white-space: nowrap; }   /* 오른쪽 아래 챗봇 버튼에 가리지 않게 */
+.ui-theme .bd-pager .ui-grid-pager-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .bd-pager button { flex-shrink: 0; }
+.ui-theme .bd-pager .bd-sort { max-width: 170px; }
+.ui-theme .bd-pager select {
+  height: 24px; padding: 0 4px; font: inherit; font-size: 12px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff; color: #222;
+}
+.ui-theme .bd-pager-label { color: #555; margin-left: 8px; flex-shrink: 0; }
+
+/* ===== 추가·수정 창 — 칸을 3~4줄로, 작게 ===== */
+.ui-theme .bd-form-grid { display: grid; gap: 0 12px; }
+.ui-theme .bd-form .ui-form-row { margin-bottom: 7px; }
+.ui-theme .bd-form .ui-form-row label { font-size: 12px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .bd-form .ui-form-row input,
+.ui-theme .bd-form .ui-form-row select,
+.ui-theme .bd-form .ui-form-row textarea { font-size: 12px; padding: 4px 7px; min-height: 28px; box-sizing: border-box; width: 100%; }
+.ui-theme .bd-form .ui-form-row input:disabled { background: #f2f3f5; color: #555; }
+.ui-theme .bd-form .ui-form-row textarea { min-height: 44px; resize: vertical; }
+.ui-theme .bd-form .ui-form-hint { font-size: 10.5px; font-family: Consolas, monospace; color: #888; margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .bd-form .ui-form-error { font-size: 11px; }
+.ui-theme .bd-wide2 { grid-column: span 2; }
+.ui-theme .bd-form-note { font-size: 12px; color: #555; margin-bottom: 8px; }
+.ui-theme .bd-copy-btn { margin-right: auto; }
+
+/* ===== 경도 입력 창 (2026-12-07) ===== */
+.ui-theme .bd-hd { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #222; }
+.ui-theme .bd-hd-bar, .ui-theme .bd-hd-spec { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ui-theme .bd-hd-step { font-weight: bold; color: var(--grp-t); margin-right: 4px; }
+.ui-theme .bd-hd-meta { color: #777; }
+.ui-theme .bd-hd-sep { color: #bbb; }
+.ui-theme .bd-hd-lots { height: 210px; overflow: auto; border: 1px solid var(--line, #d6d9de); }
+.ui-theme .bd-hd-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .bd-hd-table th, .ui-theme .bd-hd-table td {
+  padding: 3px 6px; border-bottom: 1px solid #eef0f2; border-right: 1px solid #eef0f2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+}
+.ui-theme .bd-hd-table thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--grp) !important; color: var(--grp-t) !important;
+  font-weight: bold; border-color: #cfdedf; height: 24px;
+}
+.ui-theme .bd-hd-table tbody tr { cursor: pointer; }
+.ui-theme .bd-hd-table tbody tr:hover { background: #f5f6f7; }
+.ui-theme .bd-hd-table tbody tr.is-sel { background: var(--sel); font-weight: bold; }
+.ui-theme .bd-hd-table .is-mono, .ui-theme .bd-hd .is-mono { font-family: Consolas, monospace; }
+.ui-theme .bd-hd-table .is-sub { color: #777; font-weight: normal; }
+.ui-theme .bd-hd-table .is-r { text-align: right; }
+.ui-theme .bd-hd-table .is-run { font-weight: bold; }
+.ui-theme .bd-hd-empty { text-align: center !important; color: #999; padding: 16px !important; }
+.ui-theme .bd-hd-spec { padding: 6px 8px; background: #f7f8f9; border: 1px solid #e3e6e9; min-height: 18px; }
+
+.ui-theme .bd-hd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 12px; }
+.ui-theme .bd-hd-f { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ui-theme .bd-hd-f > span { font-size: 12px; color: #444; white-space: nowrap; }
+.ui-theme .bd-hd-f input, .ui-theme .bd-hd-f select {
+  height: 28px; box-sizing: border-box; width: 100%; padding: 0 7px; font: inherit; font-size: 12.5px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff; color: #222;
+}
+.ui-theme .bd-hd-f input:disabled, .ui-theme .bd-hd-f select:disabled { background: #f2f3f5; color: #555; }
+.ui-theme .bd-hd-f.has-error input { border-color: #c42f2f; }
+.ui-theme .bd-hd-f em { font-style: normal; font-size: 11px; color: #c42f2f; }
+.ui-theme .bd-hd-wide { grid-column: 1 / -1; }
+.ui-theme .bd-hd-judge { grid-column: span 2; }
+.ui-theme .bd-hd-judge-v {
+  height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 7px;
+  border: 1px solid #e3e6e9; background: #f7f8f9; min-width: 0;
+}
+.ui-theme .bd-hd-judge-v b { font-size: 13px; }
+.ui-theme .bd-hd-why { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #333; }
+.ui-theme .bd-hd-note { font-size: 12px; color: #555; line-height: 1.5; border-top: 1px solid #eef0f2; padding-top: 6px; }
+.ui-theme .bd-hd-last { margin-top: 4px; color: #222; }
+.ui-theme .bd-hd-sync { margin-right: auto; }
+
+/* ===== 컬럼 관리 창 (2026-12-03) ===== */
+.ui-theme .bd-colmgr { display: flex; flex-direction: column; gap: 12px; max-height: 70vh; }
+.ui-theme .bd-colmgr-list { flex: 1; min-height: 120px; overflow: auto; border: 1px solid var(--line, #d6d9de); }
+.ui-theme .bd-colmgr-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .bd-colmgr-table td, .ui-theme .bd-colmgr-table th { border: 1px solid #e3e6e9; padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .bd-colmgr-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; }
+.ui-theme .bd-mono { font-family: Consolas, monospace; }
+.ui-theme .bd-colmgr-add { border: 1px solid var(--line, #d6d9de); padding: 8px 10px; flex-shrink: 0; }
+.ui-theme .bd-colmgr-h { font-weight: bold; color: var(--grp-t); margin-bottom: 6px; }
+.ui-theme .bd-colmgr-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+.ui-theme .bd-colmgr-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; }
+.ui-theme .bd-colmgr-form input, .ui-theme .bd-colmgr-form select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; color: #222; }
+.ui-theme .bd-colmgr-form .bd-colmgr-check { flex-direction: row; align-items: center; gap: 6px; align-self: end; }
+.ui-theme .bd-colmgr-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ui-theme .bd-colmgr-note { flex: 1; font-size: 12px; color: #777; }
+
+/* 추가·수정 창 — 표 형태 (2026-12-07) */
+.ui-theme .bd-ftable-wrap { max-height: calc(100vh - 260px); overflow: auto; border: 1px solid #e3e6ea; }
+.ui-theme .bd-ftable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .bd-ftable th, .ui-theme .bd-ftable td {
+  border-bottom: 1px solid #eef0f2; border-right: 1px solid #eef0f2; padding: 3px 8px; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; height: 32px;
+}
+.ui-theme .bd-ftable th:last-child, .ui-theme .bd-ftable td:last-child { border-right: none; }
+.ui-theme .bd-ftable thead th { position: sticky; top: 0; z-index: 2; background: var(--grp, #2c6e74); color: var(--grp-t, #fff); font-weight: bold; }
+.ui-theme .bd-ftable .is-mono { font-family: Consolas, monospace; font-size: 11.5px; color: #444; }
+.ui-theme .bd-ftable .bd-ft-type { color: #888; }
+.ui-theme .bd-ftable .bd-ft-orig { color: #555; }
+.ui-theme .bd-ftable .bd-ft-null { color: #aaa; }
+.ui-theme .bd-ftable .bd-ft-val { overflow: visible; }
+.ui-theme .bd-ftable .bd-ft-val input, .ui-theme .bd-ftable .bd-ft-val select, .ui-theme .bd-ftable .bd-ft-val textarea {
+  width: 100%; box-sizing: border-box; font-size: 12px; padding: 3px 6px; min-height: 26px;
+}
+.ui-theme .bd-ftable .bd-ft-val input:disabled, .ui-theme .bd-ftable .bd-ft-val select:disabled { background: #f2f3f5; color: #555; }
+.ui-theme .bd-ftable .bd-ft-val textarea { min-height: 40px; resize: vertical; }
+.ui-theme .bd-ftable .bd-ft-note { color: #666; font-size: 11.5px; }
+.ui-theme .bd-ftable tr.is-changed td { background: #f3f8f8; }
+.ui-theme .bd-ftable tr.is-changed td:first-child { font-weight: bold; }
+.ui-theme .bd-ftable tr.is-err td { background: #fdf1f0; }
+.ui-theme .bd-ft-undo { margin-left: 6px; border: 1px solid #c9cdd2; background: #fff; border-radius: 3px; font-size: 11px; padding: 1px 5px; cursor: pointer;
+  box-shadow: 0 1px 1px rgba(0,0,0,.08); }

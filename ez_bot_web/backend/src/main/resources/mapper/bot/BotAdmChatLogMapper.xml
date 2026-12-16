@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotAdmChatLogMapper">
+
+    <select id="getChatLogList" parameterType="map" resultType="map">
+        SELECT
+            l.id, l.session_id, l.question, l.answer, l.source,
+            DATE_FORMAT(l.created_at, '%Y-%m-%d %H:%i:%s') AS created_at, l.faq_score,
+            l.ref_manual,
+            r.room_name, f.fac_name
+        FROM bot_adm_chat_log l
+        LEFT JOIN bot_adm_chat_room r ON r.session_id = l.session_id
+        LEFT JOIN bot_mst_facility f ON f.fac_code = r.fac_code
+        LEFT JOIN bot_adm_session s ON s.session_id = l.session_id
+        WHERE 1=1
+        <!-- 사용자별 설비 제한(2026-12-07) — 방 설비, 없으면 세션 설비 기준. 설비를 모르는 대화는 빠진다 -->
+        <if test="facCodes != null and facCodes.size() > 0">
+            AND COALESCE(r.fac_code, s.fac_code) IN
+            <foreach collection="facCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+
+        <if test="source != null and source != ''">
+            AND l.source = #{source}
+        </if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                l.question LIKE CONCAT('%', #{searchVal}, '%')
+             OR l.answer   LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        <if test="dateFrom != null and dateFrom != ''">
+            AND DATE(l.created_at) >= #{dateFrom}
+        </if>
+        <if test="dateTo != null and dateTo != ''">
+            AND DATE(l.created_at) &lt;= #{dateTo}
+        </if>
+        ORDER BY l.id DESC
+    </select>
+
+</mapper>

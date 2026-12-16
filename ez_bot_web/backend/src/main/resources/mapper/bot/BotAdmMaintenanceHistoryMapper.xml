@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotAdmMaintenanceHistoryMapper">
+
+    <!-- 목록 조회 -->
+    <select id="getHistoryList" parameterType="map" resultType="map">
+        SELECT
+            h.id, h.fac_code, h.history_type,
+            h.mh_val_001, h.mh_val_002, h.mh_val_003,
+            h.mh_val_004, h.mh_val_005, h.mh_val_006,
+            h.use_yn, h.created_at,
+            f.fac_name AS fac_name
+        FROM bot_adm_maintenance_history h
+        LEFT JOIN bot_mst_facility f ON h.fac_code = f.fac_code
+        WHERE 1=1
+        AND (h.fac_code IS NULL OR h.fac_code = '' OR EXISTS (SELECT 1 FROM bot_mst_facility af WHERE af.fac_code = h.fac_code AND af.use_yn = 'Y'))  <!-- 설비관리 사용 설비만 (2026-12-08) -->
+        <if test="facCode != null and facCode != ''">
+            AND h.fac_code = #{facCode}
+        </if>
+        <if test="historyType != null and historyType != ''">
+            AND h.history_type = #{historyType}
+        </if>
+        <if test="dateFrom != null and dateFrom != ''">
+            AND h.mh_val_001 &gt;= #{dateFrom}
+        </if>
+        <if test="dateTo != null and dateTo != ''">
+            AND h.mh_val_001 &lt;= CONCAT(#{dateTo}, ' 23:59:59')
+        </if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                h.mh_val_002 LIKE CONCAT('%', #{searchVal}, '%')
+             OR h.mh_val_003 LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY h.mh_val_001 DESC, h.id DESC
+    </select>
+
+    <!-- 등록 -->
+    <insert id="insertHistory"
+            parameterType="BotAdmMaintenanceHistory"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_maintenance_history (
+            fac_code, history_type,
+            mh_val_001, mh_val_002, mh_val_003,
+            mh_val_004, mh_val_005, mh_val_006,
+            use_yn, created_by
+        ) VALUES (
+            #{fac_code}, #{history_type},
+            #{mh_val_001}, #{mh_val_002}, #{mh_val_003},
+            #{mh_val_004}, #{mh_val_005}, #{mh_val_006},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 -->
+    <update id="updateHistory"
+            parameterType="BotAdmMaintenanceHistory">
+        UPDATE bot_adm_maintenance_history SET
+            fac_code     = #{fac_code},
+            history_type = #{history_type},
+            mh_val_001   = #{mh_val_001},
+            mh_val_002   = #{mh_val_002},
+            mh_val_003   = #{mh_val_003},
+            mh_val_004   = #{mh_val_004},
+            mh_val_005   = #{mh_val_005},
+            mh_val_006   = #{mh_val_006},
+            use_yn       = #{use_yn},
+            updated_by   = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotAdmMaintenanceHistory">
+        UPDATE bot_adm_maintenance_history SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 삭제 (논리삭제) -->
+    <update id="deleteHistory"
+            parameterType="BotAdmMaintenanceHistory">
+        UPDATE bot_adm_maintenance_history SET
+            use_yn     = 'N',
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

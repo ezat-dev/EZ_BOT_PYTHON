@@ -1,0 +1,31 @@
+/* PLC관리 > 신호 의미 관리 */
+.ui-theme .sm-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ui-theme .sm-bar > label { font-size: 13px; font-weight: 600; }
+
+/* 통계 표 (2026-12-02) — 기본 표 모양, 색 없음. 확인 필요·관리자 확정 칸은 눌러서 거르기(고른 칸은 연한 배경 + 굵게) */
+.ui-theme .sm-stats { border-collapse: collapse; margin: 0 0 10px; font-size: 12px; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 2px 6px rgba(0, 0, 0, .06); }
+.ui-theme .sm-stats th, .ui-theme .sm-stats td { border: 1px solid var(--line, #d6d9de); padding: 5px 14px; text-align: center; min-width: 76px; }
+.ui-theme .sm-stats th { background: var(--th, #f2f6f6); font-weight: bold; color: #222; }
+.ui-theme .sm-stats td { font-size: 14px; color: #222; font-variant-numeric: tabular-nums; }
+.ui-theme .sm-stats td.sm-stats-pick { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ui-theme .sm-stats td.sm-stats-pick:hover { background: #f5f6f7; }
+.ui-theme .sm-stats td.sm-stats-pick.on { background: var(--sel, #e7f1f1); font-weight: bold; }
+
+.ui-theme .sm-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+.ui-theme .sm-actions-label { font-size: 12px; color: #222; margin-right: 2px; }
+
+.ui-theme .sm-addr { font-family: Consolas, monospace; font-weight: 600; color: var(--grp-t); }
+.ui-theme .sm-dim { color: #94a3b8; }
+.ui-theme .sm-badge { padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.ui-theme .sm-badge.sm-fault { background: var(--alarm-bg, #fdecea); color: var(--alarm, #c0392b); }
+.ui-theme .sm-badge.sm-normal { background: var(--ok-bg, #eaf5ec); color: var(--ok, #2e7d32); }
+.ui-theme .sm-badge.sm-none { background: #f1f5f9; color: #475569; }
+.ui-theme .sm-src { font-size: 12px; color: #334155; }
+.ui-theme .sm-src-admin { font-weight: 600; color: var(--grp-t); }
+.ui-theme .sm-check { color: #b45309; font-weight: 600; }
+.ui-theme .sm-foot { margin-top: 6px; font-size: 12px; color: #94a3b8; }
+.ui-theme .sm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.ui-theme .sm-dot.sm-fault { background: var(--alarm, #c0392b); }
+.ui-theme .sm-dot.sm-normal { background: var(--ok, #2e7d32); }
+.ui-theme .sm-dot.sm-none { background: #b0b5bb; }

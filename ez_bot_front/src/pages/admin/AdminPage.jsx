@@ -9,11 +9,11 @@ function AdminPage() {
   const [activeMenu, setActiveMenu] = useState("logs")
 
   const menus = [
-    { id: "logs", label: "📋 대화 로그" },
-    { id: "feedback", label: "⭐ 피드백 관리" },
-    { id: "faq", label: "❓ FAQ 관리" },
-    { id: "keywords", label: "🔑 키워드 관리" },
-    { id: "files", label: "📁 파일 관리" },
+    { id: "logs", label: "대화 로그" },
+    { id: "feedback", label: "피드백 관리" },
+    { id: "faq", label: "FAQ 관리" },
+    { id: "keywords", label: "키워드 관리" },
+    { id: "files", label: "파일 관리" },
   ]
 
   const renderContent = () => {
@@ -30,13 +30,13 @@ function AdminPage() {
   return (
     <div style={styles.container}>
       <div style={styles.sidebar}>
-        <div style={styles.sidebarTitle}>⚙️ EZ Chat 관리자</div>
+        <div style={styles.sidebarTitle}>EZ Chat 관리자</div>
         {menus.map(menu => (
           <div
             key={menu.id}
             style={{
               ...styles.menuItem,
-              background: activeMenu === menu.id ? "#4A90E2" : "none",
+              background: activeMenu === menu.id ? "#2c6e74" : "none",
               color: activeMenu === menu.id ? "white" : "#333"
             }}
             onClick={() => setActiveMenu(menu.id)}

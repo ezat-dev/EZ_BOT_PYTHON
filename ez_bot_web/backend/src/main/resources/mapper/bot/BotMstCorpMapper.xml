@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotMstCorpMapper">
+
+    <!-- 목록 조회 -->
+    <select id="getCorpList" parameterType="map" resultType="map">
+        SELECT
+            id, corp_code,
+            corp_val_001, corp_val_002, corp_val_003,
+            corp_val_004, corp_val_005, corp_val_006,
+            corp_val_007, corp_val_008, corp_val_009,
+            corp_val_010, corp_val_011, corp_val_012,
+            corp_val_013, corp_val_014, corp_val_015,
+            corp_val_016, corp_val_017, corp_val_018,
+            corp_val_019, corp_val_020, corp_val_021,
+            corp_val_023,
+            use_yn, created_at
+        FROM bot_mst_corp
+        WHERE 1=1
+        <if test="corpGubn != null and corpGubn != ''">
+            AND corp_val_017 = #{corpGubn}
+        </if>
+        <if test="useYn != null and useYn != ''">AND use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                corp_val_001 LIKE CONCAT('%', #{searchVal}, '%')
+             OR corp_val_004 LIKE CONCAT('%', #{searchVal}, '%')
+             OR corp_val_005 LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY corp_code ASC
+    </select>
+
+    <!-- 거래처구분 목록 -->
+    <select id="getGubnList" resultType="map">
+        SELECT DISTINCT corp_val_017
+        FROM bot_mst_corp
+        WHERE corp_val_017 IS NOT NULL
+          AND use_yn = 'Y'
+        ORDER BY corp_val_017
+    </select>
+
+    <!-- 등록 -->
+    <insert id="insertCorp"
+            parameterType="BotMstCorp">
+        INSERT INTO bot_mst_corp (
+            corp_val_001, corp_val_002, corp_val_003,
+            corp_val_004, corp_val_005, corp_val_006,
+            corp_val_007, corp_val_008, corp_val_009,
+            corp_val_010, corp_val_011, corp_val_012,
+            corp_val_013, corp_val_014, corp_val_015,
+            corp_val_016, corp_val_017, corp_val_018,
+            corp_val_023, use_yn, created_by
+        ) VALUES (
+            #{corp_val_001}, #{corp_val_002}, #{corp_val_003},
+            #{corp_val_004}, #{corp_val_005}, #{corp_val_006},
+            #{corp_val_007}, #{corp_val_008}, #{corp_val_009},
+            #{corp_val_010}, #{corp_val_011}, #{corp_val_012},
+            #{corp_val_013}, #{corp_val_014}, #{corp_val_015},
+            #{corp_val_016}, #{corp_val_017}, #{corp_val_018},
+            #{corp_val_023}, 'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 -->
+    <update id="updateCorp"
+            parameterType="BotMstCorp">
+        UPDATE bot_mst_corp SET
+            corp_val_001 = #{corp_val_001},
+            corp_val_002 = #{corp_val_002},
+            corp_val_003 = #{corp_val_003},
+            corp_val_004 = #{corp_val_004},
+            corp_val_005 = #{corp_val_005},
+            corp_val_006 = #{corp_val_006},
+            corp_val_007 = #{corp_val_007},
+            corp_val_008 = #{corp_val_008},
+            corp_val_009 = #{corp_val_009},
+            corp_val_010 = #{corp_val_010},
+            corp_val_011 = #{corp_val_011},
+            corp_val_012 = #{corp_val_012},
+            corp_val_013 = #{corp_val_013},
+            corp_val_014 = #{corp_val_014},
+            corp_val_015 = #{corp_val_015},
+            corp_val_016 = #{corp_val_016},
+            corp_val_017 = #{corp_val_017},
+            corp_val_018 = #{corp_val_018},
+            corp_val_023 = #{corp_val_023},
+            use_yn       = #{use_yn},
+            updated_by   = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstCorp">
+        UPDATE bot_mst_corp SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+
+</mapper>

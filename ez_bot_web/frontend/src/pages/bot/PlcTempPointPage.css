@@ -1,0 +1,86 @@
+/* 온도 주소 관리(PlcTempPointPage) 전용 — .tp- 접두어. 좌/우 배치는 common.css "좌/우 배치 공통" */
+
+.ui-theme .tp-side { width: 300px; }
+.ui-theme .tp-side .ui-side-table .is-sub { font-weight: normal; }
+
+/* 오른쪽 머리 */
+.ui-theme .tp-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .tp-title-sub { margin-left: 8px; font-weight: normal; color: #555; font-size: 12px; }
+.ui-theme .tp-stamp { font-size: 12px; color: #666; white-space: nowrap; }
+.ui-theme .tp-ro { font-size: 12px; color: #222; white-space: nowrap; }
+
+/* 표 — 머리글은 딥 틸 띠, 칸 안에서만 스크롤 (화면 전체는 스크롤하지 않음) */
+.ui-theme .tp-body { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .tp-table { width: 100%; min-width: 1320px; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.ui-theme .tp-table th, .ui-theme .tp-table td {
+  border-bottom: 1px solid #eef0f2; border-right: 1px solid #eef0f2; padding: 0 8px; height: 30px;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #222;
+}
+.ui-theme .tp-table th:last-child, .ui-theme .tp-table td:last-child { border-right: none; }
+.ui-theme .tp-table thead th {
+  background: var(--grp) !important; color: var(--grp-t) !important; font-weight: bold; height: 28px;
+  border-color: #cfdedf;
+}
+.ui-theme .tp-table tbody tr { cursor: pointer; }
+.ui-theme .tp-table tbody tr:hover { background: #f5f6f7; }
+.ui-theme .tp-table tbody tr.is-off td { color: #888; }
+.ui-theme .tp-table .is-mono { font-family: Consolas, monospace; }
+.ui-theme .tp-table .is-r { text-align: right; }
+.ui-theme .tp-table .is-c { text-align: center; }
+.ui-theme .tp-table .tp-val { font-family: Consolas, monospace; font-weight: bold; }
+.ui-theme .tp-muted { color: #888 !important; font-weight: normal !important; }
+.ui-theme .tp-empty { padding: 24px 12px; text-align: center; color: #999; font-size: 13px; }
+.ui-theme .tp-foot { flex-shrink: 0; border-top: 1px solid #eef0f2; padding: 6px 14px; font-size: 12px; color: #666; }
+
+/* 추가·수정 모달 */
+.ui-theme .tp-form .ui-form-row { margin-bottom: 10px; }
+.ui-theme .tp-form .ui-form-row label { font-size: 12px; }
+.ui-theme .tp-form .ui-form-row input,
+.ui-theme .tp-form .ui-form-row select,
+.ui-theme .tp-form .ui-form-row textarea { font-size: 13px; padding: 6px 9px; }
+.ui-theme .tp-form .ui-form-row input:disabled { background: #f2f3f5; color: #555; }
+.ui-theme .tp-form .ui-form-row textarea { min-height: 54px; resize: vertical; }
+.ui-theme .tp-wide { grid-column: 1 / -1; }
+.ui-theme .tp-pair { display: flex; align-items: center; gap: 6px; }
+.ui-theme .tp-pair input { flex: 1; min-width: 0; }
+.ui-theme .tp-check { display: flex; align-items: center; gap: 6px; font-size: 13px; height: 32px; }
+.ui-theme .tp-check input { width: auto; }
+.ui-theme .tp-form-note { font-size: 12px; color: #555; margin-bottom: 10px; line-height: 1.5; }
+
+/* 주소 고르기 — 입력칸 아래 목록 */
+.ui-theme .tp-pick { position: relative; }
+.ui-theme .tp-pick input { width: 100%; box-sizing: border-box; font-family: Consolas, monospace; }
+.ui-theme .tp-pick-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 20; max-height: 240px; overflow-y: auto;
+  background: #fff; border: 1px solid #cfd4d9; border-radius: 2px; box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+}
+.ui-theme .tp-pick-row {
+  display: flex; gap: 8px; align-items: center; padding: 0 8px; height: 28px; font-size: 12px; cursor: pointer;
+  border-bottom: 1px solid #f0f1f3; white-space: nowrap;
+}
+.ui-theme .tp-pick-row:hover, .ui-theme .tp-pick-row.is-on { background: var(--sel, #eef4f4); }
+.ui-theme .tp-pick-addr { width: 64px; flex-shrink: 0; font-family: Consolas, monospace; font-weight: bold; }
+.ui-theme .tp-pick-cm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #222; }
+.ui-theme .tp-pick-meta { flex-shrink: 0; color: #888; font-size: 11px; }
+.ui-theme .tp-pick-msg { padding: 8px; font-size: 12px; color: #888; }
+
+/* 저장 결과(수집기 응답) */
+.ui-theme .tp-result { border: 1px solid var(--line, #d6d9de); background: #f7f8f9; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
+.ui-theme .tp-result-h { font-weight: bold; margin-bottom: 4px; }
+.ui-theme .tp-result table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+.ui-theme .tp-result td, .ui-theme .tp-result th { border: 1px solid #e3e6e9; padding: 3px 8px; text-align: left; background: #fff; }
+.ui-theme .tp-result th { background: var(--grp) !important; color: var(--grp-t) !important; position: static; }
+.ui-theme .tp-foot-del { margin-right: auto; }
+
+/* 2026-12-07 설비 파라미터 — 보기 전환(파라미터 | 설정값 쓰기 이력) · 구분 거르기 · [설정값 변경] */
+.ui-theme .tp-seg { display: inline-flex; gap: 4px; margin-right: 6px; }
+.ui-theme .tp-filter {
+  flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 6px 14px !important; border-bottom: 1px solid #eef0f2;
+}
+.ui-theme .tp-filter-lbl { font-size: 12px; color: #444; margin-right: 4px; }
+.ui-theme .tp-table td.tp-act { padding: 0 4px; cursor: default; }
+.ui-theme .tp-table td.tp-act .ui-btn { height: 24px; padding: 0 8px; font-size: 12px; }
+.ui-theme .tp-table.tp-log { min-width: 1080px; }
+.ui-theme .tp-table.tp-log tbody tr { cursor: default; }
+.ui-theme .tp-foot-row { display: flex; align-items: center; gap: 8px; }
+.ui-theme .tp-foot-row > span { flex: 1; min-width: 0; }

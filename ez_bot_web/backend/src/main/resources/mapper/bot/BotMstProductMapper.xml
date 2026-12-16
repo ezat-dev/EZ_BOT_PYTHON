@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="BotMstProductMapper">
+
+    <!-- 목록 조회 -->
+    <select id="getProductList" parameterType="map" resultType="map">
+        SELECT
+            p.id, p.prod_code, p.corp_code,
+            p.prd_val_001, p.prd_val_002, p.prd_val_003,
+            p.prd_val_004, p.prd_val_005, p.prd_val_007,
+            p.prd_val_011, p.prd_val_014, p.prd_val_015,
+            p.prd_val_017, p.prd_val_018, p.prd_val_019,
+            p.prd_val_020, p.prd_val_021,
+            p.use_yn, p.created_at,
+            c.corp_val_001 AS corp_name
+        FROM bot_mst_product p
+        LEFT JOIN bot_mst_corp c ON p.corp_code = c.corp_code
+        WHERE 1=1
+        <if test="corpCode != null and corpCode != ''">
+            AND p.corp_code = #{corpCode}
+        </if>
+        <if test="prodGubn != null and prodGubn != ''">
+            AND p.prd_val_007 = #{prodGubn}
+        </if>
+        <if test="useYn != null and useYn != ''">AND p.use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (
+                p.prd_val_001 LIKE CONCAT('%', #{searchVal}, '%')
+             OR p.prd_val_002 LIKE CONCAT('%', #{searchVal}, '%')
+             OR p.prd_val_003 LIKE CONCAT('%', #{searchVal}, '%')
+            )
+        </if>
+        ORDER BY p.prod_code ASC
+    </select>
+
+    <!-- 거래처 목록 -->
+    <select id="getCorpList" resultType="map">
+        SELECT corp_code, corp_val_001 AS corp_name
+        FROM bot_mst_corp
+        WHERE use_yn = 'Y'
+        ORDER BY corp_val_001
+    </select>
+
+    <!-- 제품구분 목록 -->
+    <select id="getGubnList" resultType="map">
+        SELECT DISTINCT prd_val_007
+        FROM bot_mst_product
+        WHERE prd_val_007 IS NOT NULL
+          AND use_yn = 'Y'
+        ORDER BY prd_val_007
+    </select>
+
+    <!-- 등록 -->
+    <insert id="insertProduct"
+            parameterType="BotMstProduct">
+        INSERT INTO bot_mst_product (
+            corp_code,
+            prd_val_001, prd_val_002, prd_val_003,
+            prd_val_004, prd_val_005, prd_val_007,
+            prd_val_011, prd_val_017, prd_val_018,
+            prd_val_019, prd_val_020, prd_val_021,
+            prd_val_014, prd_val_015,
+            use_yn, created_by
+        ) VALUES (
+            #{corp_code},
+            #{prd_val_001}, #{prd_val_002}, #{prd_val_003},
+            #{prd_val_004}, #{prd_val_005}, #{prd_val_007},
+            #{prd_val_011}, #{prd_val_017}, #{prd_val_018},
+            #{prd_val_019}, #{prd_val_020}, #{prd_val_021},
+            #{prd_val_014}, #{prd_val_015},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 -->
+    <update id="updateProduct"
+            parameterType="BotMstProduct">
+        UPDATE bot_mst_product SET
+            corp_code    = #{corp_code},
+            prd_val_001  = #{prd_val_001},
+            prd_val_002  = #{prd_val_002},
+            prd_val_003  = #{prd_val_003},
+            prd_val_004  = #{prd_val_004},
+            prd_val_005  = #{prd_val_005},
+            prd_val_007  = #{prd_val_007},
+            prd_val_011  = #{prd_val_011},
+            prd_val_017  = #{prd_val_017},
+            prd_val_018  = #{prd_val_018},
+            prd_val_019  = #{prd_val_019},
+            prd_val_020  = #{prd_val_020},
+            prd_val_021  = #{prd_val_021},
+            prd_val_014  = #{prd_val_014},
+            prd_val_015  = #{prd_val_015},
+            use_yn       = #{use_yn},
+            updated_by   = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstProduct">
+        UPDATE bot_mst_product SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+
+</mapper>

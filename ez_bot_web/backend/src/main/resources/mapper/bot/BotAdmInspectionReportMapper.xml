@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="BotAdmInspectionReportMapper">
+
+    <select id="getList" parameterType="map" resultType="map">
+        SELECT id, inspection_date AS inspectionDate, fac_code AS facCode, fac_name AS facName,
+               inspector, content, abnormal_yn AS abnormalYn, action_taken AS actionTaken,
+               source, created_at AS createdAt
+        FROM bot_adm_inspection_report
+        WHERE use_yn = 'Y'
+        AND (bot_adm_inspection_report.fac_code IS NULL OR bot_adm_inspection_report.fac_code = '' OR EXISTS (SELECT 1 FROM bot_mst_facility af WHERE af.fac_code = bot_adm_inspection_report.fac_code AND af.use_yn = 'Y'))  <!-- 설비관리 사용 설비만 (2026-12-08) -->
+        <if test="facCode != null and facCode != ''">AND fac_code = #{facCode}</if>
+        <if test="startDate != null and startDate != ''">AND inspection_date &gt;= #{startDate}</if>
+        <if test="endDate != null and endDate != ''">AND inspection_date &lt;= #{endDate}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (content LIKE CONCAT('%', #{searchVal}, '%') OR inspector LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        ORDER BY inspection_date DESC, id DESC
+    </select>
+
+    <insert id="insertReport" parameterType="BotAdmInspectionReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_inspection_report (
+            inspection_date, fac_code, fac_name, inspector, content,
+            abnormal_yn, action_taken, source, created_by
+        ) VALUES (
+            #{inspection_date}, #{fac_code}, #{fac_name}, #{inspector}, #{content},
+            #{abnormal_yn}, #{action_taken}, 'CHATBOT', #{created_by}
+        )
+    </insert>
+
+    <update id="updateReport" parameterType="BotAdmInspectionReport">
+        UPDATE bot_adm_inspection_report SET
+            inspection_date = #{inspection_date},
+            fac_code   = #{fac_code},
+            fac_name   = #{fac_name},
+            inspector  = #{inspector},
+            content    = #{content},
+            abnormal_yn  = #{abnormal_yn},
+            action_taken = #{action_taken},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 논리삭제 -->
+    <update id="deleteReport" parameterType="long">
+        UPDATE bot_adm_inspection_report SET use_yn = 'N' WHERE id = #{id}
+    </update>
+
+</mapper>

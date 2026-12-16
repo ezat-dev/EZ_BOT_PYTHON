@@ -1,0 +1,39 @@
+/* 챗봇 테이블관리(sys_schema) — 왼쪽 테이블 목록(ui-side) + 오른쪽 컬럼 표(ui-main card).
+   좌/우 틀·한 줄 행은 common.css "좌/우 배치 공통"을 쓰고, 여기에는 이 화면에만 있는 것만 둔다. */
+
+.ui-theme .schema-search-icon { flex-shrink: 0; color: #999; }
+
+/* ── 오른쪽 머리: 테이블명 + 설명 ── */
+.ui-theme .schema-main-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.ui-theme .schema-main-title > span { overflow: hidden; text-overflow: ellipsis; }
+.ui-theme .schema-main-sub { font-size: 12px; font-weight: normal; color: #888; }
+.ui-theme .schema-count { font-size: 12px; color: #666; white-space: nowrap; }
+.ui-theme .ui-main-h .ui-main-h-right { flex-shrink: 0; }
+
+/* 표 자리 — DataGrid(.ui-grid)는 absolute inset 0 으로 이 칸을 채운다 */
+.ui-theme .schema-grid-body { flex: 1; min-height: 0; position: relative; }
+
+/* 표 안 모양 */
+.ui-theme .schema-pk { margin-right: 4px; font-size: 10px; font-weight: bold; }
+.ui-theme .schema-type { font-family: Consolas, monospace; font-size: 12px; }
+.ui-theme .ui-grid .tabulator-row.schema-row-pk { background: var(--grp); color: #333; }
+.ui-theme .schema-null-yes { color: #3b6d11; }
+.ui-theme .schema-null-no { color: #a32d2d; }
+
+/* 모달 폼 */
+.ui-theme .schema-form input,
+.ui-theme .schema-form select,
+.ui-theme .schema-form textarea { width: 100%; box-sizing: border-box; }
+.ui-theme .schema-form textarea { height: 60px; resize: vertical; }
+
+/* 값 칸 추가 미리보기 */
+.ui-theme .schema-val-preview {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 2px;
+  background: #f8fbff;
+  border: 1px solid #dbe7fb;
+  color: #4a5568;
+  font-size: 12.5px;
+  line-height: 1.6;
+}

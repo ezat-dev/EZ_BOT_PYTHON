@@ -1,0 +1,143 @@
+/* 보전이력관리 화면 전용 — 클래스 접두어 mh- */
+
+.mh-layout { flex: 1; min-height: 0; display: flex; gap: 16px; overflow: hidden; }
+
+/* ══ 좌측 트리 ══ */
+.mh-tree-panel {
+  width: 280px; flex-shrink: 0; background: #fff; border: 1px solid #e8e8e8;
+  border-radius: 8px; display: flex; flex-direction: column; overflow: hidden;
+}
+.mh-tree-top { padding: 10px 12px; border-bottom: 1px solid #eee; display: flex; justify-content: flex-end; }
+.mh-tree-scroll { flex: 1; overflow-y: auto; padding: 0; }
+.mh-tree-empty { color: #aaa; font-size: 12px; }
+.mh-tree-footer { border-top: 1px solid #eee; padding: 10px 14px; font-size: 11px; color: #aaa; flex-shrink: 0; }
+
+/* 한 줄 리스트 행 (UI 지침 2·7번) — 높이 30px, 얇은 구분선, 선택은 연한 배경 + 굵게 */
+.mh-node {
+  display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 8px;
+  border-bottom: 1px solid #eef0f2; cursor: pointer; font-size: 13px; color: #222; user-select: none;
+}
+.mh-node:hover { background: #f5f6f7; }
+.mh-node.is-selected { background: var(--sel); font-weight: bold; }
+.mh-node.is-divider {
+  cursor: default; background: #eceef1; color: var(--sub, #666); font-size: 12px; font-weight: bold; margin-top: 8px;
+}
+.mh-node.is-divider:hover { background: #eceef1; }
+.mh-caret { width: 14px; flex-shrink: 0; color: var(--sub, #666); font-size: 13px; font-weight: bold; text-align: center; }
+.mh-caret.is-empty { visibility: hidden; }
+.mh-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mh-fill { flex: 1; }
+.mh-count {
+  min-width: 18px; padding: 0 5px; border-radius: 2px; background: #eef0f2; color: var(--sub, #666);
+  font-size: 11px; font-weight: normal; text-align: center; line-height: 16px;
+}
+.mh-move-group { display: inline-flex; gap: 0; }
+.mh-move-btn, .mh-add-btn, .mh-act-text {
+  border: none; background: none; cursor: pointer; font-family: inherit; color: #999; padding: 0 3px; line-height: 1;
+}
+.mh-move-btn { font-size: 8px; }
+.mh-move-btn:hover { color: var(--point); }
+.mh-add-btn {
+  width: 18px; height: 18px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; background: #fff;
+  color: var(--point); font-size: 13px; font-weight: bold; padding: 0;
+}
+.mh-add-btn:hover { background: var(--point); border-color: var(--point); color: #fff; }
+.mh-node-actions { display: none; gap: 0; align-items: center; }
+.mh-node:hover .mh-node-actions { display: inline-flex; }
+.mh-act-text { font-size: 11px; }
+.mh-act-text:hover { color: var(--point); }
+.mh-act-text.is-del:hover { color: var(--alarm, #c0392b); }
+
+/* ══ 우측 ══ */
+.mh-content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+.mh-view-toggle {
+  display: inline-flex; background: #eef1f5; border-radius: 8px; padding: 3px;
+  margin-bottom: 12px; flex-shrink: 0; width: fit-content;
+}
+.mh-view-toggle button {
+  padding: 7px 18px; border: none; background: transparent; border-radius: 6px;
+  font-size: 13px; color: #777; cursor: pointer; font-weight: 500; font-family: inherit;
+}
+.mh-view-toggle button.is-active { background: #fff; color: var(--grp-t); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+
+.mh-view-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+.mh-view-body .ui-panel.is-fill { min-height: 0; }
+
+.mh-index-empty { color: #999; font-size: 13px; padding: 20px; }
+.mh-index-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mh-summary-box {
+  background: #fff; border: 1px solid #e8e8e8; border-radius: 8px; padding: 16px;
+  margin-bottom: 14px; flex-shrink: 0;
+}
+.mh-summary-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.mh-summary-head strong { font-size: 13px; color: var(--grp-t); }
+.mh-summary-box textarea {
+  width: 100%; min-height: 90px; padding: 10px; font-size: 13px; box-sizing: border-box;
+  border: 1px solid #e0e0e0; border-radius: 6px; font-family: inherit; resize: vertical; outline: none;
+}
+.mh-summary-box textarea:focus { border-color: var(--point); }
+.mh-file-box { background: #fff; border: 1px solid #e8e8e8; border-radius: 8px; padding: 16px; flex: 1; overflow-y: auto; }
+.mh-file-box-head {
+  font-size: 12.5px; color: #888; margin-bottom: 8px; display: flex;
+  justify-content: space-between; align-items: center;
+}
+.mh-file-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 10px; background: #f7f9fb; border-radius: 6px; font-size: 12.5px; margin-bottom: 6px;
+}
+.mh-file-none { color: #aaa; font-size: 12px; }
+
+/* 이력유형 배지 */
+.mh-type-repair { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+.mh-type-defect { background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; }
+.mh-type-nonconf { background: #fff8e1; color: #b7791f; border: 1px solid #ffe082; }
+.mh-dash { color: #ccc; }
+
+/* ══ 파일 드래그앤드롭(매뉴얼관리와 같은 UI) ══ */
+.mh-drop-wrap { display: flex; gap: 12px; }
+.mh-drop-zone {
+  flex: 0.7; border: 2px dashed #cbd5e0; border-radius: 8px; padding: 24px 12px;
+  text-align: center; cursor: pointer; background: #fafbfc; transition: all .15s ease;
+  font-size: 13px; color: #718096; min-height: 110px; box-sizing: border-box;
+}
+.mh-drop-zone:hover { border-color: var(--point); background: #f5f9ff; }
+.mh-drop-zone.is-over { border-color: var(--grp-t); background: var(--sel); color: var(--grp-t); font-weight: 600; }
+.mh-drop-preview {
+  flex: 1.3; border: 2px dashed #cbd5e0; border-radius: 8px; padding: 8px; background: #fafbfc;
+  overflow-y: auto; height: 110px; box-sizing: border-box; font-size: 13px;
+}
+.mh-drop-preview-empty { color: #bbb; text-align: center; padding-top: 8px; }
+.mh-drop-preview-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+.mh-file-chip {
+  display: flex; justify-content: space-between; align-items: center; background: #fff;
+  border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 12px; color: #333; min-width: 0;
+}
+.mh-file-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mh-file-chip-remove {
+  background: none; border: none; color: #a32d2d; cursor: pointer; font-size: 13px;
+  flex-shrink: 0; margin-left: 8px; padding: 0 4px;
+}
+.mh-file-chip-remove:hover { color: #7a1f1f; }
+
+.mh-progress { margin-top: 10px; }
+.mh-progress-head { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-bottom: 4px; }
+.mh-progress-track { background: #e2e8f0; border-radius: 6px; height: 8px; overflow: hidden; }
+.mh-progress-bar { background: var(--grp-t); height: 100%; transition: width .25s ease; }
+
+/* ══ MES 외 설비등록 모달 ══ */
+.mh-cat-table-wrap { height: 220px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 16px; }
+.mh-cat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mh-cat-table th {
+  position: sticky; top: 0; background: #f0f2f7; color: #444; font-weight: 600;
+  padding: 8px 10px; border-bottom: 2px solid #dde0e8; text-align: center;
+}
+.mh-cat-table td { padding: 7px 10px; border-bottom: 1px solid #eee; text-align: center; }
+.mh-cat-table td:first-child { text-align: left; }
+.mh-cat-table tbody tr { cursor: pointer; }
+.mh-cat-table tbody tr:hover { background: #eef3ff; }
+.mh-cat-table tbody tr.is-selected { background: var(--sel); }
+.mh-cat-empty { color: #aaa; text-align: center !important; padding: 30px 0 !important; cursor: default; }
+.mh-cat-form { border-top: 1px solid #eee; padding-top: 14px; }
+.mh-cat-form-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.mh-hint-inline { color: #aaa; font-weight: 400; }

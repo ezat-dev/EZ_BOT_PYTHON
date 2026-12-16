@@ -1,0 +1,28 @@
+/* 챗봇 테이블관리상세(sys_schema_column_comment) — 왼쪽 설비 → 데이터 종류 목록(ui-side) + 오른쪽 값 칸 표(ui-main card).
+   좌/우 틀·한 줄 행은 common.css "좌/우 배치 공통", 표·입력칸은 SysMappingPage.css 의 smap- 클래스를 쓴다. */
+
+.ui-theme .sscc-search-icon { flex-shrink: 0; color: #999; }
+
+/* ── 오른쪽 머리 ── */
+.ui-theme .sscc-main-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .ui-main-h .ui-main-h-right { flex-shrink: 0; }
+.ui-theme .sscc-stat { font-size: 12px; color: #666; white-space: nowrap; }
+.ui-theme .sscc-check { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #444; cursor: pointer; white-space: nowrap; }
+
+/* 표 자리 — 표만 스크롤, 저장 줄은 카드 아래에 고정 */
+.ui-theme .sscc-body { flex: 1; min-height: 0; position: relative; }
+.ui-theme .sscc-detail { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ui-theme .sscc-grid-wrap { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .sscc-footer {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  padding: 8px 84px 8px 14px;   /* 오른쪽 아래 챗봇 버튼과 겹치지 않게 */
+  border-top: 1px solid var(--line, #d6d9de);
+}
+.ui-theme .sscc-footer-hint { margin-right: auto; font-size: 12px; color: #666; }
+
+/* 표 안 모양 */
+.ui-theme .sscc-grid td { vertical-align: middle; }
+.ui-theme .sscc-mes { font-family: Consolas, monospace; font-size: 12px; color: #2d3748; word-break: break-all; }
+.ui-theme .sscc-mes-sub { font-family: var(--ui-font); font-size: 11px; color: #a0aec0; }
+.ui-theme .sscc-none { font-size: 11px; color: #cbd5e0; }
+.ui-theme .smap-table tr.sscc-off td { opacity: 0.55; }

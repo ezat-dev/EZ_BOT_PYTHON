@@ -1,0 +1,5 @@
+/* 페이지 기본 — 예전에는 scada.css 맨 위에 있었다(2026-12-02 SCADA 삭제 때 옮김) */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}

@@ -1,0 +1,69 @@
+/* ==========================================================================
+   EZ BOT 관리 화면 공통 테마 (2026-12-02) — 지침: ez_bot/fererence/ezbot_ui_claude_code_prompt.md 4·8번
+   · 색은 하드코딩하지 않고 이 변수만 쓴다. 테마는 <html data-theme="…"> 값으로 바꾼다(기본 teal = 딥 틸).
+   · 기존 토큰(common.css 의 --ui-*, bot.css 의 --bot-*)은 이 변수를 가리키게 바꿔 두었다 — 화면마다 고칠 필요 없음.
+   · SCADA(HMI) 화면은 scada.css 의 자체 토큰을 써서 영향을 받지 않는다.
+   · 선택 순서(화면의 테마 고르기): 보라 → 자주 → 딥 틸 → 올리브 → 먹색+테라코타 → 변경 전
+   ========================================================================== */
+
+:root, [data-theme="teal"] {   /* 딥 틸 (기본) */
+  --point: #2c6e74; --point-hover: #245b60; --point-rgb: 44, 110, 116;
+  --grp: #e2eeef; --grp-t: #1d5257; --sel: #e7f1f1; --th: #f2f6f6;
+}
+[data-theme="purple"] { --point: #5b4b8a; --point-hover: #4b3e73; --point-rgb: 91, 75, 138;  --grp: #ebe8f3; --grp-t: #3f3366; --sel: #efecf6; --th: #f4f3f8; }
+[data-theme="wine"]   { --point: #8a3a63; --point-hover: #733052; --point-rgb: 138, 58, 99;  --grp: #f3e6ed; --grp-t: #6a2549; --sel: #f6ebf1; --th: #f8f3f6; }
+[data-theme="olive"]  { --point: #5f6b3a; --point-hover: #4e5830; --point-rgb: 95, 107, 58;  --grp: #eaeddf; --grp-t: #454e28; --sel: #eef0e4; --th: #f5f6f0; }
+[data-theme="terra"]  { --point: #a4553a; --point-hover: #8a4630; --point-rgb: 164, 85, 58;  --grp: #f2e7e2; --grp-t: #7a3d27; --sel: #f6ece7; --th: #f6f3f1; }
+[data-theme="legacy"] { --point: #3b82f6; --point-hover: #2563eb; --point-rgb: 59, 130, 246; --grp: #eef4fe; --grp-t: #1d4ed8; --sel: #e8f0fe; --th: #f5f8fc; } /* 변경 전 */
+
+:root { /* 테마와 무관한 공통값 */
+  --brand: #d7282f; --bg: #f1f2f4; --line: #d6d9de; --text: #222; --sub: #666;
+  --alarm-bg: #fdecea; --alarm: #c0392b; --ok-bg: #eaf5ec; --ok: #2e7d32;
+  --font: Arial, "Malgun Gothic", "맑은 고딕", sans-serif;
+}
+
+/* ===== 폰트 (지침 4번) — 영문·숫자 Arial, 한글 맑은 고딕. 기본 13px · 표 12px · 제목 16px ===== */
+.bot-root {
+  font-family: var(--font);
+  font-size: 13px;
+}
+.bot-root input,
+.bot-root button,
+.bot-root select,
+.bot-root textarea,
+.bot-root table {
+  font-family: inherit;
+}
+.bot-root table { font-size: 12px; }
+.bot-root .bot-topbar-title { font-size: 16px; }
+
+/* ===== 카드 공통 (지침 5번) — 새 화면은 .card / .card-h 를 쓴다 ===== */
+.bot-root .card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 3px 8px rgba(0, 0, 0, .08);
+}
+.bot-root .card-h { padding: 9px 12px; border-bottom: 1px solid var(--line); font-weight: bold; }
+
+/* ===== 테마 고르기 (상단 바) ===== */
+.bot-root .bot-theme-select {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--text);
+  font-size: 12px;
+}
+.bot-root .bot-theme-select:focus { outline: none; border-color: var(--point); box-shadow: 0 0 0 2px rgba(var(--point-rgb), .2); }
+
+/* ===== 글씨 크기 배율 (2026-12-15, 시스템 설정 › 화면 설정) =====
+   화면마다 글자 크기가 px 로 고정돼 있어 배율(zoom)로 키운다. --bot-zoom 은 BotLayout 이 .bot-root 에 단다.
+   · 본문(.bot-content) — 그 안의 등록·수정 모달도 같이 커진다
+   · 본문 밖에 그려지는 확인창(ConfirmProvider)·토스트·알람 발생 창은 따로 같은 배율
+   · 챗봇 위젯(프롬프트창)은 자기 설정을 쓰므로 넣지 않는다 */
+.bot-root > .bot-main > .bot-content { zoom: var(--bot-zoom, 1); }
+.bot-root > .ui-modal-bg > .ui-modal,
+.bot-root > .ui-toast-stack,
+.bot-root > .pam-overlay > .pam-box { zoom: var(--bot-zoom, 1); }

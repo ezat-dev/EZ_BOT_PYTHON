@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ez_bot BotMstPatternMapper.xml에서 mst_pattern 화면이 쓰는 쿼리만 그대로 옮겼다
+     (insertPattern/updatePattern/deletePattern/getProdList/getProductListForPattern/
+      getPatternListByProd는 뺐다). -->
+<mapper namespace="BotMstPatternMapper">
+
+<!-- 패턴 목록 (상단) - 제품정보 JOIN 추가 -->
+<select id="getPatternList" parameterType="map" resultType="map">
+    SELECT
+        p.id, p.ptrn_code, p.prod_code, p.fac_code,
+        p.ptrn_val_004, p.ptrn_val_005, p.ptrn_val_007,
+        p.ptrn_val_013, p.ptrn_val_014, p.ptrn_val_015,
+        p.use_yn, p.created_at,
+        f.fac_name, f.fac_no,
+        pr.prd_val_001 AS prod_name,
+        pr.prd_val_002 AS prod_no,
+        pr.prd_val_003 AS prod_model,
+        pr.prd_val_005 AS prod_jai,
+        pr.prd_val_004 AS prod_gyu
+    FROM bot_mst_pattern p
+    LEFT JOIN bot_mst_facility f  ON p.fac_code  = f.fac_code
+    LEFT JOIN bot_mst_product  pr ON p.prod_code = pr.prod_code
+    WHERE 1=1
+    AND (p.fac_code IS NULL OR p.fac_code = '' OR EXISTS (SELECT 1 FROM bot_mst_facility af WHERE af.fac_code = p.fac_code AND af.use_yn = 'Y'))  <!-- 설비관리 사용 설비만 (2026-12-08) -->
+    <if test="facCode != null and facCode != ''">
+        AND p.fac_code = #{facCode}
+    </if>
+    <if test="useYn != null and useYn != ''">AND p.use_yn = #{useYn}</if>
+    <if test="searchVal != null and searchVal != ''">
+        AND (
+            pr.prd_val_001 LIKE CONCAT('%', #{searchVal}, '%')
+         OR pr.prd_val_002 LIKE CONCAT('%', #{searchVal}, '%')
+         OR f.fac_name     LIKE CONCAT('%', #{searchVal}, '%')
+        )
+    </if>
+    ORDER BY p.ptrn_code ASC
+</select>
+
+    <!-- 설비 목록 (드롭다운) -->
+    <select id="getFacList" resultType="map">
+        SELECT fac_code, fac_name, fac_no
+        FROM bot_mst_facility
+        WHERE use_yn = 'Y'
+        ORDER BY fac_name
+    </select>
+
+    <!-- ✅ 패턴 1건 전체(수정 창용) — ez_bot 원본은 DAO만 있고 이 쿼리가 매퍼에 없어 상세조회가 항상 실패했다 -->
+    <select id="getPatternDetail" parameterType="map" resultType="map">
+        SELECT p.*,
+               f.fac_name, f.fac_no,
+               pr.prd_val_001 AS prod_name,
+               pr.prd_val_002 AS prod_no
+        FROM bot_mst_pattern p
+        LEFT JOIN bot_mst_facility f  ON p.fac_code  = f.fac_code
+        LEFT JOIN bot_mst_product  pr ON p.prod_code = pr.prod_code
+        WHERE p.id = #{id}
+    </select>
+
+    <!-- 제품 목록 (드롭다운) -->
+    <select id="getProdList" resultType="map">
+        SELECT prod_code, prd_val_001 AS prod_name, prd_val_002 AS prod_no
+        FROM bot_mst_product
+        WHERE use_yn = 'Y'
+        ORDER BY prd_val_001
+    </select>
+
+    <!-- 같은 패턴코드가 이미 있는지 (등록 전 중복 확인) -->
+    <select id="countByPtrnCode" parameterType="string" resultType="int">
+        SELECT COUNT(*) FROM bot_mst_pattern WHERE ptrn_code = #{ptrnCode}
+    </select>
+
+    <!-- 등록 — 원본은 001~003, 016~029, ptrn_note가 빠져 있었다. 테이블의 패턴값 칸을 전부 넣는다. -->
+    <insert id="insertPattern" parameterType="BotMstPattern" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_mst_pattern (
+            ptrn_code, prod_code, fac_code,
+            ptrn_val_001, ptrn_val_002, ptrn_val_003, ptrn_val_004, ptrn_val_005,
+            ptrn_val_006, ptrn_val_007, ptrn_val_008, ptrn_val_009, ptrn_val_010,
+            ptrn_val_011, ptrn_val_012, ptrn_val_013, ptrn_val_014, ptrn_val_015,
+            ptrn_val_016, ptrn_val_017, ptrn_val_018, ptrn_val_019, ptrn_val_020,
+            ptrn_val_021, ptrn_val_022, ptrn_val_023, ptrn_val_024, ptrn_val_025,
+            ptrn_val_026, ptrn_val_027, ptrn_val_028, ptrn_val_029, ptrn_val_030,
+            ptrn_val_031, ptrn_val_032, ptrn_val_033, ptrn_val_034, ptrn_val_035,
+            ptrn_val_036, ptrn_val_037, ptrn_val_038, ptrn_val_039, ptrn_val_040,
+            ptrn_val_041, ptrn_val_042, ptrn_val_043, ptrn_val_044, ptrn_val_045,
+            ptrn_val_046, ptrn_val_047, ptrn_val_048, ptrn_val_049, ptrn_val_050,
+            ptrn_note,
+            use_yn, created_by
+        ) VALUES (
+            #{ptrn_code}, #{prod_code}, #{fac_code},
+            #{ptrn_val_001}, #{ptrn_val_002}, #{ptrn_val_003}, #{ptrn_val_004}, #{ptrn_val_005},
+            #{ptrn_val_006}, #{ptrn_val_007}, #{ptrn_val_008}, #{ptrn_val_009}, #{ptrn_val_010},
+            #{ptrn_val_011}, #{ptrn_val_012}, #{ptrn_val_013}, #{ptrn_val_014}, #{ptrn_val_015},
+            #{ptrn_val_016}, #{ptrn_val_017}, #{ptrn_val_018}, #{ptrn_val_019}, #{ptrn_val_020},
+            #{ptrn_val_021}, #{ptrn_val_022}, #{ptrn_val_023}, #{ptrn_val_024}, #{ptrn_val_025},
+            #{ptrn_val_026}, #{ptrn_val_027}, #{ptrn_val_028}, #{ptrn_val_029}, #{ptrn_val_030},
+            #{ptrn_val_031}, #{ptrn_val_032}, #{ptrn_val_033}, #{ptrn_val_034}, #{ptrn_val_035},
+            #{ptrn_val_036}, #{ptrn_val_037}, #{ptrn_val_038}, #{ptrn_val_039}, #{ptrn_val_040},
+            #{ptrn_val_041}, #{ptrn_val_042}, #{ptrn_val_043}, #{ptrn_val_044}, #{ptrn_val_045},
+            #{ptrn_val_046}, #{ptrn_val_047}, #{ptrn_val_048}, #{ptrn_val_049}, #{ptrn_val_050},
+            #{ptrn_note},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 수정 — 패턴코드는 바꾸지 않는다(원본과 같음) -->
+    <update id="updatePattern" parameterType="BotMstPattern">
+        UPDATE bot_mst_pattern SET
+            prod_code    = #{prod_code},
+            fac_code     = #{fac_code},
+            ptrn_val_001 = #{ptrn_val_001},
+            ptrn_val_002 = #{ptrn_val_002},
+            ptrn_val_003 = #{ptrn_val_003},
+            ptrn_val_004 = #{ptrn_val_004},
+            ptrn_val_005 = #{ptrn_val_005},
+            ptrn_val_006 = #{ptrn_val_006},
+            ptrn_val_007 = #{ptrn_val_007},
+            ptrn_val_008 = #{ptrn_val_008},
+            ptrn_val_009 = #{ptrn_val_009},
+            ptrn_val_010 = #{ptrn_val_010},
+            ptrn_val_011 = #{ptrn_val_011},
+            ptrn_val_012 = #{ptrn_val_012},
+            ptrn_val_013 = #{ptrn_val_013},
+            ptrn_val_014 = #{ptrn_val_014},
+            ptrn_val_015 = #{ptrn_val_015},
+            ptrn_val_016 = #{ptrn_val_016},
+            ptrn_val_017 = #{ptrn_val_017},
+            ptrn_val_018 = #{ptrn_val_018},
+            ptrn_val_019 = #{ptrn_val_019},
+            ptrn_val_020 = #{ptrn_val_020},
+            ptrn_val_021 = #{ptrn_val_021},
+            ptrn_val_022 = #{ptrn_val_022},
+            ptrn_val_023 = #{ptrn_val_023},
+            ptrn_val_024 = #{ptrn_val_024},
+            ptrn_val_025 = #{ptrn_val_025},
+            ptrn_val_026 = #{ptrn_val_026},
+            ptrn_val_027 = #{ptrn_val_027},
+            ptrn_val_028 = #{ptrn_val_028},
+            ptrn_val_029 = #{ptrn_val_029},
+            ptrn_val_030 = #{ptrn_val_030},
+            ptrn_val_031 = #{ptrn_val_031},
+            ptrn_val_032 = #{ptrn_val_032},
+            ptrn_val_033 = #{ptrn_val_033},
+            ptrn_val_034 = #{ptrn_val_034},
+            ptrn_val_035 = #{ptrn_val_035},
+            ptrn_val_036 = #{ptrn_val_036},
+            ptrn_val_037 = #{ptrn_val_037},
+            ptrn_val_038 = #{ptrn_val_038},
+            ptrn_val_039 = #{ptrn_val_039},
+            ptrn_val_040 = #{ptrn_val_040},
+            ptrn_val_041 = #{ptrn_val_041},
+            ptrn_val_042 = #{ptrn_val_042},
+            ptrn_val_043 = #{ptrn_val_043},
+            ptrn_val_044 = #{ptrn_val_044},
+            ptrn_val_045 = #{ptrn_val_045},
+            ptrn_val_046 = #{ptrn_val_046},
+            ptrn_val_047 = #{ptrn_val_047},
+            ptrn_val_048 = #{ptrn_val_048},
+            ptrn_val_049 = #{ptrn_val_049},
+            ptrn_val_050 = #{ptrn_val_050},
+            ptrn_note    = #{ptrn_note},
+            use_yn       = #{use_yn},
+            updated_by   = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 활성/비활성 토글 -->
+    <update id="toggleUseYn"
+            parameterType="BotMstPattern">
+        UPDATE bot_mst_pattern SET
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- ================================
+         패턴 코멘트 (컬럼 정의)
+    ================================ -->
+
+    <!-- 설비별 코멘트 목록 -->
+    <select id="getPatternCommentList" parameterType="map" resultType="map">
+        SELECT
+            id, fac_code, col_name,
+            col_comment, col_unit, sort_order, use_yn
+        FROM bot_mst_pattern_comment
+        WHERE fac_code = #{facCode}
+          AND use_yn   = 'Y'
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 코멘트 등록 -->
+    <insert id="insertPatternComment"
+            parameterType="BotMstPatternComment">
+        INSERT INTO bot_mst_pattern_comment (
+            fac_code, col_name, col_comment,
+            col_unit, sort_order,
+            use_yn, created_by
+        ) VALUES (
+            #{fac_code}, #{col_name}, #{col_comment},
+            #{col_unit}, #{sort_order},
+            'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 코멘트 수정 -->
+    <update id="updatePatternComment"
+            parameterType="BotMstPatternComment">
+        UPDATE bot_mst_pattern_comment SET
+            col_comment = #{col_comment},
+            col_unit    = #{col_unit},
+            sort_order  = #{sort_order},
+            updated_by  = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 코멘트 삭제 (논리삭제) -->
+    <update id="deletePatternComment"
+            parameterType="BotMstPatternComment">
+        UPDATE bot_mst_pattern_comment SET
+            use_yn     = 'N',
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- ===== 기준값·편차 (bot_mst_pattern_tol, DDL: ez_bot_web/docs/sql/bot_mst_pattern_tol.sql) ===== -->
+    <select id="getPatternTolList" parameterType="map" resultType="map">
+        SELECT col_name, temp_col, tol_lower, tol_upper, use_yn, updated_at, updated_by
+        FROM bot_mst_pattern_tol
+        WHERE fac_code = #{facCode} AND ptrn_code = #{ptrnCode}
+        ORDER BY col_name
+    </select>
+
+    <!-- 비교할 현재값 후보 — 그 설비의 온도 이력 칸 이름 -->
+    <select id="getTempColList" parameterType="map" resultType="map">
+        SELECT col_name, col_comment, col_unit, scale_factor
+        FROM bot_prc_temp_comment
+        WHERE fac_code = #{facCode} AND use_yn = 'Y'
+        ORDER BY col_name
+    </select>
+
+    <!-- ===== 기준 범위 (bot_mst_pattern_range, DDL: ez_bot_web/docs/sql/bot_mst_pattern_range.sql) 2026-12-07 =====
+         온도·CP·속도 알람 — 현재값 칸 ↔ 패턴 절대 하한·상한 칸. 값은 화면이 고른 패턴 줄에서 읽는다(읽기 전용) -->
+    <select id="getPatternRangeList" parameterType="map" resultType="map">
+        SELECT r.item, r.category, r.temp_col, r.lo_col, r.hi_col, r.sort_order, r.use_yn, r.updated_at, r.updated_by,
+               tc.col_comment AS temp_item, tc.col_unit AS temp_unit,
+               lc.col_comment AS lo_label, lc.col_unit AS lo_unit,
+               hc.col_comment AS hi_label, hc.col_unit AS hi_unit
+        FROM bot_mst_pattern_range r
+        LEFT JOIN bot_prc_temp_comment tc
+               ON tc.fac_code = r.fac_code AND tc.col_name = r.temp_col AND tc.use_yn = 'Y'
+        LEFT JOIN bot_mst_pattern_comment lc
+               ON lc.fac_code = r.fac_code AND lc.col_name = r.lo_col AND lc.use_yn = 'Y'
+        LEFT JOIN bot_mst_pattern_comment hc
+               ON hc.fac_code = r.fac_code AND hc.col_name = r.hi_col AND hc.use_yn = 'Y'
+        WHERE r.fac_code = #{facCode}
+        ORDER BY r.sort_order, r.item
+    </select>
+
+    <insert id="upsertPatternTol" parameterType="map">
+        INSERT INTO bot_mst_pattern_tol (fac_code, ptrn_code, col_name, temp_col, tol_lower, tol_upper, use_yn, updated_by)
+        VALUES (#{facCode}, #{ptrnCode}, #{colName}, #{tempCol}, #{tolLower}, #{tolUpper}, #{useYn}, #{user})
+        ON DUPLICATE KEY UPDATE
+            temp_col   = VALUES(temp_col),
+            tol_lower  = VALUES(tol_lower),
+            tol_upper  = VALUES(tol_upper),
+            use_yn     = VALUES(use_yn),
+            updated_by = VALUES(updated_by)
+    </insert>
+
+    <delete id="deletePatternTol" parameterType="map">
+        DELETE FROM bot_mst_pattern_tol
+        WHERE fac_code = #{facCode} AND ptrn_code = #{ptrnCode} AND col_name = #{colName}
+    </delete>
+
+</mapper>

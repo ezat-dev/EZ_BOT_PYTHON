@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from "react"
-import ReactApexChart from "react-apexcharts"
-import { TabulatorFull as Tabulator } from "tabulator-tables"
-import "tabulator-tables/dist/css/tabulator.min.css"
+import LineChart from "../components/common/LineChart"   // ApexCharts 대신 인라인 SVG (UI 지침 3번)
+import Tabulator from "../components/common/PlainTable"   // 일반 <table> (UI 지침 3번)
 
 function TabulatorTable({ data, columns }) {
   const tableRef = useRef(null)
@@ -43,18 +42,10 @@ function ModalPage() {
   const { chart_type, data } = modalData
 
   if (chart_type === "temperature" && data) {
-    const options = {
-      chart: { type: "line", height: "100%", toolbar: { show: true } },
-      stroke: { curve: "smooth", width: 2 },
-      xaxis: { categories: data.map(d => d.time) },
-      yaxis: { title: { text: "℃" } },
-      tooltip: { y: { formatter: (val) => `${val}℃` } },
-      colors: ["#4A90E2"]
-    }
-    const series = [{ name: "온도", data: data.map(d => d.temp) }]
     return (
       <div style={{ padding: "16px", height: "calc(100vh - 32px)" }}>
-        <ReactApexChart options={options} series={series} type="line" height="100%" />
+        <LineChart categories={data.map(d => d.time)} series={[{ name: "온도", data: data.map(d => d.temp), unit: "℃" }]}
+                   height={Math.max(300, window.innerHeight - 90)} big />
       </div>
     )
   }

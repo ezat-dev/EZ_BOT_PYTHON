@@ -1,0 +1,19 @@
+/* FAQ 관리(AdmFaqPage) 전용 — 원본 adm_faq.jsp의 .example-tag / .answer-preview */
+
+.ui-theme .faq-desc {
+  max-width: 980px;
+  line-height: 1.6;
+}
+
+.ui-theme .faq-example-tag {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #fff9e6;
+  color: #b7791f;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ui-theme .faq-answer-preview { color: #555555; white-space: pre-wrap; }
+
+.ui-theme .faq-min-count { width: 100px; }

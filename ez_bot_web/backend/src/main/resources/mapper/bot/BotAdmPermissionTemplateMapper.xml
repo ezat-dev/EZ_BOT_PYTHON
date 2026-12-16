@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="BotAdmPermissionTemplateMapper">
+
+    <select id="getTemplateList" resultType="map">
+        SELECT id, template_name AS templateName, description,
+               created_by AS createdBy, created_at AS createdAt
+        FROM bot_adm_permission_template
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="getTemplateItems" parameterType="long" resultType="map">
+        SELECT resource_key AS resourceKey,
+               can_read AS canRead, can_create AS canCreate,
+               can_update AS canUpdate, can_delete AS canDelete
+        FROM bot_adm_permission_template_item
+        WHERE template_id = #{templateId}
+    </select>
+
+    <insert id="insertTemplate" parameterType="map" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_permission_template (template_name, description, created_by)
+        VALUES (#{templateName}, #{description}, #{createdBy})
+    </insert>
+
+    <insert id="insertTemplateItem" parameterType="map">
+        INSERT INTO bot_adm_permission_template_item (
+            template_id, resource_key, can_read, can_create, can_update, can_delete
+        ) VALUES (
+            #{templateId}, #{resourceKey}, #{canRead}, #{canCreate}, #{canUpdate}, #{canDelete}
+        )
+    </insert>
+
+    <!-- ✅ 템플릿 수정용 — 이름/설명 갱신, 기존 항목 전체 삭제 후 재삽입하는 방식 -->
+    <update id="updateTemplateInfo" parameterType="map">
+        UPDATE bot_adm_permission_template
+        SET template_name = #{templateName}, description = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteTemplateItems" parameterType="long">
+        DELETE FROM bot_adm_permission_template_item WHERE template_id = #{templateId}
+    </delete>
+
+    <!-- 삭제(=템플릿 삭제, 항목들은 FK CASCADE로 자동 정리됨) -->
+    <delete id="deleteTemplate" parameterType="long">
+        DELETE FROM bot_adm_permission_template WHERE id = #{id}
+    </delete>
+
+</mapper>

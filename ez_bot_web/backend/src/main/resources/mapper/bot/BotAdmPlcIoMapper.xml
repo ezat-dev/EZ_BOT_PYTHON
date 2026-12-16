@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- PLC I/O 마스터 (bot_adm_plc_io_point) — 테이블 정의는 docs/sql/bot_adm_plc_io_point.sql
+     챗봇(Python app/core/plc_io_master.py)이 래더 진단 답변의 [I/O — 현장 점검]에 쓰는 표다. -->
+<mapper namespace="BotAdmPlcIoMapper">
+
+    <sql id="ioCols">
+        p.plc_id, p.device, p.io_kind, p.signal_name, p.device_name, p.location, p.contact_type, p.device_type,
+        p.voltage, p.slot_no, p.module_name, p.channel, p.terminal_no, p.cable_no, p.power_group, p.com_group,
+        p.normal_state, p.check_note, p.output_path, p.linked_devices, p.link_dir, p.is_sample, p.sort_order,
+        p.updated_at, p.updated_by
+    </sql>
+
+    <!-- 목록 — ladder_comment: 래더 코멘트(signal_name 이 비면 챗봇이 이걸 쓴다) -->
+    <select id="getIoPointList" parameterType="map" resultType="map">
+        SELECT <include refid="ioCols"/>, cm.comment AS ladder_comment
+        FROM bot_adm_plc_io_point p
+        LEFT JOIN bot_adm_plc_device_comment cm ON cm.plc_id = p.plc_id AND cm.device = p.device
+        WHERE p.plc_id = #{plcId}
+        <if test="ioKind != null and ioKind != ''">AND p.io_kind = #{ioKind}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (p.device LIKE CONCAT('%', #{searchVal}, '%')
+                 OR p.signal_name LIKE CONCAT('%', #{searchVal}, '%')
+                 OR p.device_name LIKE CONCAT('%', #{searchVal}, '%')
+                 OR p.terminal_no LIKE CONCAT('%', #{searchVal}, '%')
+                 OR p.com_group LIKE CONCAT('%', #{searchVal}, '%')
+                 OR cm.comment LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        ORDER BY FIELD(p.io_kind, 'IN', 'AI', 'OUT', 'AO', 'M'), p.sort_order, p.device
+    </select>
+
+    <select id="getIoPoint" parameterType="map" resultType="map">
+        SELECT <include refid="ioCols"/>
+        FROM bot_adm_plc_io_point p
+        WHERE p.plc_id = #{plcId} AND p.device = #{device}
+    </select>
+
+    <!-- 래더(조건 노드·출력)에 나오는 X/Y 중 아직 I/O 마스터에 없는 것 — "래더에서 가져오기" 후보 -->
+    <select id="getIoCandidates" parameterType="long" resultType="map">
+        SELECT d.device, cm.comment
+        FROM (
+            SELECT n.device
+            FROM bot_adm_plc_condition_node n
+            JOIN bot_adm_plc_device_output o ON o.id = n.output_id
+            WHERE o.plc_id = #{plcId} AND n.device REGEXP '^[XY][0-9A-F]+$'
+            UNION
+            SELECT o.device
+            FROM bot_adm_plc_device_output o
+            WHERE o.plc_id = #{plcId} AND o.device REGEXP '^[XY][0-9A-F]+$'
+        ) d
+        LEFT JOIN bot_adm_plc_device_comment cm ON cm.plc_id = #{plcId} AND cm.device = d.device
+        WHERE NOT EXISTS (SELECT 1 FROM bot_adm_plc_io_point p WHERE p.plc_id = #{plcId} AND p.device = d.device)
+        ORDER BY LEFT(d.device, 1), LENGTH(d.device), d.device
+    </select>
+
+    <select id="getMaxSortOrder" parameterType="long" resultType="int">
+        SELECT COALESCE(MAX(sort_order), 0) FROM bot_adm_plc_io_point WHERE plc_id = #{plcId}
+    </select>
+
+    <insert id="upsertIoPoint" parameterType="map">
+        INSERT INTO bot_adm_plc_io_point
+            (plc_id, device, io_kind, signal_name, device_name, location, contact_type, device_type, voltage,
+             slot_no, module_name, channel, terminal_no, cable_no, power_group, com_group, normal_state,
+             check_note, output_path, linked_devices, link_dir, is_sample, sort_order, updated_by)
+        VALUES
+            (#{plcId}, #{device}, #{io_kind}, #{signal_name}, #{device_name}, #{location}, #{contact_type},
+             #{device_type}, #{voltage}, #{slot_no}, #{module_name}, #{channel}, #{terminal_no}, #{cable_no},
+             #{power_group}, #{com_group}, #{normal_state}, #{check_note}, #{output_path}, #{linked_devices},
+             #{link_dir}, #{is_sample}, #{sort_order}, #{updatedBy})
+        ON DUPLICATE KEY UPDATE
+            io_kind = VALUES(io_kind), signal_name = VALUES(signal_name), device_name = VALUES(device_name),
+            location = VALUES(location), contact_type = VALUES(contact_type), device_type = VALUES(device_type),
+            voltage = VALUES(voltage), slot_no = VALUES(slot_no), module_name = VALUES(module_name),
+            channel = VALUES(channel), terminal_no = VALUES(terminal_no), cable_no = VALUES(cable_no),
+            power_group = VALUES(power_group), com_group = VALUES(com_group), normal_state = VALUES(normal_state),
+            check_note = VALUES(check_note), output_path = VALUES(output_path),
+            linked_devices = VALUES(linked_devices), link_dir = VALUES(link_dir), is_sample = VALUES(is_sample),
+            sort_order = VALUES(sort_order), updated_by = VALUES(updated_by)
+    </insert>
+
+    <!-- 래더에서 가져오기 — 주소·종류·순서만 채운 빈 행 (의미는 래더 코멘트를 쓴다). 이미 있으면 건너뛴다. -->
+    <insert id="insertIoPointStubs" parameterType="map">
+        INSERT IGNORE INTO bot_adm_plc_io_point (plc_id, device, io_kind, is_sample, sort_order, updated_by)
+        VALUES
+        <foreach collection="rows" item="r" separator=",">(#{plcId}, #{r.device}, #{r.io_kind}, 0, #{r.sort_order}, #{updatedBy})</foreach>
+    </insert>
+
+    <delete id="deleteIoPoints" parameterType="map">
+        DELETE FROM bot_adm_plc_io_point
+        WHERE plc_id = #{plcId} AND device IN
+        <foreach collection="devices" item="d" open="(" separator="," close=")">#{d}</foreach>
+    </delete>
+
+    <!-- 예시 표시 일괄 해제 — 실제 도면 값으로 다 고친 뒤 -->
+    <update id="clearSampleFlag" parameterType="map">
+        UPDATE bot_adm_plc_io_point SET is_sample = 0, updated_by = #{updatedBy}
+        WHERE plc_id = #{plcId} AND is_sample = 1
+    </update>
+</mapper>

@@ -1,0 +1,544 @@
+/* ==========================================================================
+   챗봇 위젯 "PLC 입출력" 래더 모달 스타일 — 관리 화면(ez_bot_web/frontend/src/pages/bot/PlcLadderPage.css)을
+   옮겨 온 것이다. 선택자 앞의 ".bot-root" 를 위젯 전용 ".ez-plc" 로만 바꿨다(위젯의 다른 화면에 영향 없게).
+   ⚠️ 래더 모양을 고칠 때는 관리 화면 CSS와 같이 고친다 (LadderDiagram.jsx 도 같은 사정).
+   ========================================================================== */
+
+.ez-plc {
+  --ui-font: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --pl-bg: #f0f4f8;
+  --pl-panel: #ffffff;
+  --pl-panel2: #f8fafc;
+  --pl-panel3: #eef2f7;
+  --pl-line: #e2e8f0;
+  --pl-line2: #cbd5e1;
+  --pl-txt: #1f2937;
+  --pl-txt2: #4b5563;
+  --pl-txt3: #94a3b8;
+  --pl-blue: var(--ez-point, #2c6e74);
+  --pl-blue-l: rgba(37, 99, 235, 0.1);
+  --pl-green: #16a34a;
+  --pl-green-t: #15803d;
+  --pl-green-l: rgba(34, 197, 94, 0.14);
+  --pl-red: #dc2626;
+  --pl-red-t: #b91c1c;
+  --pl-red-l: rgba(239, 68, 68, 0.12);
+  --pl-amber: #d97706;
+  --pl-amber-t: #b45309;
+  --pl-amber-l: rgba(245, 158, 11, 0.14);
+  --pl-teal-t: #0f766e;
+  --pl-teal-l: rgba(20, 184, 166, 0.14);
+  --pl-purple: #7c3aed;
+  --pl-purple-t: #6d28d9;
+  --pl-purple-l: rgba(124, 58, 237, 0.1);
+  --pl-mono: 'JetBrains Mono', 'D2Coding', 'Consolas', monospace;
+
+  /* 래더 */
+  --ld-wy: 29px;            /* 전선 높이(셀 위에서부터) */
+  --ld-wire: #94a3b8;
+  --ld-rail: #475569;
+  --ld-sym: #334155;
+
+  background: var(--pl-bg);
+  color: var(--pl-txt);
+  font-family: var(--ui-font);
+}
+
+/* ===== 왼쪽 ===== */
+
+.ez-plc .pl-side {
+  width: 300px; flex-shrink: 0; display: flex; flex-direction: column;
+  background: var(--pl-panel); border: 1px solid var(--pl-line); border-radius: 10px; overflow: hidden;
+}
+.ez-plc .pl-side-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--pl-line); }
+.ez-plc .pl-side-label { display: block; font-size: 11px; font-weight: 700; color: var(--pl-txt3); margin-bottom: 4px; }
+.ez-plc .pl-plc-select {
+  width: 100%; padding: 7px 10px; border: 1px solid var(--pl-line2); border-radius: 7px;
+  background: var(--pl-panel2); color: var(--pl-txt); font-family: var(--ui-font); font-size: 13px;
+}
+
+.ez-plc .pl-search { position: relative; padding: 10px 16px; border-bottom: 1px solid var(--pl-line); }
+.ez-plc .pl-search-icon { position: absolute; left: 27px; top: 50%; transform: translateY(-50%); color: var(--pl-txt3); }
+.ez-plc .pl-search input {
+  width: 100%; padding: 8px 10px 8px 32px; border: 1px solid var(--pl-line2); border-radius: 7px; outline: none;
+  background: var(--pl-panel2); color: var(--pl-txt); font-family: var(--pl-mono); font-size: 13px;
+}
+.ez-plc .pl-search input:focus { border-color: var(--pl-blue); }
+.ez-plc .pl-search input::placeholder { color: var(--pl-txt3); font-family: var(--ui-font); font-size: 12px; }
+
+.ez-plc .pl-list { flex: 1; overflow-y: auto; padding: 6px 8px 12px; }
+.ez-plc .pl-list::-webkit-scrollbar,
+.ez-plc .pl-main::-webkit-scrollbar,
+.ez-plc .ld-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.ez-plc .pl-list::-webkit-scrollbar-thumb,
+.ez-plc .pl-main::-webkit-scrollbar-thumb,
+.ez-plc .ld-scroll::-webkit-scrollbar-thumb { background: var(--pl-line2); border-radius: 4px; }
+.ez-plc .pl-section-label { font-size: 11px; font-weight: 700; color: var(--pl-txt3); letter-spacing: 0.05em; padding: 10px 8px 6px; }
+.ez-plc .pl-empty-msg { padding: 18px 12px; color: var(--pl-txt3); font-size: 12px; text-align: center; line-height: 1.6; }
+.ez-plc .pl-empty-msg a { color: var(--pl-blue); }
+
+.ez-plc .pl-device-row {
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 2px;
+  border: 1px solid transparent; border-radius: 7px; background: none; cursor: pointer; text-align: left;
+  color: var(--pl-txt); font-family: var(--ui-font);
+}
+.ez-plc .pl-device-row:hover { background: var(--pl-panel2); }
+.ez-plc .pl-device-row.is-active { background: var(--pl-blue-l); border-color: rgba(96, 165, 250, 0.45); }
+.ez-plc .pl-device-name { font-family: var(--pl-mono); font-size: 13px; font-weight: 700; }
+.ez-plc .pl-device-meta { font-size: 11px; color: var(--pl-txt3); }
+.ez-plc .pl-device-badges { margin-left: auto; display: flex; gap: 3px; align-items: center; }
+.ez-plc .pl-warn-icon { color: var(--pl-amber); }
+
+/* ===== 뱃지 ===== */
+
+.ez-plc .pl-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+}
+.ez-plc .pl-badge-OUT { background: var(--pl-blue-l); color: var(--pl-blue); }
+.ez-plc .pl-badge-SET { background: var(--pl-green-l); color: var(--pl-green-t); }
+.ez-plc .pl-badge-RST { background: var(--pl-red-l); color: var(--pl-red-t); }
+.ez-plc .pl-badge-FF,
+.ez-plc .pl-badge-PLS,
+.ez-plc .pl-badge-PLF { background: var(--pl-amber-l); color: var(--pl-amber-t); }
+.ez-plc .pl-badge-cross { background: var(--pl-purple-l); color: var(--pl-purple-t); }
+.ez-plc .pl-badge-cat { background: var(--pl-panel3); color: var(--pl-txt2); border: 1px solid var(--pl-line2); font-size: 11px; padding: 2px 8px; }
+
+/* ===== 오른쪽 ===== */
+
+.ez-plc .pl-main {
+  flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column;
+  background: var(--pl-panel); border: 1px solid var(--pl-line); border-radius: 10px;
+}
+.ez-plc .pl-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ez-plc .pl-detail-head { flex-shrink: 0; padding: 12px 24px 10px; border-bottom: 1px solid var(--pl-line); }
+.ez-plc .pl-detail-head .pl-device-header { margin-bottom: 0; }
+.ez-plc .pl-detail-head .pl-device-sub { margin-bottom: 0; font-size: 12.5px; }
+/* 보는 법 — 요약 아래 연한 실선 하나로만 구분 */
+.ez-plc .pl-guide {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--pl-line);
+  font-size: 11.5px; color: var(--pl-txt2); line-height: 1.65;
+}
+.ez-plc .pl-guide b { color: var(--pl-txt); }
+.ez-plc .pl-detail-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 24px 32px; }
+.ez-plc .pl-detail-body::-webkit-scrollbar { width: 8px; height: 8px; }
+
+/* 태그 요약 — 몸통을 표가 꽉 채운다(표 안에서 스크롤) */
+.ez-plc .pl-detail-body-tags { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 16px; }
+.ez-plc .pl-tags { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ez-plc .pl-tags-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ez-plc .pl-seg-sm button { padding: 4px 14px; font-size: 12px; }
+.ez-plc .pl-tags-depth { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--pl-txt2); }
+.ez-plc .pl-tags-depth select { height: 28px; padding: 0 6px; font-size: 12px; }
+.ez-plc .pl-tags-count { margin-left: auto; font-size: 12px; color: var(--pl-txt3); }
+.ez-plc .pl-tags-grid { position: relative; flex: 1; min-height: 260px; border: 1px solid var(--pl-line); border-radius: 8px; overflow: hidden; }
+.ez-plc .pl-tags-addr, .ez-plc .pl-tags-mono { font-family: var(--pl-mono); }
+.ez-plc .pl-tags-more { color: var(--pl-blue); font-weight: 700; cursor: help; }
+.ez-plc .pl-tags-nocmt { color: #c2410c; font-style: italic; font-size: 12px; }
+
+/* API 요청 URL 미리보기(모달) */
+.ez-plc .pl-api { display: flex; flex-direction: column; gap: 14px; }
+.ez-plc .pl-api-row { display: flex; align-items: flex-end; gap: 14px; }
+.ez-plc .pl-api-row .ui-form-row { flex: 1; margin-bottom: 0; }
+.ez-plc .pl-api-meta { padding-bottom: 8px; font-size: 12px; color: var(--pl-txt3); white-space: nowrap; }
+.ez-plc .pl-api-section { display: flex; flex-direction: column; gap: 6px; }
+.ez-plc .pl-api-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.ez-plc .pl-api-sub { font-size: 11.5px; color: var(--pl-txt3); }
+.ez-plc .pl-api-actions { margin-left: auto; display: inline-flex; gap: 6px; }
+.ez-plc .pl-api-actions a.pl-tool-btn { text-decoration: none; }
+.ez-plc .pl-tool-btn.is-primary { background: var(--pl-blue); border-color: var(--pl-blue); color: #fff; }
+.ez-plc .pl-api-code {
+  margin: 0; width: 100%; padding: 10px 12px; border: 1px solid var(--pl-line); border-radius: 6px; resize: vertical;
+  background: #f8fafc; font-family: var(--pl-mono); font-size: 12px; line-height: 1.55; color: #1e293b;
+  white-space: pre-wrap; word-break: break-all;
+}
+.ez-plc .pl-api-json { max-height: 260px; overflow: auto; }
+.ez-plc .pl-api-note { font-size: 11.5px; color: #b45309; }
+.ez-plc .pl-api-grid { position: relative; height: 240px; border: 1px solid var(--pl-line); border-radius: 6px; overflow: hidden; }
+.ez-plc .pl-detail-body::-webkit-scrollbar-thumb { background: var(--pl-line2); border-radius: 4px; }
+.ez-plc .pl-empty-state {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; color: var(--pl-txt3); font-size: 13px;
+}
+.ez-plc .pl-empty-big { font-size: 15px; color: var(--pl-txt2); }
+
+.ez-plc .pl-device-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.ez-plc .pl-device-header h1 { margin: 0; font-family: var(--pl-mono); font-size: 26px; font-weight: 700; color: var(--pl-txt); }
+.ez-plc .pl-toolbar { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ez-plc .pl-seg { display: inline-flex; border: 1px solid var(--pl-line2); border-radius: 7px; overflow: hidden; }
+.ez-plc .pl-seg button {
+  padding: 5px 12px; border: none; background: var(--pl-panel2); color: var(--pl-txt2); font-size: 12px; cursor: pointer;
+  font-family: var(--ui-font);
+}
+.ez-plc .pl-seg button + button { border-left: 1px solid var(--pl-line2); }
+.ez-plc .pl-seg button.is-active { background: var(--pl-blue-l); color: var(--pl-blue); font-weight: 700; }
+.ez-plc .pl-tool-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--pl-line2); background: var(--pl-panel2); color: var(--pl-txt2); font-size: 12px; font-family: var(--ui-font);
+}
+.ez-plc .pl-tool-btn:hover:not(:disabled) { color: var(--pl-txt); border-color: var(--pl-txt3); }
+.ez-plc .pl-tool-btn.is-on { color: var(--pl-green-t); border-color: rgba(34, 197, 94, 0.5); background: var(--pl-green-l); }
+.ez-plc .pl-device-sub { color: var(--pl-txt2); font-size: 13px; margin-bottom: 16px; }
+.ez-plc .pl-preview-note {
+  display: inline-block; margin-bottom: 12px; padding: 4px 10px; border-radius: 6px; font-size: 11.5px;
+  background: var(--pl-green-l); color: var(--pl-green-t); border: 1px dashed rgba(34, 197, 94, 0.5);
+}
+
+.ez-plc .pl-incomplete-note {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 8px; background: var(--pl-amber-l); color: var(--pl-amber-t); font-size: 12.5px;
+}
+.ez-plc .pl-incomplete-note a { color: var(--pl-amber-t); text-decoration: underline; }
+
+
+.ez-plc .pl-muted, .ez-plc .ld-muted { color: var(--pl-txt3); font-size: 12px; padding: 4px 0; }
+.ez-plc .pl-error, .ez-plc .ld-error { color: var(--pl-red-t); font-size: 12px; padding: 4px 0; }
+
+/* ==========================================================================
+   래더
+   ========================================================================== */
+
+.ez-plc .ld-block {
+  margin-bottom: 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-panel); overflow: hidden;
+}
+.ez-plc .ld-block.is-compact { margin: 8px 0 0; background: var(--pl-panel2); }
+.ez-plc .ld-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 14px;
+  border-bottom: 1px solid var(--pl-line); background: var(--pl-panel2);
+}
+.ez-plc .ld-block.is-compact .ld-head { padding: 6px 12px; }
+.ez-plc .ld-type { font-size: 13px; font-weight: 700; }
+.ez-plc .ld-block.is-compact .ld-type { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--pl-panel3); }
+.ez-plc .ld-type-OUT { color: var(--pl-blue); }
+.ez-plc .ld-type-SET { color: var(--pl-green-t); }
+.ez-plc .ld-type-RST { color: var(--pl-red-t); }
+.ez-plc .ld-type-FF, .ez-plc .ld-type-PLS, .ez-plc .ld-type-PLF { color: var(--pl-amber-t); }
+.ez-plc .ld-meta { font-size: 11.5px; color: var(--pl-txt3); }
+.ez-plc .ld-incomplete {
+  padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: var(--pl-amber-l); color: var(--pl-amber-t);
+}
+.ez-plc .ld-result {
+  margin-left: auto; padding: 2px 10px; border-radius: 6px; font-family: var(--pl-mono); font-size: 11.5px; font-weight: 700;
+  background: var(--pl-panel3); color: var(--pl-txt3);
+}
+.ez-plc .ld-result.is-on { background: var(--pl-green-l); color: var(--pl-green-t); }
+.ez-plc .ld-result.is-off { background: var(--pl-red-l); color: var(--pl-red-t); }
+
+/* 블록 몸통 — 맨 바깥 블록(코일/SET/RST)은 높이를 제한하고 넘치면 블록 안에서 세로·가로 스크롤.
+   펼친 내부릴레이(안쪽 블록)는 제한하지 않는다(스크롤 안에 스크롤이 생기지 않게). */
+.ez-plc .ld-body { overflow: auto; }
+.ez-plc .ld-block:not(.is-compact) > .ld-body { max-height: min(520px, 62vh); }
+.ez-plc .ld-body::-webkit-scrollbar { width: 8px; height: 8px; }
+.ez-plc .ld-body::-webkit-scrollbar-thumb { background: var(--pl-line2); border-radius: 4px; }
+.ez-plc .ld-scroll { width: max-content; min-width: 100%; padding: 12px 14px 10px; }
+
+/* 렁: 좌우 전원선 사이에 조건 → 코일 */
+.ez-plc .ld-rung {
+  display: flex; align-items: flex-start; min-width: max-content;
+  border-left: 3px solid var(--ld-rail); border-right: 3px solid var(--ld-rail);
+  padding: 4px 0 6px;
+}
+
+/* 전선: 직렬 줄·병렬 가지·채움 칸의 배경에 가로선을 깐다 */
+.ez-plc .ld-ser,
+.ez-plc .ld-branch,
+.ez-plc .ld-fill,
+.ez-plc .ld-stub {
+  background: linear-gradient(var(--ld-wire), var(--ld-wire)) 0 calc(var(--ld-wy) - 1px) / 100% 2px no-repeat;
+}
+.ez-plc .ld-ser { display: flex; align-items: flex-start; }
+.ez-plc .ld-stub { width: 14px; height: calc(var(--ld-wy) + 2px); flex-shrink: 0; }
+.ez-plc .ld-fill { flex: 1; min-width: 18px; align-self: stretch; }
+
+/* 병렬: 가지를 위아래로 쌓고 양옆 세로선으로 묶는다 */
+.ez-plc .ld-par { display: flex; flex-direction: column; align-items: stretch; }
+.ez-plc .ld-branch { position: relative; display: flex; align-items: flex-start; padding: 0 14px; }
+.ez-plc .ld-branch::before,
+.ez-plc .ld-branch::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ld-wire);
+}
+.ez-plc .ld-branch::before { left: 0; }
+.ez-plc .ld-branch::after { right: 0; }
+.ez-plc .ld-branch:first-child::before,
+.ez-plc .ld-branch:first-child::after { top: calc(var(--ld-wy) - 1px); }
+.ez-plc .ld-branch:last-child::before,
+.ez-plc .ld-branch:last-child::after { bottom: auto; height: calc(var(--ld-wy) + 1px); }
+.ez-plc .ld-branch:only-child::before,
+.ez-plc .ld-branch:only-child::after { display: none; }
+.ez-plc .ld-branch + .ld-branch { margin-top: 0; }
+
+/* ===== 셀 — 위에 이름(코멘트 + 주소), 전선 높이에 기호/상태 =====
+   표시 방식마다 이름 칸 높이가 달라 전선 높이(--ld-wy)를 따로 둔다. */
+.ez-plc .ld-rung.ld-mode-symbol { --ld-name-h: 34px; --ld-wy: 48px; --ld-cell-w: 118px; }
+.ez-plc .ld-rung.ld-mode-easy   { --ld-name-h: 34px; --ld-wy: 49px; --ld-cell-w: 136px; }
+
+.ez-plc .ld-cell {
+  position: relative; flex-shrink: 0; width: var(--ld-cell-w);
+  display: flex; flex-direction: column; align-items: center; padding: 2px 4px 8px;
+}
+
+.ez-plc .ld-name {
+  height: var(--ld-name-h); width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  text-align: center; line-height: 1.25;
+}
+.ez-plc .ld-name-main {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--pl-mono); font-size: 12.5px; font-weight: 700; color: var(--pl-txt);
+}
+.ez-plc .ld-name-comment {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11.5px; color: var(--pl-txt2);
+}
+.ez-plc .ld-name-comment.is-empty { color: var(--pl-amber-t); font-size: 10.5px; font-style: italic; }
+.ez-plc .ld-name-comment.is-empty.is-clickable:hover { text-decoration: underline; }
+.ez-plc .ld-name.is-link .ld-name-main { cursor: pointer; }
+.ez-plc .ld-name.is-link .ld-name-main { color: var(--pl-blue); }
+.ez-plc .ld-name.is-link .ld-name-main:hover { text-decoration: underline; }
+.ez-plc .ld-name-arrow { margin-right: 3px; font-size: 12px; font-weight: bold; }
+.ez-plc .ld-cell.is-open .ld-name-main { color: var(--pl-blue); }
+.ez-plc .ld-cell.is-cycle .ld-name-main { color: var(--pl-amber-t); }
+
+/* 래더 기호(┤ ├) */
+.ez-plc .ld-sym {
+  position: relative; width: 18px; height: 22px; margin-top: 1px; background: var(--pl-panel2);
+  border-left: 2px solid var(--ld-sym); border-right: 2px solid var(--ld-sym);
+  display: flex; align-items: center; justify-content: center;
+}
+.ez-plc .ld-sym,
+.ez-plc .ld-cmp-box,
+.ez-plc .ld-coil-sym,
+.ez-plc .ld-pill,
+.ez-plc .ld-coil-pill { background-color: var(--pl-panel); }
+.ez-plc .ld-block.is-compact .ld-sym,
+.ez-plc .ld-block.is-compact .ld-cmp-box,
+.ez-plc .ld-block.is-compact .ld-coil-sym,
+.ez-plc .ld-block.is-compact .ld-pill,
+.ez-plc .ld-block.is-compact .ld-coil-pill { background-color: var(--pl-panel2); }
+.ez-plc .ld-sym-nc::after {
+  content: ''; position: absolute; width: 2px; height: 26px; background: var(--ld-sym); transform: rotate(38deg);
+}
+.ez-plc .ld-sym-inv { border: none; background: transparent; }
+.ez-plc .ld-sym-inv::after {
+  content: ''; position: absolute; width: 2px; height: 22px; background: var(--pl-red-t); transform: rotate(38deg);
+}
+.ez-plc .ld-sym-pulse { border-color: var(--pl-purple-t); }
+.ez-plc .ld-edge { font-size: 12px; font-weight: 700; color: var(--pl-purple-t); line-height: 1; }
+
+/* 쉬운 표시 — "켜져 있어야 함 / 꺼져 있어야 함" 알약 */
+.ez-plc .ld-pill {
+  height: 24px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1.5px solid var(--pl-line2); background: var(--pl-panel2); white-space: nowrap;
+  font-size: 11.5px; font-weight: 600; color: var(--pl-txt2);
+}
+.ez-plc .ld-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pl-txt2); }
+.ez-plc .ld-pill-dot.is-off { background: transparent; border: 1.5px solid var(--pl-txt2); }
+.ez-plc .ld-now { margin-top: 3px; font-size: 10.5px; color: var(--pl-txt3); white-space: nowrap; }
+.ez-plc .is-clickable { cursor: pointer; }
+.ez-plc .ld-pill.is-clickable:hover,
+.ez-plc .ld-sym.is-clickable:hover,
+.ez-plc .ld-cmp-box.is-clickable:hover { outline: 2px dashed var(--pl-blue); outline-offset: 2px; }
+
+/* 비교 */
+.ez-plc .ld-cmp { width: auto; min-width: var(--ld-cell-w); max-width: 260px; padding: 2px 8px 8px; }
+.ez-plc .ld-label-cmp {
+  height: var(--ld-name-h); display: flex; align-items: flex-end; font-size: 10.5px; color: var(--pl-txt3);
+}
+.ez-plc .ld-cmp-size {
+  display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; vertical-align: 1px;
+  background: rgba(124, 58, 237, 0.12); color: var(--pl-purple-t); font-family: var(--ui-font); font-size: 10.5px; font-weight: 600;
+}
+.ez-plc .ld-cmp-box {
+  height: 24px; padding: 0 9px; display: flex; align-items: center; white-space: nowrap;
+  border: 1.5px solid var(--pl-purple); border-radius: 5px; background: var(--pl-panel2);
+  font-family: var(--pl-mono); font-size: 12px; color: var(--pl-purple-t);
+}
+
+/* 반전·펄스화 표시 */
+.ez-plc .ld-marker .ld-name-main { color: var(--pl-purple-t); }
+.ez-plc .ld-mode-easy .ld-marker { width: 110px; }
+
+/* 출력(코일) */
+.ez-plc .ld-coil { width: auto; min-width: 92px; max-width: 200px; padding: 2px 8px 8px; }
+.ez-plc .ld-coil .ld-name-main { color: var(--pl-txt); font-weight: 700; }
+.ez-plc .ld-coil-sym {
+  min-width: 36px; height: 24px; padding: 0 8px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--ld-sym); border-radius: 12px; background: var(--pl-panel2);
+  font-family: var(--pl-mono); font-size: 11px; font-weight: 700; color: var(--ld-sym);
+}
+.ez-plc .ld-coil-pill {
+  height: 24px; padding: 0 12px; border-radius: 12px; display: flex; align-items: center; white-space: nowrap;
+  border: 2px solid var(--ld-sym); background: var(--pl-panel2); font-size: 11.5px; font-weight: 700; color: var(--ld-sym);
+}
+.ez-plc .ld-coil-SET .ld-coil-sym, .ez-plc .ld-coil-SET .ld-coil-pill { color: var(--pl-green-t); }
+.ez-plc .ld-coil-RST .ld-coil-sym, .ez-plc .ld-coil-RST .ld-coil-pill { color: var(--pl-red-t); }
+
+/* ===== 점등 — 조건 일치(초록) / 불일치(빨강) ===== */
+.ez-plc .ld-cell.is-on .ld-sym:not(.ld-sym-inv) { border-color: var(--pl-green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.55); }
+.ez-plc .ld-cell.is-on .ld-sym-nc::after { background: var(--pl-green); }
+.ez-plc .ld-cell.is-off .ld-sym:not(.ld-sym-inv) { border-color: var(--pl-red); box-shadow: 0 0 6px rgba(239, 68, 68, 0.45); }
+.ez-plc .ld-cell.is-off .ld-sym-nc::after { background: var(--pl-red); }
+.ez-plc .ld-cell.is-on .ld-pill { border-color: var(--pl-green); background: rgba(34, 197, 94, 0.2); color: var(--pl-green-t); box-shadow: 0 0 10px rgba(34, 197, 94, 0.45); }
+.ez-plc .ld-cell.is-off .ld-pill { border-color: var(--pl-red); background: rgba(239, 68, 68, 0.16); color: var(--pl-red-t); }
+.ez-plc .ld-cmp.is-on .ld-cmp-box { border-color: var(--pl-green); color: var(--pl-green-t); background: rgba(34, 197, 94, 0.16); box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+.ez-plc .ld-cmp.is-off .ld-cmp-box { border-color: var(--pl-red); color: var(--pl-red-t); background: rgba(239, 68, 68, 0.14); }
+.ez-plc .ld-coil.is-on .ld-coil-sym,
+.ez-plc .ld-coil.is-on .ld-coil-pill { border-color: var(--pl-green); background: rgba(34, 197, 94, 0.24); color: var(--pl-green-t); box-shadow: 0 0 12px rgba(34, 197, 94, 0.6); }
+.ez-plc .ld-coil.is-off .ld-coil-sym,
+.ez-plc .ld-coil.is-off .ld-coil-pill { border-color: var(--pl-red); color: var(--pl-red-t); }
+
+/* ===== 펼친 내부릴레이 ===== */
+.ez-plc .ld-expansion {
+  margin: 0 14px 12px 28px; padding: 8px 12px 10px; border-left: 2px solid var(--pl-blue);
+  background: rgba(96, 165, 250, 0.05); border-radius: 0 8px 8px 0;
+}
+.ez-plc .ld-expansion-head { display: flex; align-items: center; gap: 10px; }
+.ez-plc .ld-expansion-dev { font-family: var(--pl-mono); font-weight: 700; color: var(--pl-blue); }
+.ez-plc .ld-expansion-close {
+  margin-left: auto; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--pl-line2);
+  background: transparent; color: var(--pl-txt2); font-size: 11px; cursor: pointer;
+}
+
+/* ==========================================================================
+   트리 보기(보조) — components/bot/plc/ConditionTree
+   ========================================================================== */
+
+.ez-plc .pl-out-block { border: 1px solid var(--pl-line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; background: var(--pl-panel2); }
+.ez-plc .pl-out-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 14px; border-bottom: 1px solid var(--pl-line); }
+.ez-plc .pl-out-type { font-size: 13px; font-weight: 700; }
+.ez-plc .pl-out-type-OUT { color: var(--pl-blue); }
+.ez-plc .pl-out-type-SET { color: var(--pl-green-t); }
+.ez-plc .pl-out-type-RST { color: var(--pl-red-t); }
+.ez-plc .pl-out-type-FF, .ez-plc .pl-out-type-PLS, .ez-plc .pl-out-type-PLF { color: var(--pl-amber-t); }
+.ez-plc .pl-out-sub { font-size: 11.5px; color: var(--pl-txt3); }
+.ez-plc .pl-out-body { padding: 12px 16px; overflow-x: auto; }
+.ez-plc .pl-incomplete {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 4px;
+  background: var(--pl-amber-l); color: var(--pl-amber-t); font-size: 11px; font-weight: 700;
+}
+.ez-plc .pl-node-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.ez-plc .pl-node-kids { margin-left: 18px; padding-left: 14px; border-left: 1px dashed var(--pl-line2); }
+.ez-plc .pl-op { font-family: var(--pl-mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px; }
+.ez-plc .pl-op-AND { background: var(--pl-teal-l); color: var(--pl-teal-t); }
+.ez-plc .pl-op-OR { background: var(--pl-amber-l); color: var(--pl-amber-t); }
+.ez-plc .pl-op-NOT { background: var(--pl-red-l); color: var(--pl-red-t); }
+.ez-plc .pl-op-PULSE { background: var(--pl-purple-l); color: var(--pl-purple-t); }
+.ez-plc .pl-op-count { font-size: 11px; color: var(--pl-txt3); }
+.ez-plc .pl-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px;
+  border: 1px solid var(--pl-line2); background: var(--pl-panel3); font-family: var(--pl-mono); font-size: 13px; color: var(--pl-txt);
+}
+.ez-plc .pl-chip.is-not::before { content: 'NOT'; color: var(--pl-red-t); font-weight: 700; font-size: 10.5px; }
+.ez-plc .pl-chip-cmp { color: var(--pl-purple-t); border-color: rgba(167, 139, 250, 0.45); }
+.ez-plc .pl-cycle { color: var(--pl-amber-t); font-size: 11.5px; font-style: italic; }
+.ez-plc .pl-expand {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 7px; border-radius: 6px;
+  border: 1px solid var(--pl-blue); background: var(--pl-blue-l); color: var(--pl-blue);
+  font-family: var(--pl-mono); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.ez-plc .pl-expand-chev { transition: transform 0.15s; }
+.ez-plc .pl-expand.is-open .pl-expand-chev { transform: rotate(90deg); }
+.ez-plc .pl-expand-hint { font-family: var(--ui-font); font-size: 11px; font-weight: 500; opacity: 0.8; }
+.ez-plc .pl-expand-sub { margin: 6px 0 8px 4px; padding: 10px 12px; border: 1px solid var(--pl-line); border-radius: 8px; background: var(--pl-panel); }
+.ez-plc .pl-expand-head { font-size: 11px; color: var(--pl-txt3); margin-bottom: 6px; }
+.ez-plc .pl-sub-output { margin-bottom: 8px; }
+.ez-plc .pl-sub-output-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-size: 11.5px; }
+
+@media (max-width: 900px) {
+  .ez-plc .pl-page { flex-direction: column; }
+  .ez-plc .pl-side { width: 100%; max-height: 320px; }
+}
+
+/* ===== 목록·머리줄 추가 ===== */
+.ez-plc .pl-device-text { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.ez-plc .pl-device-comment { font-size: 11.5px; color: var(--pl-txt2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ez-plc .pl-device-header h1 { cursor: default; }
+.ez-plc .pl-device-addr { font-size: 15px; color: var(--pl-txt3); font-weight: 500; margin-left: 4px; }
+.ez-plc .pl-tool-btn.is-test { color: var(--pl-blue); border-color: rgba(96, 165, 250, 0.6); background: var(--pl-blue-l); }
+.ez-plc .pl-live-note {
+  margin-bottom: 12px; padding: 6px 12px; border-radius: 6px; font-size: 11.5px;
+  background: var(--pl-green-l); color: var(--pl-green-t); border: 1px dashed rgba(34, 197, 94, 0.5);
+}
+.ez-plc .pl-live-note.is-error { background: var(--pl-red-l); color: var(--pl-red-t); border-color: rgba(239, 68, 68, 0.5); }
+.ez-plc .pl-ok { color: var(--pl-green-t); }
+.ez-plc .pl-ng { color: var(--pl-red-t); }
+
+/* 머리글: 주소(위) + 코멘트(아래) */
+.ez-plc .pl-title { display: flex; flex-direction: column; margin-right: 6px; }
+.ez-plc .pl-title-comment {
+  font-size: 14px; color: var(--pl-txt2); margin-top: 2px; text-align: left;
+  border: none; background: none; padding: 0; font-family: var(--ui-font);
+}
+.ez-plc .pl-title-comment.is-empty { color: var(--pl-amber-t); font-style: italic; font-size: 13px; cursor: pointer; }
+.ez-plc .pl-title-comment.is-empty:hover { text-decoration: underline; }
+.ez-plc .pl-device-comment.is-empty { color: var(--pl-amber-t); font-style: italic; font-size: 11px; }
+
+/* ==========================================================================
+   가로 트리 — 묶음(AND/OR) 알약 오른쪽에 자식들을 세로로 쌓고 점선 가지로 잇는다.
+     .ht-kids::before : 알약 → 줄기로 가는 가로 점선
+     .ht-kid::after   : 줄기(세로 점선) — 가지마다 자기 구간만(첫째: 가운데~아래, 가운데: 위~아래, 마지막: 위~가운데)
+     .ht-kid::before  : 줄기 → 자식으로 가는 가로 점선
+   ========================================================================== */
+.ez-plc .ht-root { padding: 6px 2px; width: max-content; --ht-y: 18px; }
+/* 위쪽 기준 정렬 — 큰 트리도 뿌리가 왼쪽 위에 보인다. 가지는 모두 각 칸 위에서 --ht-y 높이에서 만난다. */
+.ez-plc .ht-node { display: flex; align-items: flex-start; }
+.ez-plc .ht-kids { position: relative; display: flex; flex-direction: column; padding-left: 36px; margin-top: -5px; }
+.ez-plc .ht-kids::before {
+  content: ''; position: absolute; left: 0; top: calc(var(--ht-y) + 5px); width: 18px; border-top: 1.5px dashed var(--ld-wire);
+}
+.ez-plc .ht-kid { position: relative; display: flex; align-items: flex-start; padding: 5px 0; }
+.ez-plc .ht-kid::before {
+  content: ''; position: absolute; left: -18px; top: calc(var(--ht-y) + 5px); width: 18px; border-top: 1.5px dashed var(--ld-wire);
+}
+.ez-plc .ht-kid::after {
+  content: ''; position: absolute; left: -18px; top: 0; bottom: 0; border-left: 1.5px dashed var(--ld-wire);
+}
+.ez-plc .ht-kid:first-child::after { top: calc(var(--ht-y) + 5px); }
+.ez-plc .ht-kid:last-child::after { bottom: auto; height: calc(var(--ht-y) + 5px); }
+.ez-plc .ht-kid:only-child::after { display: none; }
+
+.ez-plc .ht-op {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
+  height: 36px; padding: 0 10px; border-radius: 8px; border: 1.5px solid transparent; line-height: 1.25;
+}
+.ez-plc .ht-op-label { font-family: var(--pl-mono); font-size: 12px; font-weight: 700; }
+.ez-plc .ht-op-desc { font-size: 10.5px; opacity: 0.85; white-space: nowrap; }
+.ez-plc .ht-op-AND { background: var(--pl-teal-l); color: var(--pl-teal-t); }
+.ez-plc .ht-op-OR { background: var(--pl-amber-l); color: var(--pl-amber-t); }
+.ez-plc .ht-op-NOT { background: var(--pl-red-l); color: var(--pl-red-t); }
+.ez-plc .ht-op-PULSE { background: var(--pl-purple-l); color: var(--pl-purple-t); }
+.ez-plc .ht-op.is-on { border-color: var(--pl-green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+.ez-plc .ht-op.is-off { border-color: var(--pl-red); }
+
+.ez-plc .ht-leaf {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 120px; max-width: 220px;
+  padding: 8px 10px 6px; border-radius: 8px; border: 1.5px solid var(--pl-line2); background: var(--pl-panel);
+}
+.ez-plc .ht-leaf-addr { font-family: var(--pl-mono); font-size: 12.5px; font-weight: 700; color: var(--pl-txt); white-space: nowrap; }
+.ez-plc .ht-leaf-addr.is-link { color: var(--pl-blue); cursor: pointer; }
+.ez-plc .ht-leaf-addr.is-link:hover { text-decoration: underline; }
+.ez-plc .ht-leaf.is-cycle .ht-leaf-addr { color: var(--pl-amber-t); }
+.ez-plc .ht-cycle { font-family: var(--ui-font); font-size: 10.5px; font-weight: 500; }
+.ez-plc .ht-leaf-state {
+  margin-top: 3px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--pl-txt2);
+}
+.ez-plc .ht-leaf-state.is-clickable:hover { text-decoration: underline; }
+.ez-plc .ht-leaf-cmp { border-color: rgba(124, 58, 237, 0.4); }
+.ez-plc .ht-leaf-cmp .ht-leaf-addr { color: var(--pl-purple-t); }
+.ez-plc .ht-leaf.is-on { border-color: var(--pl-green); background: rgba(34, 197, 94, 0.1); box-shadow: 0 0 8px rgba(34, 197, 94, 0.35); }
+.ez-plc .ht-leaf.is-on .ht-leaf-state { color: var(--pl-green-t); }
+.ez-plc .ht-leaf.is-off { border-color: var(--pl-red); background: rgba(239, 68, 68, 0.07); }
+.ez-plc .ht-leaf.is-off .ht-leaf-state { color: var(--pl-red-t); }
+.ez-plc .ht-leaf.is-clickable { cursor: pointer; }
+
+/* ===== 차근차근 점검 — 지금 단계 주소 강조 (2026-11-30) ===== */
+.ez-plc .ld-cell.is-focus,
+.ez-plc .ht-leaf.is-focus {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation: ez-plc-focus 1.4s ease-in-out infinite;
+}
+@keyframes ez-plc-focus {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+}

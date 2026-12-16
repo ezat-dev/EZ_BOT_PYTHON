@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- SchemaMapper.xml -->
+<mapper namespace="BotSysSchemaMapper">
+
+    <!-- 테이블 목록 -->
+    <select id="getTables" resultType="map">
+        SELECT TABLE_NAME, TABLE_COMMENT
+        FROM INFORMATION_SCHEMA.TABLES
+        WHERE TABLE_SCHEMA = DATABASE()
+        ORDER BY TABLE_NAME
+    </select>
+
+    <!-- 컬럼 목록 -->
+    <select id="getColumns" parameterType="string" resultType="map">
+        SELECT
+            COLUMN_NAME, DATA_TYPE,
+            CHARACTER_MAXIMUM_LENGTH AS length,
+            NUMERIC_PRECISION       AS num_precision,
+            NUMERIC_SCALE           AS num_scale,
+            IS_NULLABLE, COLUMN_DEFAULT,
+            COLUMN_COMMENT, COLUMN_KEY,
+            ORDINAL_POSITION
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME   = #{tableName}
+        ORDER BY ORDINAL_POSITION
+    </select>
+
+    <!-- 컬럼 추가 -->
+    <update id="addColumn" parameterType="map">
+        ALTER TABLE `${tableName}`
+        ADD COLUMN `${dto.columnName}`
+        ${dto.dataType}
+        <if test="dto.length != null">
+            (${dto.length})
+        </if>
+        <choose>
+            <when test="dto.nullable">NULL</when>
+            <otherwise>NOT NULL</otherwise>
+        </choose>
+        <if test="dto.defaultValue != null and dto.defaultValue != ''">
+            DEFAULT ${dto.defaultValue}
+        </if>
+        COMMENT '${dto.comment}'
+    </update>
+
+    <!-- 컬럼 수정 -->
+    <update id="modifyColumn" parameterType="map">
+        ALTER TABLE `${tableName}`
+        MODIFY COLUMN `${columnName}`
+        ${dto.dataType}
+        <if test="dto.length != null">
+            (${dto.length})
+        </if>
+        <choose>
+            <when test="dto.nullable">NULL</when>
+            <otherwise>NOT NULL</otherwise>
+        </choose>
+        <if test="dto.defaultValue != null and dto.defaultValue != ''">
+            DEFAULT ${dto.defaultValue}
+        </if>
+        COMMENT '${dto.comment}'
+    </update>
+
+    <!-- 컬럼 삭제 -->
+    <update id="dropColumn" parameterType="map">
+        ALTER TABLE `${tableName}`
+        DROP COLUMN `${columnName}`
+    </update>
+
+    <!-- ✅ 데이터 미리보기 — facCode를 주면 그 설비 것만, 안 주면 최신순 상위 N건 -->
+    <select id="previewData" parameterType="map" resultType="map">
+        SELECT * FROM `${tableName}`
+        <where>
+            <if test="facCode != null and facCode != ''">
+                fac_code = #{facCode}
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

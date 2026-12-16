@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.3'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.mes'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.5'
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client:3.5.10'
+
+    // EZ BOT 관리화면 — 엑셀 내려받기/올리기(대화이력·점검보고서 등). ez_bot(JSP)과 같은 버전.
+    implementation 'org.apache.poi:poi:5.2.5'
+    implementation 'org.apache.poi:poi-ooxml:5.2.5'
+    // EZ BOT MES↔챗봇 연동 — 연동 소스 DB가 MSSQL/Oracle일 수도 있어 드라이버를 같이 싣는다
+    // (BotAdmSysService가 접속정보 테이블을 보고 동적으로 연결한다). 버전은 스프링 부트가 관리한다.
+    runtimeOnly 'com.microsoft.sqlserver:mssql-jdbc'
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc11'
+    // PostgreSQL 원천 DB 연동용(2026-10-25 D 2단계) — 버전은 스프링 부트가 관리한다.
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // 도메인 클래스의 getter/setter를 @Data로 대신 생성한다.
+    // compileOnly + annotationProcessor 둘 다 필요하다 — 앞은 어노테이션을 알아보게,
+    // 뒤는 컴파일 시점에 실제 코드를 만들어내게 한다. 버전은 스프링 부트가 관리한다.
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

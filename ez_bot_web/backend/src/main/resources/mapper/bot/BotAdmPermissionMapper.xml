@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="BotAdmPermissionMapper">
+
+    <!-- ✅ 전체 리소스 목록 (권한설정 화면 체크박스 그리는 용도) -->
+    <select id="getResourceList" resultType="map">
+        SELECT resource_key AS resourceKey, category, label, sort_order AS sortOrder
+        FROM bot_adm_resource
+        ORDER BY category, sort_order
+    </select>
+
+    <!-- ✅ 특정 사용자에게 부여된 권한 전체 (없으면 빈 리스트) -->
+    <select id="getPermissionsByUser" parameterType="long" resultType="map">
+        SELECT resource_key AS resourceKey,
+               can_read AS canRead, can_create AS canCreate,
+               can_update AS canUpdate, can_delete AS canDelete
+        FROM bot_adm_permission
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- ✅ 특정 사용자의 특정 리소스 권한 1건 (없으면 null) -->
+    <select id="getPermission" parameterType="map" resultType="map">
+        SELECT can_read AS canRead, can_create AS canCreate,
+               can_update AS canUpdate, can_delete AS canDelete
+        FROM bot_adm_permission
+        WHERE user_id = #{userId} AND resource_key = #{resourceKey}
+    </select>
+
+    <!-- ===== 아래는 권한 설정 화면(adm_permission)용 — ez_bot 원본 그대로 ===== -->
+
+    <!-- ✅ 등급코드 목록으로 관리 대상 사용자 조회 (권한 위임 계층 구조용) -->
+    <select id="getUsersByGrades" parameterType="list" resultType="map">
+        SELECT id, user_val_002 AS userName, user_val_003 AS buso,
+               user_val_009 AS gradeCode, user_val_008 AS gradeName,
+               user_val_011 AS loginId
+        FROM bot_mst_user
+        WHERE use_yn = 'Y'
+        AND user_val_009 IN
+        <foreach collection="list" item="g" open="(" separator="," close=")">
+            #{g}
+        </foreach>
+        ORDER BY user_val_009 DESC, user_val_002
+    </select>
+
+    <!-- ✅ 특정 사용자 ID로 등급 조회 (권한 저장 시 위임 자격 검증용) -->
+    <select id="getUserGradeById" parameterType="long" resultType="map">
+        SELECT id, user_val_009 AS gradeCode
+        FROM bot_mst_user
+        WHERE id = #{userId}
+    </select>
+
+    <!-- ✅ 권한 저장 — 이미 있으면 UPDATE, 없으면 INSERT (UNIQUE KEY 기준) -->
+    <insert id="upsertPermission" parameterType="BotAdmPermission">
+        INSERT INTO bot_adm_permission (
+            user_id, resource_key, can_read, can_create, can_update, can_delete, granted_by
+        ) VALUES (
+            #{user_id}, #{resource_key}, #{can_read}, #{can_create}, #{can_update}, #{can_delete}, #{granted_by}
+        )
+        ON DUPLICATE KEY UPDATE
+            can_read   = #{can_read},
+            can_create = #{can_create},
+            can_update = #{can_update},
+            can_delete = #{can_delete},
+            granted_by = #{granted_by}
+    </insert>
+
+</mapper>

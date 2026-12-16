@@ -23,3 +23,5 @@ python-multipart
 # ── PDF OCR기능 ────────────────────────
 pytesseract
 pdf2image
+# ── PLC 프로그램(GX Works2 .gxw) 읽기 ────────────────────────
+olefile

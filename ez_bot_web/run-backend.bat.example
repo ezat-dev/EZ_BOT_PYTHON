@@ -1,0 +1,27 @@
+@echo off
+REM Copy this file to run-backend.bat and set the real DB_PASSWORD below.
+REM run-backend.bat is gitignored so real credentials never get committed.
+title SCADA Backend (8081)
+set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+REM ez_mate schema - host/port/name default to 192.168.1.19 / 3306 / ez_mate
+REM (override with DB_HOST / DB_PORT / DB_NAME if the server moves)
+set "DB_USERNAME=root"
+set "DB_PASSWORD=your-password-here"
+REM ez_bot_mes schema (EZ BOT admin screens, /bot/**) - host/port/name default to
+REM 192.168.1.19 / 3306 / ez_bot_mes (override with BOT_DB_HOST / BOT_DB_PORT / BOT_DB_NAME)
+set "BOT_DB_USERNAME=root"
+set "BOT_DB_PASSWORD=your-password-here"
+REM EZ BOT Python (ez_bot) - PLC value reads go through Python's POST /api/plc/read.
+REM PLC_INTERNAL_TOKEN must be the SAME value as PLC_INTERNAL_TOKEN in ez_bot\.env (empty = Python rejects with 403).
+REM EZBOT_PYTHON_URL defaults to http://localhost:8082 (override if Python moves).
+set "PLC_INTERNAL_TOKEN=your-token-here"
+cd /d "%~dp0backend"
+REM --console=plain: turn off Gradle's progress bar. The bar redraws every second
+REM ("<====----> 75% EXECUTING [3m 12s]"), which yanks the console back to the
+REM bottom and makes it impossible to scroll up and read the log.
+call "%cd%\gradlew.bat" bootRun --console=plain
+
+echo.
+echo [backend process exited - see log above. Press any key to close this window]
+pause >nul

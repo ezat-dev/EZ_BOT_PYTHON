@@ -1,0 +1,69 @@
+/* 질문영역(칩) 관리(SysQuickChipPage) 전용 — .qchip- 접두어
+   좌/우 배치: 왼쪽 칩 목록(ui-main card, 넓게) / 오른쪽 420px 칸(추가 폼 · 권한 안내 카드) */
+
+.ui-theme .qchip-count { font-size: 12px; color: #666; }
+
+/* 오른쪽 칸 — 카드들을 세로로, 넘치면 이 칸만 스크롤 */
+.ui-theme .qchip-side {
+  width: 420px; flex-shrink: 0; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.ui-theme .qchip-card { flex-shrink: 0; font-size: 13px; color: var(--ui-text); }
+.ui-theme .qchip-card .card-h { font-size: 13px; }
+.ui-theme .qchip-card-h { display: flex; align-items: center; gap: 6px; }
+.ui-theme .qchip-card-body { padding: 12px 14px; }
+
+/* 왼쪽 표 — 카드 안 남은 높이를 다 쓰고 표만 스크롤 */
+.ui-theme .qchip-table-box { flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .qchip-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ui-theme .qchip-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line, #d6d9de);
+  background: #f0f2f7;
+  color: var(--ui-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.ui-theme .qchip-table td { padding: 5px 10px; border-bottom: 1px solid #eef0f2; vertical-align: middle; }
+.ui-theme .qchip-table tr:hover td { background: #f5f6f7; }
+.ui-theme .qchip-table .is-center { text-align: center; }
+.ui-theme .qchip-empty { padding: 40px 0 !important; color: var(--ui-light); text-align: center; }
+.ui-theme .qchip-dim { color: #ccc; }
+
+.ui-theme .qchip-cell-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ui-line-2);
+  border-radius: 2px;
+  font-family: var(--ui-font);
+  font-size: 13px;
+}
+.ui-theme .qchip-cell-input:focus { outline: none; border-color: var(--ui-primary); }
+.ui-theme .qchip-cell-input:disabled { background: #f7fafc; color: #888; }
+
+/* 구분 — 배경 없는 검정 글씨 */
+.ui-theme .qchip-badge { font-size: 12px; color: #222; }
+
+.ui-theme .qchip-form-grid { display: flex; flex-direction: column; gap: 2px; }
+.ui-theme .qchip-form-row { margin-bottom: 12px; }
+.ui-theme .qchip-form-row label { display: block; margin-bottom: 6px; color: #555; font-size: 12px; font-weight: 600; }
+.ui-theme .qchip-form-row input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px;
+  font-family: var(--ui-font);
+  font-size: 13px;
+}
+.ui-theme .qchip-form-row input:focus { outline: none; border-color: var(--ui-primary); }
+
+.ui-theme .qchip-off td { color: #aaa; }
+.ui-theme .qchip-off .qchip-cell-input { color: #aaa; }
+.ui-theme .qchip-note { font-size: 12px; color: #555; line-height: 1.6; }

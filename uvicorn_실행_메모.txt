@@ -7,11 +7,11 @@ PowerShell 열고:
 
     cd C:\Users\EZ_DEV\ez_bot_master\ez_bot
     .\venv\Scripts\Activate.ps1
-    uvicorn app.main:app --host 0.0.0.0 --port 8000
+    uvicorn app.main:app --host 0.0.0.0 --port 8082
 
 - venv 활성화하면 프롬프트 앞에 (venv) 표시가 붙음 (이게 붙어야 정상)
 - 정상 실행되면 콘솔에 이런 로그가 뜸:
-    INFO:     Uvicorn running on http://0.0.0.0:8000
+    INFO:     Uvicorn running on http://0.0.0.0:8082
     [dashboard_cache] 전체 갱신 완료 — N개 설비, ...
 
 
@@ -53,9 +53,9 @@ db_query.py / rag.py / files.py 등 파이썬 파일을 고치면
 ----------------------------------------------------------------
 Ctrl+C로 껐는데도 이전 프로세스가 완전히 안 죽고 남아있는 경우.
 
-1. 어떤 프로세스가 8000번 포트를 쓰고 있는지 확인:
+1. 어떤 프로세스가 8082번 포트를 쓰고 있는지 확인:
 
-    netstat -ano | findstr :8000
+    netstat -ano | findstr :8082
 
    → 맨 끝에 나오는 숫자(PID)를 확인
 
@@ -69,5 +69,5 @@ Ctrl+C로 껐는데도 이전 프로세스가 완전히 안 죽고 남아있는 
 ■ 요약 (제일 자주 쓸 것)
 --------------------------
 끄기  : uvicorn 켜진 창에서 Ctrl+C
-켜기  : cd 이동 → venv 활성화 → uvicorn app.main:app --host 0.0.0.0 --port 8000
+켜기  : cd 이동 → venv 활성화 → uvicorn app.main:app --host 0.0.0.0 --port 8082
 재시작: 끄기 → ↑ → Enter

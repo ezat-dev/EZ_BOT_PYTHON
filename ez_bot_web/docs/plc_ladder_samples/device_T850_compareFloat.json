@@ -1,0 +1,182 @@
+{
+  "success": true,
+  "code": "OK",
+  "message": null,
+  "data": {
+    "device": "T850",
+    "comment": null,
+    "outputs": {
+      "OUT": [
+        {
+          "outputId": 3010,
+          "categoryId": 3,
+          "categoryCode": "ALARM",
+          "categoryName": "02_ALARM.csv",
+          "section": "알람",
+          "startStepNo": 83,
+          "endStepNo": 115,
+          "incomplete": false,
+          "tree": {
+            "id": 22226,
+            "type": "AND",
+            "device": null,
+            "compareOp": null,
+            "compareSize": null,
+            "constValue": null,
+            "edge": null,
+            "comment": null,
+            "constComment": null,
+            "expandable": false,
+            "expansion": null,
+            "children": [
+              {
+                "id": 22227,
+                "type": "AND",
+                "device": null,
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": [
+                  {
+                    "id": 22228,
+                    "type": "CONTACT",
+                    "device": "SM400",
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": []
+                  },
+                  {
+                    "id": 22229,
+                    "type": "OR",
+                    "device": null,
+                    "compareOp": null,
+                    "compareSize": null,
+                    "constValue": null,
+                    "edge": null,
+                    "comment": null,
+                    "constComment": null,
+                    "expandable": false,
+                    "expansion": null,
+                    "children": [
+                      {
+                        "id": 22230,
+                        "type": "AND",
+                        "device": null,
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": null,
+                        "constComment": null,
+                        "expandable": false,
+                        "expansion": null,
+                        "children": [
+                          {
+                            "id": 22231,
+                            "type": "AND",
+                            "device": null,
+                            "compareOp": null,
+                            "compareSize": null,
+                            "constValue": null,
+                            "edge": null,
+                            "comment": null,
+                            "constComment": null,
+                            "expandable": false,
+                            "expansion": null,
+                            "children": [
+                              {
+                                "id": 22232,
+                                "type": "COMPARE",
+                                "device": "R356",
+                                "compareOp": ">=",
+                                "compareSize": "E",
+                                "constValue": "E30",
+                                "edge": null,
+                                "comment": null,
+                                "constComment": null,
+                                "expandable": false,
+                                "expansion": null,
+                                "children": []
+                              },
+                              {
+                                "id": 22233,
+                                "type": "CONTACT",
+                                "device": "Y40",
+                                "compareOp": null,
+                                "compareSize": null,
+                                "constValue": null,
+                                "edge": null,
+                                "comment": null,
+                                "constComment": null,
+                                "expandable": true,
+                                "expansion": null,
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": 22234,
+                            "type": "CONTACT",
+                            "device": "X202",
+                            "compareOp": null,
+                            "compareSize": null,
+                            "constValue": null,
+                            "edge": null,
+                            "comment": null,
+                            "constComment": null,
+                            "expandable": false,
+                            "expansion": null,
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": 22235,
+                        "type": "CONTACT",
+                        "device": "T850",
+                        "compareOp": null,
+                        "compareSize": null,
+                        "constValue": null,
+                        "edge": null,
+                        "comment": null,
+                        "constComment": null,
+                        "expandable": true,
+                        "expansion": null,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 22236,
+                "type": "NOT_CONTACT",
+                "device": "M101",
+                "compareOp": null,
+                "compareSize": null,
+                "constValue": null,
+                "edge": null,
+                "comment": null,
+                "constComment": null,
+                "expandable": false,
+                "expansion": null,
+                "children": []
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

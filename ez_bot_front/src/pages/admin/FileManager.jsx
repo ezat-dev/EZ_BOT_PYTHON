@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { TabulatorFull as Tabulator } from "tabulator-tables"
-import "tabulator-tables/dist/css/tabulator.min.css"
+import Tabulator from "../../components/common/PlainTable"   // 일반 <table> (UI 지침 3번)
 import axios from "axios"
 
 function FileManager() {
@@ -46,7 +45,7 @@ function FileManager() {
 
   const fetchFiles = async () => {
     try {
-      const response = await axios.get("http://127.0.0.1:8000/api/files")
+      const response = await axios.get("http://127.0.0.1:8082/api/files")
       tabulatorRef.current.setData(response.data)
     } catch (error) {
       console.error("파일 조회 실패", error)
@@ -59,7 +58,7 @@ function FileManager() {
     try {
       const formData = new FormData()
       formData.append("file", selectedFile)
-      await axios.post("http://127.0.0.1:8000/api/files/upload", formData)
+      await axios.post("http://127.0.0.1:8082/api/files/upload", formData)
       setSelectedFile(null)
       fetchFiles()
     } catch (error) {
@@ -72,7 +71,7 @@ function FileManager() {
   const deleteFile = async (id) => {
     if (!window.confirm("삭제하시겠습니까?")) return
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/files/${id}`)
+      await axios.delete(`http://127.0.0.1:8082/api/files/${id}`)
       fetchFiles()
     } catch (error) {
       console.error("파일 삭제 실패", error)
@@ -82,7 +81,7 @@ function FileManager() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div style={styles.header}>
-        <h2 style={styles.title}>📁 파일 관리</h2>
+        <h2 style={styles.title}>파일 관리</h2>
       </div>
 
       <div style={styles.uploadBox}>
@@ -121,8 +120,8 @@ const styles = {
   uploadTitle: { margin: "0 0 12px", fontSize: "16px" },
   uploadRow: { display: "flex", gap: "8px", alignItems: "center" },
   fileInput: { fontSize: "13px" },
-  uploadBtn: { padding: "8px 16px", background: "#4A90E2", color: "white", border: "none", borderRadius: "6px", cursor: "pointer" },
-  uploadingBtn: { padding: "8px 16px", background: "#9E9E9E", color: "white", border: "none", borderRadius: "6px", cursor: "not-allowed" },
+  uploadBtn: { padding: "8px 16px", background: "#fff", color: "#222", fontWeight: "bold", border: "1px solid #c3c8ce", borderBottomColor: "#9fa6ae", boxShadow: "0 1px 2px rgba(0,0,0,.14)", borderRadius: "3px", cursor: "pointer" },
+  uploadingBtn: { padding: "8px 16px", background: "#fff", color: "#222", fontWeight: "bold", border: "1px solid #c3c8ce", borderBottomColor: "#9fa6ae", boxShadow: "0 1px 2px rgba(0,0,0,.14)", borderRadius: "3px", cursor: "not-allowed" },
   selectedFile: { marginTop: "8px", fontSize: "12px", color: "#666" }
 }
 

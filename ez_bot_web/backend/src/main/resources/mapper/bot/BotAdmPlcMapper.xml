@@ -1,0 +1,505 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- PLC 래더 조건트리 (bot_adm_plc_*) — 테이블 정의는 docs/sql/bot_adm_plc_ladder.sql -->
+<mapper namespace="BotAdmPlcMapper">
+
+    <!-- ================================
+         명령 사전 (bot_adm_plc_instruction)
+    ================================ -->
+
+    <select id="getInstructionList" parameterType="map" resultType="map">
+        SELECT id, instr_set, instr, role, negated_yn, edge, compare_op, compare_size, output_type,
+               description, sort_order, use_yn, created_at, updated_at
+        FROM bot_adm_plc_instruction
+        WHERE 1=1
+        <if test="instrSet != null and instrSet != ''">AND instr_set = #{instrSet}</if>
+        <if test="useYn != null and useYn != ''">AND use_yn = #{useYn}</if>
+        <if test="role != null and role != ''">AND role = #{role}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (instr LIKE CONCAT('%', #{searchVal}, '%') OR description LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        ORDER BY instr_set, sort_order, instr
+    </select>
+
+    <!-- 파서가 쓰는 사전 — 사용 중인 것만 -->
+    <select id="getActiveInstructions" parameterType="string" resultType="BotAdmPlcInstruction">
+        SELECT id, instr_set, instr, role, negated_yn, edge, compare_op, compare_size, output_type
+        FROM bot_adm_plc_instruction
+        WHERE instr_set = #{instrSet} AND use_yn = 'Y'
+    </select>
+
+    <select id="getInstructionSets" resultType="map">
+        SELECT instr_set, COUNT(*) AS instr_count,
+               SUM(CASE WHEN use_yn = 'Y' THEN 1 ELSE 0 END) AS active_count
+        FROM bot_adm_plc_instruction
+        GROUP BY instr_set
+        ORDER BY instr_set
+    </select>
+
+    <select id="countInstruction" parameterType="map" resultType="int">
+        SELECT COUNT(*) FROM bot_adm_plc_instruction
+        WHERE instr_set = #{instrSet} AND instr = #{instr}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+
+    <insert id="insertInstruction" parameterType="BotAdmPlcInstruction" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_plc_instruction (
+            instr_set, instr, role, negated_yn, edge, compare_op, compare_size, output_type,
+            description, sort_order, use_yn, created_by
+        ) VALUES (
+            #{instr_set}, #{instr}, #{role}, #{negated_yn}, #{edge}, #{compare_op}, #{compare_size}, #{output_type},
+            #{description}, #{sort_order}, 'Y', #{created_by}
+        )
+    </insert>
+
+    <!-- 명령 세트·명령 이름은 바꾸지 않는다(바꾸려면 새로 등록) -->
+    <update id="updateInstruction" parameterType="BotAdmPlcInstruction">
+        UPDATE bot_adm_plc_instruction SET
+            role        = #{role},
+            negated_yn  = #{negated_yn},
+            edge        = #{edge},
+            compare_op  = #{compare_op},
+            compare_size = #{compare_size},
+            output_type = #{output_type},
+            description = #{description},
+            sort_order  = #{sort_order},
+            use_yn      = #{use_yn},
+            updated_by  = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <update id="toggleInstructionUseYn" parameterType="BotAdmPlcInstruction">
+        UPDATE bot_adm_plc_instruction SET use_yn = #{use_yn}, updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- ================================
+         PLC (bot_adm_plc)
+    ================================ -->
+
+    <!-- PLC 목록. 연결 설비는 bot_adm_plc_facility(use_yn='Y') 기준 —
+         fac_codes(쉼표로 이은 코드, 서비스에서 배열로 바꾼다), fac_names(설비명, 화면 표시용).
+         p.fac_code/fac_name은 예전 단일 설비 컬럼이라 호환용으로만 남겨 둔다.
+         facCode를 주면 그 설비에 연결된 PLC만. -->
+    <select id="getPlcList" parameterType="map" resultType="map">
+        SELECT p.id, p.plc_code, p.plc_name, p.instr_set, p.plc_type, p.fac_code, p.value_source,
+               f.fac_name, p.sort_order, p.use_yn, p.created_at, p.updated_at,
+               (SELECT COUNT(*) FROM bot_adm_plc_category c WHERE c.plc_id = p.id) AS category_count,
+               (SELECT COUNT(*) FROM bot_adm_plc_device_comment cm WHERE cm.plc_id = p.id) AS comment_count,
+               (SELECT GROUP_CONCAT(pf.fac_code ORDER BY pf.sort_order, pf.fac_code)
+                  FROM bot_adm_plc_facility pf
+                  JOIN bot_mst_facility mf ON mf.fac_code = pf.fac_code AND mf.use_yn = 'Y'
+                 WHERE pf.plc_id = p.id AND pf.use_yn = 'Y') AS fac_codes,
+               (SELECT GROUP_CONCAT(mf.fac_name ORDER BY pf.sort_order, pf.fac_code SEPARATOR ', ')
+                  FROM bot_adm_plc_facility pf
+                  JOIN bot_mst_facility mf ON mf.fac_code = pf.fac_code AND mf.use_yn = 'Y'
+                 WHERE pf.plc_id = p.id AND pf.use_yn = 'Y') AS fac_names
+        FROM bot_adm_plc p
+        LEFT JOIN bot_mst_facility f ON p.fac_code = f.fac_code
+        WHERE 1=1
+        <!-- 2026-12-08 사용자 요청 "설비관리에 있는 설비만": 연결된 설비가 모두 미사용(또는 설비관리에 없음)인 PLC는 숨긴다.
+             아직 어느 설비에도 연결 안 한 새 PLC는 연결하러 와야 하므로 보인다. -->
+        AND (NOT EXISTS (SELECT 1 FROM bot_adm_plc_facility pf0 WHERE pf0.plc_id = p.id AND pf0.use_yn = 'Y')
+             OR EXISTS (SELECT 1 FROM bot_adm_plc_facility pf1
+                          JOIN bot_mst_facility mf1 ON mf1.fac_code = pf1.fac_code AND mf1.use_yn = 'Y'
+                         WHERE pf1.plc_id = p.id AND pf1.use_yn = 'Y'))
+        <if test="facCode != null and facCode != ''">
+            AND EXISTS (SELECT 1 FROM bot_adm_plc_facility pf
+                         WHERE pf.plc_id = p.id AND pf.fac_code = #{facCode} AND pf.use_yn = 'Y')
+        </if>
+        <if test="useYn != null and useYn != ''">AND p.use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (p.plc_code LIKE CONCAT('%', #{searchVal}, '%') OR p.plc_name LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        ORDER BY p.sort_order, p.plc_code
+    </select>
+
+    <select id="getPlc" parameterType="long" resultType="BotAdmPlc">
+        SELECT id, plc_code, plc_name, instr_set, plc_type, fac_code, value_source, sort_order, use_yn
+        FROM bot_adm_plc
+        WHERE id = #{id}
+    </select>
+
+    <select id="countPlcCode" parameterType="map" resultType="int">
+        SELECT COUNT(*) FROM bot_adm_plc WHERE plc_code = #{plcCode}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+
+    <insert id="insertPlc" parameterType="BotAdmPlc" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_plc (plc_code, plc_name, instr_set, plc_type, fac_code, value_source, sort_order, use_yn, created_by)
+        VALUES (#{plc_code}, #{plc_name}, #{instr_set}, #{plc_type}, #{fac_code}, IFNULL(#{value_source}, 'PLC_API'), #{sort_order}, 'Y', #{created_by})
+    </insert>
+
+    <update id="updatePlc" parameterType="BotAdmPlc">
+        UPDATE bot_adm_plc SET
+            plc_code   = #{plc_code},
+            plc_name   = #{plc_name},
+            instr_set  = #{instr_set},
+            plc_type   = #{plc_type},
+            <if test="value_source != null and value_source != ''">value_source = #{value_source},</if>
+            sort_order = #{sort_order},
+            use_yn     = #{use_yn},
+            updated_by = #{created_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- PLC 삭제 — FK CASCADE로 분류·출력·노드·코멘트·설비 연결이 같이 지워진다 -->
+    <delete id="deletePlc" parameterType="long">
+        DELETE FROM bot_adm_plc WHERE id = #{id}
+    </delete>
+
+    <!-- 삭제 전 확인용: 함께 지워질 건수 -->
+    <select id="getPlcDeleteSummary" parameterType="long" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM bot_adm_plc_category        WHERE plc_id = #{id}) AS category_count,
+            (SELECT COUNT(*) FROM bot_adm_plc_device_output   WHERE plc_id = #{id}) AS output_count,
+            (SELECT COUNT(*) FROM bot_adm_plc_device_comment  WHERE plc_id = #{id}) AS comment_count,
+            (SELECT COUNT(*) FROM bot_adm_plc_facility        WHERE plc_id = #{id}) AS facility_count,
+            (SELECT COUNT(*) FROM uploaded_files WHERE doc_type = 'I/O도면' AND ref_id = CAST(#{id} AS CHAR)) AS io_doc_count
+    </select>
+
+    <!-- 테스트 현재값은 plc_code로 이어져 FK가 없으므로 따로 지운다 (2026-11-28: 봇 DB bot_adm_plc_test_value 로 옮김) -->
+    <delete id="deleteDeviceValuesByPlcCode" parameterType="string">
+        DELETE FROM bot_adm_plc_test_value WHERE plc_code = #{plcCode}
+    </delete>
+
+    <!-- 이상현상(래더 진단) 설명 캐시 — Python(ez_bot)이 쓰는 테이블. 래더를 다시 올리면 출력 id가 바뀌어
+         옛 설명이 맞지 않으므로 그 PLC 행을 지운다 (DDL: docs/sql/bot_adm_plc_symptom_cache.sql) -->
+    <delete id="deleteSymptomCacheByPlcCode" parameterType="string">
+        DELETE FROM bot_adm_plc_symptom_cache WHERE plc_code = #{plcCode}
+    </delete>
+
+    <!-- 이상현상 설명 관리 화면 — 목록. output_exists=0 이면 래더가 바뀌어 없어진 출력의 행(정리 대상) -->
+    <select id="getSymptomCacheList" parameterType="map" resultType="map">
+        SELECT s.id, s.plc_code, s.device, s.output_id, s.control_type, s.state_key, s.facts, s.answer, s.source,
+               s.hit_count,
+               DATE_FORMAT(s.created_at, '%Y-%m-%d %H:%i') AS created_at,
+               DATE_FORMAT(s.updated_at, '%Y-%m-%d %H:%i') AS updated_at,
+               (SELECT COUNT(*) FROM bot_adm_plc_device_output o WHERE o.id = s.output_id AND o.plc_id = #{plcId}) AS output_exists
+        FROM bot_adm_plc_symptom_cache s
+        WHERE s.plc_code = #{plcCode}
+        <if test="device != null and device != ''">AND s.device = #{device}</if>
+        ORDER BY s.device, s.output_id, s.updated_at DESC, s.id DESC
+    </select>
+
+    <!-- 관리자가 고친 설명 — source=ADMIN 이면 Python(LLM)이 덮어쓰지 않는다 -->
+    <update id="updateSymptomAnswer" parameterType="map">
+        UPDATE bot_adm_plc_symptom_cache SET answer = #{answer}, source = 'ADMIN'
+        WHERE id = #{id} AND plc_code = #{plcCode}
+    </update>
+
+    <delete id="deleteSymptomCacheById" parameterType="map">
+        DELETE FROM bot_adm_plc_symptom_cache WHERE id = #{id} AND plc_code = #{plcCode}
+    </delete>
+
+    <delete id="deleteSymptomCacheByDevice" parameterType="map">
+        DELETE FROM bot_adm_plc_symptom_cache WHERE plc_code = #{plcCode} AND device = #{device}
+    </delete>
+
+    <!-- 래더를 다시 올려 없어진 출력(output_id)의 행만 -->
+    <delete id="deleteSymptomCacheOrphans" parameterType="map">
+        DELETE FROM bot_adm_plc_symptom_cache
+        WHERE plc_code = #{plcCode}
+          AND output_id NOT IN (SELECT o.id FROM bot_adm_plc_device_output o WHERE o.plc_id = #{plcId})
+    </delete>
+
+    <!-- PLC ↔ 설비 연결 (PLC·래더 업로드 화면) — 그 PLC의 설비 목록을 고른 목록으로 맞춘다.
+         sort_order는 "그 설비 안에서 PLC 순서"(기준관리 > 설비별 PLC에서 정함)라서, 남는 연결은 순서를 그대로 두고
+         새 연결만 그 설비의 맨 뒤에 붙인다. (2026-11-09 — 예전에는 지우고 다시 넣어 순서가 고른 설비 순서로 바뀌었다) -->
+    <delete id="deletePlcFacilitiesExcept" parameterType="map">
+        DELETE FROM bot_adm_plc_facility WHERE plc_id = #{plcId}
+        <if test="facCodes != null and facCodes.size() > 0">
+            AND fac_code NOT IN <foreach collection="facCodes" item="fc" open="(" separator="," close=")">#{fc}</foreach>
+        </if>
+    </delete>
+
+    <insert id="insertPlcFacilityAtEnd" parameterType="map">
+        INSERT IGNORE INTO bot_adm_plc_facility (plc_id, fac_code, sort_order, use_yn, created_by)
+        SELECT #{plcId}, #{facCode}, COALESCE(MAX(sort_order) + 1, 0), 'Y', #{createdBy}
+          FROM bot_adm_plc_facility WHERE fac_code = #{facCode}
+    </insert>
+
+    <!-- ================================
+         설비별 PLC (기준관리) — 설비 하나에 PLC 여러 개
+    ================================ -->
+
+    <!-- 설비 목록 + 연결된 PLC 수/이름(설비 안 순서대로) -->
+    <select id="getFacilityPlcSummary" parameterType="map" resultType="map">
+        SELECT f.fac_code, f.fac_name, f.fac_type, f.use_yn,
+               (SELECT COUNT(*) FROM bot_adm_plc_facility pf WHERE pf.fac_code = f.fac_code AND pf.use_yn = 'Y') AS plc_count,
+               (SELECT GROUP_CONCAT(p.plc_name ORDER BY pf.sort_order, p.sort_order, p.plc_code SEPARATOR ', ')
+                  FROM bot_adm_plc_facility pf JOIN bot_adm_plc p ON p.id = pf.plc_id
+                 WHERE pf.fac_code = f.fac_code AND pf.use_yn = 'Y') AS plc_names
+        FROM bot_mst_facility f
+        WHERE 1=1
+        <if test="useYn != null and useYn != ''">AND f.use_yn = #{useYn}</if>
+        <if test="searchVal != null and searchVal != ''">
+            AND (f.fac_code LIKE CONCAT('%', #{searchVal}, '%') OR f.fac_name LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        ORDER BY f.sort_order, f.fac_code
+    </select>
+
+    <!-- 그 설비에 연결된 PLC — 챗봇이 PLC를 찾는 순서(sort_order)대로 -->
+    <select id="getFacilityPlcs" parameterType="string" resultType="map">
+        SELECT p.id, p.plc_code, p.plc_name, p.plc_type, p.instr_set, p.use_yn, pf.sort_order,
+               (SELECT COUNT(*) FROM bot_adm_plc_facility o WHERE o.plc_id = p.id AND o.use_yn = 'Y') AS fac_count,
+               (SELECT COUNT(*) FROM uploaded_files u WHERE u.doc_type = 'I/O도면' AND u.ref_id = CAST(p.id AS CHAR)) AS io_doc_count
+        FROM bot_adm_plc_facility pf
+        JOIN bot_adm_plc p ON p.id = pf.plc_id
+        WHERE pf.fac_code = #{facCode} AND pf.use_yn = 'Y'
+        ORDER BY pf.sort_order, p.sort_order, p.plc_code
+    </select>
+
+    <select id="getFacilityPlcIds" parameterType="string" resultType="long">
+        SELECT plc_id FROM bot_adm_plc_facility WHERE fac_code = #{facCode}
+    </select>
+
+    <select id="countFacility" parameterType="string" resultType="int">
+        SELECT COUNT(*) FROM bot_mst_facility WHERE fac_code = #{facCode}
+    </select>
+
+    <select id="countPlcIds" parameterType="list" resultType="int">
+        SELECT COUNT(*) FROM bot_adm_plc WHERE id IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <delete id="deleteFacilityPlcs" parameterType="string">
+        DELETE FROM bot_adm_plc_facility WHERE fac_code = #{facCode}
+    </delete>
+
+    <insert id="insertFacilityPlcs" parameterType="map">
+        INSERT INTO bot_adm_plc_facility (plc_id, fac_code, sort_order, use_yn, created_by)
+        VALUES
+        <foreach collection="plcIds" item="pid" index="i" separator=",">(#{pid}, #{facCode}, #{i}, 'Y', #{createdBy})</foreach>
+    </insert>
+
+    <!-- 통신 PLC 목록(C# 게이트웨이가 접속하는 tb_plc) — 2026-11-28 부터 BotPlcCommService 가
+         출처 종류 PLC_API 인 연동 출처의 연결로 읽는다 -->
+
+    <!-- I/O도면(uploaded_files.doc_type='I/O도면', ref_id=PLC id)의 대상 설비를 그 PLC의 지금 설비 연결로 맞춘다.
+         챗봇은 bot_adm_file_facility로 "이 설비에서 보이는 문서"를 고르므로, PLC 연결이 바뀔 때마다 부른다. -->
+    <delete id="deleteIoDocFacilities" parameterType="list">
+        DELETE ff FROM bot_adm_file_facility ff
+          JOIN uploaded_files u ON u.id = ff.file_id
+         WHERE u.doc_type = 'I/O도면'
+           AND u.ref_id IN <foreach collection="list" item="id" open="(" separator="," close=")">CAST(#{id} AS CHAR)</foreach>
+    </delete>
+
+    <insert id="insertIoDocFacilities" parameterType="list">
+        INSERT INTO bot_adm_file_facility (file_id, fac_code)
+        SELECT u.id, pf.fac_code
+          FROM uploaded_files u
+          JOIN bot_adm_plc_facility pf ON CAST(pf.plc_id AS CHAR) = u.ref_id AND pf.use_yn = 'Y'
+         WHERE u.doc_type = 'I/O도면'
+           AND u.ref_id IN <foreach collection="list" item="id" open="(" separator="," close=")">CAST(#{id} AS CHAR)</foreach>
+    </insert>
+
+    <update id="togglePlcUseYn" parameterType="BotAdmPlc">
+        UPDATE bot_adm_plc SET use_yn = #{use_yn}, updated_by = #{created_by} WHERE id = #{id}
+    </update>
+
+    <!-- ================================
+         분류 (bot_adm_plc_category)
+    ================================ -->
+
+    <!-- 목록 — 원본 CSV(raw_csv)는 크기가 커서 읽지 않는다 -->
+    <select id="getCategoryList" parameterType="long" resultType="map">
+        SELECT id, plc_id, category_code, category_name, file_name,
+               output_count, node_count, incomplete_count, unknown_summary,
+               uploaded_at, uploaded_by, parsed_at, sort_order, use_yn,
+               (raw_csv IS NOT NULL) AS has_raw_csv
+        FROM bot_adm_plc_category
+        WHERE plc_id = #{plcId}
+        ORDER BY sort_order, category_code
+    </select>
+
+    <select id="getCategory" parameterType="long" resultType="BotAdmPlcCategory">
+        SELECT id, plc_id, category_code, category_name, file_name, raw_csv, sort_order, use_yn
+        FROM bot_adm_plc_category
+        WHERE id = #{id}
+    </select>
+
+    <select id="getCategoryByCode" parameterType="map" resultType="BotAdmPlcCategory">
+        SELECT id, plc_id, category_code, category_name, file_name, sort_order, use_yn
+        FROM bot_adm_plc_category
+        WHERE plc_id = #{plcId} AND category_code = #{categoryCode}
+    </select>
+
+    <insert id="insertCategory" parameterType="BotAdmPlcCategory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_plc_category (plc_id, category_code, category_name, sort_order, use_yn, created_by)
+        VALUES (#{plc_id}, #{category_code}, #{category_name}, #{sort_order}, 'Y', #{created_by})
+    </insert>
+
+    <!-- 업로드 — 원본 CSV와 업로드 정보 -->
+    <update id="updateCategoryUpload" parameterType="BotAdmPlcCategory">
+        UPDATE bot_adm_plc_category SET
+            category_name = #{category_name},
+            file_name     = #{file_name},
+            raw_csv       = #{raw_csv},
+            uploaded_at   = NOW(),
+            uploaded_by   = #{uploaded_by},
+            updated_by    = #{uploaded_by}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 파싱 결과 요약 -->
+    <update id="updateCategoryParseResult" parameterType="BotAdmPlcCategory">
+        UPDATE bot_adm_plc_category SET
+            output_count     = #{output_count},
+            node_count       = #{node_count},
+            incomplete_count = #{incomplete_count},
+            unknown_summary  = #{unknown_summary},
+            parsed_at        = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- ================================
+         출력 / 노드
+    ================================ -->
+
+    <select id="countOutputsByCategory" parameterType="long" resultType="int">
+        SELECT COUNT(*) FROM bot_adm_plc_device_output WHERE category_id = #{categoryId}
+    </select>
+
+    <!-- 분류 통째로 삭제 — 출력·노드는 FK CASCADE (수집기 래더 교체 시 새 프로젝트에 없는 분류) -->
+    <delete id="deleteCategory" parameterType="long">
+        DELETE FROM bot_adm_plc_category WHERE id = #{id}
+    </delete>
+
+    <!-- 노드는 FK CASCADE로 같이 지워진다 -->
+    <delete id="deleteOutputsByCategory" parameterType="long">
+        DELETE FROM bot_adm_plc_device_output WHERE category_id = #{categoryId}
+    </delete>
+
+    <insert id="insertOutput" parameterType="BotAdmPlcDeviceOutput" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_plc_device_output (
+            plc_id, device, control_type, category_id, section, start_step_no, end_step_no, incomplete_yn
+        ) VALUES (
+            #{plc_id}, #{device}, #{control_type}, #{category_id}, #{section},
+            #{start_step_no}, #{end_step_no}, #{incomplete_yn}
+        )
+    </insert>
+
+    <insert id="insertNode" parameterType="BotAdmPlcConditionNode" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_adm_plc_condition_node (
+            output_id, parent_node_id, node_type, device, compare_op, compare_size, const_value, edge, seq
+        ) VALUES (
+            #{output_id}, #{parent_node_id}, #{node_type}, #{device}, #{compare_op}, #{compare_size}, #{const_value}, #{edge}, #{seq}
+        )
+    </insert>
+
+    <!-- 디바이스의 출력들(분류 정보 포함) — 분류 순서, 렁 순서대로 -->
+    <select id="getOutputsByDevice" parameterType="map" resultType="map">
+        SELECT o.id AS outputId, o.category_id AS categoryId,
+               c.category_code AS categoryCode, c.category_name AS categoryName,
+               o.control_type AS controlType, o.section, o.start_step_no AS startStepNo,
+               o.end_step_no AS endStepNo, o.incomplete_yn AS incompleteYn
+        FROM bot_adm_plc_device_output o
+        JOIN bot_adm_plc_category c ON c.id = o.category_id
+        WHERE o.plc_id = #{plcId} AND o.device = #{device} AND c.use_yn = 'Y'
+        ORDER BY c.sort_order, c.category_code, o.end_step_no, o.id
+    </select>
+
+    <!-- 출력 여러 개의 노드를 한 번에 — 자바에서 parent_node_id로 트리를 조립한다 -->
+    <select id="getNodesByOutputIds" parameterType="list" resultType="BotAdmPlcConditionNode">
+        SELECT id, output_id, parent_node_id, node_type, device, compare_op, compare_size, const_value, edge, seq
+        FROM bot_adm_plc_condition_node
+        WHERE output_id IN
+        <foreach collection="list" item="oid" open="(" separator="," close=")">#{oid}</foreach>
+        ORDER BY output_id, parent_node_id, seq
+    </select>
+
+    <!-- 래더 조회 화면 왼쪽 목록 — 출력이 있는 디바이스별 요약(출력 수, 종류, 분류, 불완전 여부, 코멘트).
+         검색어는 디바이스 주소와 코멘트 둘 다에서 찾는다. -->
+    <select id="getLadderDevices" parameterType="map" resultType="map">
+        SELECT o.device,
+               MAX(cm.comment) AS comment,
+               COUNT(*) AS output_count,
+               GROUP_CONCAT(DISTINCT o.control_type ORDER BY o.control_type) AS control_types,
+               GROUP_CONCAT(DISTINCT c.category_code ORDER BY c.category_code) AS category_codes,
+               COUNT(DISTINCT c.id) AS category_count,
+               MAX(o.incomplete_yn) AS incomplete_yn
+        FROM bot_adm_plc_device_output o
+        JOIN bot_adm_plc_category c ON c.id = o.category_id
+        LEFT JOIN bot_adm_plc_device_comment cm ON cm.plc_id = o.plc_id AND cm.device = o.device
+        WHERE o.plc_id = #{plcId} AND c.use_yn = 'Y'
+        <if test="searchVal != null and searchVal != ''">
+            AND (o.device LIKE CONCAT('%', #{searchVal}, '%') OR cm.comment LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        GROUP BY o.device
+        <if test="multiCategory != null and multiCategory">HAVING COUNT(DISTINCT c.id) &gt; 1</if>
+        ORDER BY o.device
+        LIMIT #{limit}
+    </select>
+
+    <!-- 주어진 디바이스들 중 이 PLC에서 출력(코일)으로 쓰이는 것 — "펼치기" 가능 표시용 -->
+    <select id="getDevicesHavingOutputs" parameterType="map" resultType="string">
+        SELECT DISTINCT o.device
+        FROM bot_adm_plc_device_output o
+        JOIN bot_adm_plc_category c ON c.id = o.category_id
+        WHERE o.plc_id = #{plcId} AND c.use_yn = 'Y'
+          AND o.device IN
+        <foreach collection="devices" item="d" open="(" separator="," close=")">#{d}</foreach>
+    </select>
+
+    <!-- ================================
+         디바이스 현재값 (bot_adm_plc_test_value — 실제 PLC 연결 전 테스트용, 2026-11-28 봇 DB로 옮김)
+    ================================ -->
+
+    <select id="getDeviceValues" parameterType="map" resultType="map">
+        SELECT device, value
+        FROM bot_adm_plc_test_value
+        WHERE plc_code = #{plcCode}
+          AND device IN
+        <foreach collection="devices" item="d" open="(" separator="," close=")">#{d}</foreach>
+    </select>
+
+    <insert id="upsertDeviceValue" parameterType="map">
+        INSERT INTO bot_adm_plc_test_value (plc_code, device, value, updated_by)
+        VALUES (#{plcCode}, #{device}, #{value}, #{updatedBy})
+        ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by)
+    </insert>
+
+    <!-- ================================
+         디바이스 코멘트 (bot_adm_plc_device_comment)
+    ================================ -->
+
+    <select id="getDeviceComments" parameterType="map" resultType="map">
+        SELECT device, comment
+        FROM bot_adm_plc_device_comment
+        WHERE plc_id = #{plcId}
+          AND device IN
+        <foreach collection="devices" item="d" open="(" separator="," close=")">#{d}</foreach>
+    </select>
+
+    <select id="getCommentList" parameterType="map" resultType="map">
+        SELECT device, comment, updated_at, updated_by
+        FROM bot_adm_plc_device_comment
+        WHERE plc_id = #{plcId}
+        <if test="searchVal != null and searchVal != ''">
+            AND (device LIKE CONCAT('%', #{searchVal}, '%') OR comment LIKE CONCAT('%', #{searchVal}, '%'))
+        </if>
+        ORDER BY device
+        LIMIT #{limit}
+    </select>
+
+    <select id="countComments" parameterType="long" resultType="int">
+        SELECT COUNT(*) FROM bot_adm_plc_device_comment WHERE plc_id = #{plcId}
+    </select>
+
+    <!-- 여러 건 한 번에(업로드) — 있으면 코멘트만 바꾼다 -->
+    <insert id="upsertDeviceComments" parameterType="map">
+        INSERT INTO bot_adm_plc_device_comment (plc_id, device, comment, updated_by)
+        VALUES
+        <foreach collection="rows" item="r" separator=",">(#{plcId}, #{r.device}, #{r.comment}, #{updatedBy})</foreach>
+        ON DUPLICATE KEY UPDATE comment = VALUES(comment), updated_by = VALUES(updated_by)
+    </insert>
+
+    <delete id="deleteDeviceComment" parameterType="map">
+        DELETE FROM bot_adm_plc_device_comment WHERE plc_id = #{plcId} AND device = #{device}
+    </delete>
+
+</mapper>

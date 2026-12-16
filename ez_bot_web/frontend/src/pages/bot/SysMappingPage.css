@@ -1,0 +1,219 @@
+/* MES↔챗봇 연동 관리(SysMappingPage) 전용 — .smap- 접두어 */
+
+.ui-theme .smap-btn-preview { background: #805ad5; border-color: #805ad5; color: #fff; }
+.ui-theme .smap-btn-preview:hover:not(:disabled) { background: #6b46c1; }
+.ui-theme .smap-btn-warning { background: #dd6b20; border-color: #dd6b20; color: #fff; }
+.ui-theme .smap-btn-warning:hover:not(:disabled) { background: #c05621; }
+
+/* ===== 매핑 표 ===== */
+
+.ui-theme .smap-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.ui-theme .smap-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 10px;
+  border-bottom: 2px solid #dde0e8;
+  background: #f0f2f7;
+  color: var(--ui-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.ui-theme .smap-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #eeeeee;
+  vertical-align: middle;
+}
+.ui-theme .smap-table tr:hover td { background: #f7fafc; }
+.ui-theme .smap-table tr.is-new td { background: #f0fff4; }
+.ui-theme .smap-table .is-center { text-align: center; }
+
+.ui-theme .smap-empty { padding: 40px 0 !important; color: var(--ui-light); text-align: center; }
+
+.ui-theme .smap-bot-col { font-weight: 600; color: #2d3748; word-break: break-all; }
+.ui-theme .smap-bot-comment { font-size: 11px; color: #a0aec0; }
+.ui-theme .smap-col-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.ui-theme .smap-col-badge.is-mapped { background: #e6fffa; color: #276749; border: 1px solid #b2f5ea; }
+.ui-theme .smap-col-badge.is-auto { background: #ebf8ff; color: #2b6cb0; border: 1px solid var(--grp); }
+.ui-theme .smap-col-badge.is-unmapped { background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; }
+
+.ui-theme .smap-arrow { color: var(--ui-primary); vertical-align: middle; }
+.ui-theme .smap-arrow.is-sub { color: #a0aec0; }
+
+.ui-theme .smap-cell-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  background: #fff;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+.ui-theme .smap-cell-input:focus { outline: none; border-color: var(--ui-primary); }
+.ui-theme .smap-cell-input:disabled { background: #f7fafc; color: #a0aec0; }
+
+.ui-theme .smap-row-actions { display: inline-flex; gap: 4px; }
+.ui-theme .smap-icon-btn { padding: 3px 6px; }
+
+/* ===== 동기화 결과 표시(동기화 스케줄 화면에서 씀) ===== */
+
+.ui-theme .smap-sync-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-theme .smap-sync-badge.is-never { background: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }
+.ui-theme .smap-sync-badge.is-done { background: #f0fff4; color: #38a169; border: 1px solid #c6f6d5; }
+
+/* ===== 데이터 미리보기(배경 없이 위쪽에 떠 있는 창) ===== */
+
+.ui-theme .smap-preview {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  width: 90vw;
+  max-width: 1100px;
+  max-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.22);
+  font-family: var(--ui-font);
+}
+.ui-theme .smap-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #805ad5;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: move;
+  user-select: none;
+}
+.ui-theme .smap-preview-title { display: flex; align-items: center; gap: 8px; }
+.ui-theme .smap-preview-info { font-size: 11px; font-weight: 400; opacity: 0.85; }
+.ui-theme .smap-preview-ctrl { display: flex; align-items: center; gap: 8px; }
+.ui-theme .smap-preview-ctrl label { font-size: 12px; font-weight: 400; }
+.ui-theme .smap-preview-ctrl select {
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+.ui-theme .smap-preview-close {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.ui-theme .smap-preview-body { flex: 1; min-height: 80px; overflow: auto; }
+.ui-theme .smap-preview-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.ui-theme .smap-preview-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  border-bottom: 2px solid #dde0e8;
+  border-right: 1px solid #e2e8f0;
+  background: #f0f2f7;
+  color: #444;
+  font-weight: 600;
+  text-align: left;
+}
+.ui-theme .smap-preview-table td {
+  max-width: 260px;
+  padding: 6px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid #f0f0f0;
+  border-right: 1px solid #f5f5f5;
+}
+.ui-theme .smap-preview-table tr:hover td { background: #f7fafc; }
+.ui-theme .smap-preview-table td.is-null { color: #cbd5e0; font-style: italic; }
+.ui-theme .smap-preview-msg { padding: 32px; color: #a0aec0; text-align: center; }
+.ui-theme .smap-preview-msg.is-error { color: #e53e3e; }
+.ui-theme .smap-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid #e2e8f0;
+  color: #718096;
+  font-size: 12px;
+}
+.ui-theme .smap-preview-footer .smap-preview-ctrl label { color: #4a5568; }
+
+/* ===== 2026-12-02: 좌/우 배치는 common.css 의 ui-split / ui-side / ui-row / ui-main 을 쓴다 ===== */
+
+/* 왼쪽 카드 위 "전체" 체크 */
+.ui-theme .smap-side-check { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #555; white-space: nowrap; cursor: pointer; }
+.ui-theme .smap-side-check input { margin: 0; }
+
+/* 오른쪽 */
+.ui-theme .smap-main-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-theme .smap-head-meta { font-size: 12px; color: #666; white-space: nowrap; }
+.ui-theme .smap-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ui-theme .smap-source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #eef0f2;
+}
+.ui-theme .smap-source-bar label { font-size: 12px; font-weight: bold; color: #555; }
+.ui-theme .smap-source-bar select {
+  height: 28px;
+  min-width: 200px;
+  padding: 0 6px;
+  border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+.ui-theme .smap-source-input {
+  width: 260px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line, #d6d9de);
+  border-radius: 2px;
+  font-family: var(--ui-font);
+  font-size: 12px;
+}
+.ui-theme .smap-source-actions { display: flex; gap: 6px; margin-left: auto; }
+.ui-theme .smap-grid-wrap { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.ui-theme .smap-table tr.is-suggested td { background: #fffbea; }
+/* 오른쪽 아래 챗봇 버튼과 겹치지 않게 오른쪽 여백 */
+.ui-theme .smap-legend { flex-shrink: 0; padding: 6px 84px 6px 14px; border-top: 1px solid #eef0f2; font-size: 11px; color: #999; }
+
+/* 왼쪽 줄: 폭이 모자라면 설명부터 줄이고 테이블 이름은 최대한 살린다 (동기화 스케줄 화면도 같이 씀) */
+.ui-theme .smap-side .ui-row-name { flex-shrink: 0; max-width: 170px; }
+.ui-theme .ui-side.smap-side { width: 380px; }   /* 왼쪽 목록이 표(열 3~4개)라 조금 넓게 */
+.ui-theme .ui-side.smap-side.ssch-side { width: 340px; }

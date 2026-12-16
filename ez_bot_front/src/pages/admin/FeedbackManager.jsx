@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { TabulatorFull as Tabulator } from "tabulator-tables"
-import "tabulator-tables/dist/css/tabulator.min.css"
+import Tabulator from "../../components/common/PlainTable"   // 일반 <table> (UI 지침 3번)
 import axios from "axios"
 
 function FeedbackManager() {
@@ -27,12 +26,12 @@ function FeedbackManager() {
           title: "별점", field: "star", width: 100, hozAlign: "center",
           formatter: (cell) => {
             const val = cell.getValue()
-            return val ? "⭐".repeat(val) : "-"
+            return val ? "★".repeat(val) : "-"
           }
         },
         {
           title: "만족여부", field: "is_satisfied", width: 100, hozAlign: "center",
-          formatter: (cell) => cell.getValue() ? "✅ 만족" : "❌ 불만족"
+          formatter: (cell) => cell.getValue() ? "만족" : "불만족"
         },
         { title: "현장", field: "site", width: 100, hozAlign: "center",
           formatter: (cell) => cell.getValue() || "-"
@@ -69,7 +68,7 @@ function FeedbackManager() {
 
   const fetchFeedbacks = async () => {
     try {
-      const response = await axios.get("http://127.0.0.1:8000/api/feedback")
+      const response = await axios.get("http://127.0.0.1:8082/api/feedback")
       setFeedbacks(response.data)
       tabulatorRef.current.setData(response.data)
     } catch (error) {
@@ -79,7 +78,7 @@ function FeedbackManager() {
 
   const updateFeedback = async () => {
     try {
-      await axios.put(`http://127.0.0.1:8000/api/feedback/${editId}`, {
+      await axios.put(`http://127.0.0.1:8082/api/feedback/${editId}`, {
         correct_answer: correctAnswer,
         status: "완료"
       })
@@ -94,7 +93,7 @@ function FeedbackManager() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div style={styles.header}>
-        <h2 style={styles.title}>⭐ 피드백 관리</h2>
+        <h2 style={styles.title}>피드백 관리</h2>
         <button style={styles.refreshBtn} onClick={fetchFeedbacks}>새로고침</button>
       </div>
 
@@ -129,10 +128,10 @@ const styles = {
   title: { margin: 0, fontSize: "20px" },
   refreshBtn: {
     padding: "8px 16px",
-    background: "#4A90E2",
-    color: "white",
-    border: "none",
-    borderRadius: "6px",
+    background: "#fff",
+    color: "#222", fontWeight: "bold",
+    border: "1px solid #c3c8ce", borderBottomColor: "#9fa6ae", boxShadow: "0 1px 2px rgba(0,0,0,.14)",
+    borderRadius: "3px",
     cursor: "pointer"
   },
   editBox: {
@@ -154,18 +153,18 @@ const styles = {
   editBtns: { display: "flex", gap: "8px" },
   saveBtn: {
     padding: "6px 16px",
-    background: "#4CAF50",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
+    background: "#fff",
+    color: "#222", fontWeight: "bold",
+    border: "1px solid #c3c8ce", borderBottomColor: "#9fa6ae", boxShadow: "0 1px 2px rgba(0,0,0,.14)",
+    borderRadius: "3px",
     cursor: "pointer"
   },
   cancelBtn: {
     padding: "6px 16px",
-    background: "#9E9E9E",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
+    background: "#fff",
+    color: "#222", fontWeight: "bold",
+    border: "1px solid #c3c8ce", borderBottomColor: "#9fa6ae", boxShadow: "0 1px 2px rgba(0,0,0,.14)",
+    borderRadius: "3px",
     cursor: "pointer"
   }
 }

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- BotMstCommCodeMapper.xml (그룹 + 코드값 통합) -->
+<mapper namespace="BotMstCommCodeMapper">
+
+    <!-- ── 그룹(부모, bot_mst_comm_code) ─────────────────────── -->
+
+    <select id="getGroups" resultType="com.mes.domain.bot.BotMstCommCode">
+        SELECT
+            g.id,
+            g.group_code   AS groupCode,
+            g.group_name   AS groupName,
+            g.example_hint AS exampleHint,
+            g.use_yn       AS useYn
+        FROM bot_mst_comm_code g
+        WHERE g.use_yn = 'Y'
+        ORDER BY g.group_code
+    </select>
+
+    <insert id="addGroup" parameterType="com.mes.domain.bot.BotMstCommCode"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_mst_comm_code
+            (group_code, group_name, example_hint, use_yn, created_at)
+        VALUES
+            (#{groupCode}, #{groupName}, #{exampleHint}, 'Y', NOW())
+    </insert>
+
+    <update id="modifyGroup" parameterType="map">
+        UPDATE bot_mst_comm_code
+        SET
+            group_name   = #{dto.groupName},
+            example_hint = #{dto.exampleHint},
+            use_yn       = #{dto.useYn},
+            updated_at   = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteGroup" parameterType="long">
+        DELETE FROM bot_mst_comm_code
+        WHERE id = #{id}
+    </delete>
+
+    <!-- ── 코드값(자식, bot_mst_comm_code_comment) ───────────── -->
+
+    <select id="getCodes" parameterType="string"
+            resultType="com.mes.domain.bot.BotMstCommCodeComment">
+        SELECT
+            id,
+            group_code  AS groupCode,
+            code_value  AS codeValue,
+            code_name   AS codeName,
+            sort_order  AS sortOrder,
+            use_yn      AS useYn,
+            is_fixed    AS isFixed
+        FROM bot_mst_comm_code_comment
+        WHERE group_code = #{groupCode}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <insert id="addCode" parameterType="com.mes.domain.bot.BotMstCommCodeComment"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_mst_comm_code_comment
+            (group_code, code_value, code_name, sort_order, use_yn, is_fixed, created_at)
+        VALUES
+            (#{groupCode}, #{codeValue}, #{codeName}, #{sortOrder}, #{useYn}, 'N', NOW())
+    </insert>
+
+    <update id="modifyCode" parameterType="map">
+        UPDATE bot_mst_comm_code_comment
+        SET
+            code_value  = #{dto.codeValue},
+            code_name   = #{dto.codeName},
+            sort_order  = #{dto.sortOrder},
+            use_yn      = #{dto.useYn},
+            updated_at  = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- ✅ 삭제 전 is_fixed 값 확인용 -->
+    <select id="getCodeIsFixed" parameterType="long" resultType="string">
+        SELECT is_fixed FROM bot_mst_comm_code_comment WHERE id = #{id}
+    </select>
+
+    <!-- ==============================================================
+         매뉴얼 분류코드(DOC_TYPE / PROD_MANUAL_CAT) 연결 유지 (2026-10-24)
+         uploaded_files.doc_type·category, bot_adm_chip_quick.doc_type 는 코드값을 글자 그대로 들고 있어서
+         코드값을 바꾸면 같이 바꾸고(같은 트랜잭션), 파일이 있는 코드는 지우지 못하게 한다.
+         ============================================================== -->
+    <select id="getCodeById" parameterType="long" resultType="map">
+        SELECT group_code, code_value FROM bot_mst_comm_code_comment WHERE id = #{id}
+    </select>
+
+    <select id="countFilesByDocType" parameterType="string" resultType="int">
+        SELECT COUNT(*) FROM uploaded_files WHERE doc_type = #{value}
+    </select>
+
+    <select id="countFilesByPartsCategory" parameterType="map" resultType="int">
+        SELECT COUNT(*) FROM uploaded_files WHERE doc_type = #{docType} AND category = #{category}
+    </select>
+
+    <update id="renameFileDocType" parameterType="map">
+        UPDATE uploaded_files SET doc_type = #{newValue} WHERE doc_type = #{oldValue}
+    </update>
+
+    <update id="renameChipDocType" parameterType="map">
+        UPDATE bot_adm_chip_quick SET doc_type = #{newValue} WHERE doc_type = #{oldValue}
+    </update>
+
+    <update id="renameFileCategory" parameterType="map">
+        UPDATE uploaded_files SET category = #{newValue} WHERE doc_type = #{docType} AND category = #{oldValue}
+    </update>
+
+    <delete id="deleteCode" parameterType="long">
+        DELETE FROM bot_mst_comm_code_comment
+        WHERE id = #{id}
+    </delete>
+
+</mapper>
