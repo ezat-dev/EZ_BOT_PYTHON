@@ -49,7 +49,7 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const DURATIONS = [
   ['2', '2분'], ['5', '5분'], ['10', '10분'], ['30', '30분'], ['ACK', '조치완료할 때까지'], ['0', '0분 (끄지 않음)'],
 ];
-const STATUS_TEXT = { PLANNED: '예정', ON: '켜짐', OFF: '꺼짐', SKIPPED: '건너뜀', ERROR: '오류' };
+const STATUS_TEXT = { PLANNED: '예정', ON: 'ON', OFF: 'OFF', SKIPPED: '건너뜀', ERROR: '오류' };
 const PRIORITY_TEXT = { CRITICAL: '긴급', NORMAL: '일반' };
 
 const pad = (n) => String(n).padStart(2, '0');

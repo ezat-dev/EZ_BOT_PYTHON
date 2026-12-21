@@ -167,6 +167,7 @@
   border: 1px solid var(--ui-line);
   border-radius: var(--ui-radius);
 }
+.ui-theme .ui-filter-intro { flex: 0 0 100%; padding-bottom: 10px; border-bottom: 1px solid var(--ui-line); color: #1f2328; font-size: 13px; line-height: 1.6; }
 
 .ui-theme .ui-filter-item { display: flex; align-items: center; gap: 8px; }
 .ui-theme .ui-filter-item label { font-size: 12px; font-weight: 500; color: var(--ui-muted); }
@@ -620,17 +621,17 @@
 .ui-theme .bn-table thead th,
 .ui-theme .ar-table thead th,
 .ui-theme .sm-stats th {
-  background: var(--grp) !important;
-  color: var(--grp-t) !important;
+  background: var(--hd) !important;
+  color: var(--hd-t) !important;
   font-weight: bold;
-  border-color: #cfdedf;
+  border-color: var(--hd-line);
 }
 .ui-theme .ui-row-group {
   background: var(--grp) !important;
   color: var(--grp-t) !important;
   border-bottom-color: #cfdedf;
 }
-.ui-theme .ui-grid-sort, .ui-theme .ui-grid-table th .ui-grid-sort { color: var(--grp-t); opacity: .45; }
+.ui-theme .ui-grid-sort, .ui-theme .ui-grid-table th .ui-grid-sort { color: var(--hd-t); opacity: .45; }
 .ui-theme .ui-grid-sort.is-on { opacity: 1; }
 
 /* ===== 모든 표 머리글 고정 (2026-12-03 사용자 요청) =====
@@ -642,4 +643,7 @@
   z-index: 2;
   background-clip: padding-box;
 }
-.ui-theme :where(table) > thead > tr > th:not([style*="background"]) { background-color: var(--grp); }
+/* 2026-12-21 사용자 요청: 머리글이 차콜이면 글씨는 흰색 — 바탕만 칠하고 글자색을 안 정해서 화면별 회색 머리글 표(검정 글씨)가
+   차콜 바탕 + 검정 글씨로 안 보였다. 바탕과 같은 우선순위로 글자색도 같이 정한다(머리글 안 링크·버튼·정렬 표시도 따라가게 inherit). */
+.ui-theme :where(table) > thead > tr > th:not([style*="background"]) { background-color: var(--hd); color: var(--hd-t); }
+.ui-theme :where(table) > thead > tr > th:not([style*="background"]) :where(span, b, strong, label, small, a, i) { color: inherit; }

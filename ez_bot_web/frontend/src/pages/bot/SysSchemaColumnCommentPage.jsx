@@ -21,7 +21,7 @@ import './SysSchemaColumnCommentPage.css';
  *   왼쪽 : 설비 목록(+/-) — 펼치면 그 아래 데이터 종류(온도 이력 / 작업 이력 / 패턴 …), 값 칸이 있는 종류만 보인다
  *          (2026-12-02 보전이력 관리와 같은 좌/우 배치로 바꿈. 예전엔 맨 위 설비 선택 + 종류 버튼)
  *   표    : 그 종류의 값 칸 전부를 한 줄씩 — 칸에서 바로 고치고 [저장] 한 번 (예전: 항목마다 창을 열어 하나씩)
- *   도움  : [MES 정보로 채우기] 연동 매핑의 원천 컬럼 설명(없으면 컬럼명)을 빈 이름에 넣는다
+ *   도움  : [MES 정보로 채우기] 연동 매핑의 기준 컬럼 설명(없으면 컬럼명)을 빈 이름에 넣는다
  *           [다른 설비에서 복사] 그 설비의 이름·단위를 빈 칸에 넣는다(저장 전 확인)
  */
 
@@ -92,7 +92,7 @@ export default function SysSchemaColumnCommentPage() {
         sysSchemaColumnCommentApi.list(kind.table, facCode).then((d) => d ?? []),
         admSysApi.mappingList({ tgtTable: kind.source, facCode }).then((d) => d ?? [], () => []),
       ]);
-      // MES 원천 컬럼 설명 — 매핑이 걸린 (원천 DB, 테이블)마다 한 번씩
+      // MES 기준 컬럼 설명 — 매핑이 걸린 (기준 DB, 테이블)마다 한 번씩
       const mesBy = {};
       maps.forEach((m) => { if (m.tgtColumn && !mesBy[m.tgtColumn]) mesBy[m.tgtColumn] = { srcDb: m.srcDb, srcTable: m.srcTable, srcColumn: m.srcColumn }; });
       const pairs = [...new Set(Object.values(mesBy).map((m) => `${m.srcDb}::${m.srcTable}`))];
@@ -331,7 +331,7 @@ export default function SysSchemaColumnCommentPage() {
                     <col style={{ width: 90 }} /><col style={{ width: 80 }} /><col style={{ width: 90 }} />
                   </colgroup>
                   <thead>
-                    <tr><th>값 칸</th><th>MES 원천</th><th>이름 (챗봇에 보이는 이름)</th><th>단위</th><th>배율</th><th>순서</th><th>사용</th></tr>
+                    <tr><th>값 칸</th><th>MES 기준</th><th>이름 (챗봇에 보이는 이름)</th><th>단위</th><th>배율</th><th>순서</th><th>사용</th></tr>
                   </thead>
                   <tbody>
                     {!loading && !shown.length && (

@@ -148,14 +148,14 @@ export default function PlcFilesPanel({ plc }) {
       <div className="pd-hint">
         {kind === 'PROGRAM' && <>GX Works2 프로젝트(.gxw)를 올리면 이 PLC의 래더와 코멘트를 <b>새 프로젝트로 바꿉니다</b>. 수집 태그 등록은 수집기 관리화면의 'PLC 프로그램으로 등록'에서 합니다.</>}
         {kind === 'IO_PDF' && <>CAD에서 <b>PDF로 내보낸 도면</b>이어야 챗봇이 글자를 읽습니다(스캔 PDF는 글자를 못 읽음). 같은 이름으로 다시 올리면 새 판이 됩니다.</>}
-        {kind === 'IO_CAD' && <>CAD 원본은 내려받기용으로 보관합니다. 챗봇 답변에는 같은 도면의 PDF를 함께 올려주세요.</>}
+        {kind === 'IO_CAD' && <>CAD 원본은 내려받기용으로 보관합니다. 챗봇 답변에는 같은 도면의 PDF를 함께 업로드해주세요.</>}
         {kind === 'IO_TABLE' && <>머리글: <b>주소</b>,이름,단자,선번호,COM,전원,도면쪽,비고 (주소만 필수). 엑셀에서 CSV로 저장해 올리면 됩니다. 올리면 이 PLC의 I/O 표를 통째로 바꿉니다.</>}
       </div>
       {error && <div className="pd-msg is-err">{error}</div>}
       <div className="pd-table-wrap">
         <table className="pd-table">
           <thead>
-            <tr><th>종류</th><th>파일</th><th>크기</th><th>올린 시각</th><th>올린 사람</th><th>메모</th><th>챗봇 반영</th><th /></tr>
+            <tr><th>종류</th><th>파일</th><th>크기</th><th>업로드 시각</th><th>업로드한 사람</th><th>메모</th><th>챗봇 반영</th><th /></tr>
           </thead>
           <tbody>
             {files.map((f) => {
@@ -181,7 +181,7 @@ export default function PlcFilesPanel({ plc }) {
                 </tr>
               );
             })}
-            {data && !files.length && <tr><td colSpan={8} className="is-c is-sub">올린 파일이 없습니다. 위에서 래더(.gxw)와 도면을 올리세요.</td></tr>}
+            {data && !files.length && <tr><td colSpan={8} className="is-c is-sub">업로드한 파일이 없습니다. 위에서 래더(.gxw)와 도면을 업로드하세요.</td></tr>}
           </tbody>
         </table>
       </div>

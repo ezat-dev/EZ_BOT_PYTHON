@@ -16,6 +16,16 @@
 [data-theme="terra"]  { --point: #a4553a; --point-hover: #8a4630; --point-rgb: 164, 85, 58;  --grp: #f2e7e2; --grp-t: #7a3d27; --sel: #f6ece7; --th: #f6f3f1; }
 [data-theme="legacy"] { --point: #3b82f6; --point-hover: #2563eb; --point-rgb: 59, 130, 246; --grp: #eef4fe; --grp-t: #1d4ed8; --sel: #e8f0fe; --th: #f5f8fc; } /* 변경 전 */
 
+/* 2026-12-16: 표 머리글 전용 색(--hd 바탕 · --hd-t 글자 · --hd-line 선) — 선택 행(--sel)과 머리글(--grp)이 같은 계열이라
+   구분이 안 돼서, 머리글만 다른 색으로. 사용자 선택: 모든 테마 공통 차콜(#3f4a52) + 흰 글씨
+   (테마별로 다르게 하려면 아래 값만 바꾸면 됨). 사이드바·구역 띠(--grp)는 그대로 테마색 */
+:root, [data-theme="teal"] { --hd: #3f4a52; --hd-t: #ffffff; --hd-line: #3f4a52; }
+[data-theme="purple"] { --hd: #3f4a52; --hd-t: #ffffff; --hd-line: #3f4a52; }
+[data-theme="wine"]   { --hd: #3f4a52; --hd-t: #ffffff; --hd-line: #3f4a52; }
+[data-theme="olive"]  { --hd: #3f4a52; --hd-t: #ffffff; --hd-line: #3f4a52; }
+[data-theme="terra"]  { --hd: #3f4a52; --hd-t: #ffffff; --hd-line: #3f4a52; }
+[data-theme="legacy"] { --hd: #3f4a52; --hd-t: #ffffff; --hd-line: #3f4a52; }
+
 :root { /* 테마와 무관한 공통값 */
   --brand: #d7282f; --bg: #f1f2f4; --line: #d6d9de; --text: #222; --sub: #666;
   --alarm-bg: #fdecea; --alarm: #c0392b; --ok-bg: #eaf5ec; --ok: #2e7d32;

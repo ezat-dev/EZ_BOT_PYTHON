@@ -95,7 +95,7 @@ def root_leaves(res):
 
 
 def tree_io_devices(res):
-    """대상 디바이스 렁(직접 조건)에 들어 있는 X/Y — 막지 않는 것은 접어서 보여줄 후보"""
+    """대상 디바이스 줄(직접 조건)에 들어 있는 X/Y — 막지 않는 것은 접어서 보여줄 후보"""
     found = []
 
     def walk(n):
@@ -123,21 +123,52 @@ def _leaf_phrase(leaf):
     return f"'{describe(n)}' 조건이 맞지 않아서"
 
 
+MAX_CONCLUSION_ROWS = 5
+
+
+def _onoff(v):
+    return "값 없음" if v is None else ("ON" if v not in (0, None) else "OFF")
+
+
 def conclusion(res, roots):
-    """결론 한 줄 — 막힌 원인이 있을 때만 (켜져 있거나 판정 불가면 None: 래더 첫 줄이 곧 결론)"""
-    target = name_of(res["device"], res.get("comment"))
+    """결론 칸 (2026-12-16 사용자 요청 — "켜져/꺼져 있어야"가 헷갈려서 ON/OFF 목록 + 한 줄 판정으로)
+         결론
+         X83(코멘트) OFF — 이상 (ON 필요)
+         Y123(코멘트) OFF
+         조건이 맞지 않습니다.          (이상 조건이 없으면 "조건이 맞습니다.")
+       래더 출력이 아닌 주소면 None (compose_parts 가 따로 만든다)"""
     if not res.get("found"):
         return None
-    if res.get("value") not in (0, None) or not roots:
-        return None
-    # 현장 신호(X/Y)를 먼저 — 작업자가 가서 볼 수 있는 원인
-    ordered = sorted(roots, key=lambda x: 0 if is_io_address((x[0].get("node") or {}).get("device")) else 1)
-    first = _leaf_phrase(ordered[0][0])
-    more = len({(x[0]["kind"], str((x[0].get("node") or {}).get("device"))) for x in roots}) - 1
-    if more > 0:
-        first = first.replace("있어서", f"있는 등 {more + 1}개 조건이 맞지 않아서", 1) \
-            if first.endswith("있어서") else first.replace("맞지 않아서", f"맞지 않는 등 {more + 1}개 조건 때문에", 1)
-    return f"결론: {first} {target}이(가) 켜지지 않습니다."
+    value = res.get("value")
+    rows, seen = [], set()
+    if value in (0, None) and roots:
+        # 현장 신호(X/Y)를 먼저 — 작업자가 가서 볼 수 있는 원인
+        ordered = sorted(roots, key=lambda x: 0 if is_io_address((x[0].get("node") or {}).get("device")) else 1)
+        for leaf, _owner in ordered:
+            n = leaf.get("node") or {}
+            k = leaf["kind"]
+            dev = str(n.get("device") or "").upper()
+            key = (k, dev or describe(n))
+            if key in seen:
+                continue
+            seen.add(key)
+            if k == "off":
+                rows.append(f"{name_of(dev, n.get('comment'))} {_onoff(leaf.get('value'))} — 이상 (ON 필요)")
+            elif k == "on":
+                rows.append(f"{name_of(dev, n.get('comment'))} {_onoff(leaf.get('value'))} — 이상 (OFF 필요)")
+            else:
+                rows.append(f"{describe(n)} — 이상 (조건 불성립)")
+    shown = rows[:MAX_CONCLUSION_ROWS]
+    if len(rows) > MAX_CONCLUSION_ROWS:
+        shown.append(f"… 외 {len(rows) - MAX_CONCLUSION_ROWS}개 (아래 관련 신호)")
+    shown.append(f"{name_of(res['device'], res.get('comment'))} {_onoff(value)}")
+    if value is None:
+        verdict = "현재값을 읽지 못해 판정할 수 없습니다."
+    elif rows:
+        verdict = "조건이 맞지 않습니다."
+    else:
+        verdict = "조건이 맞습니다."
+    return "\n".join(["결론", *shown, verdict])
 
 
 # =============================================
@@ -149,7 +180,7 @@ _POINT_KEYS = ("io_kind", "signal_name", "device_name", "location", "contact_typ
 
 
 def build_io(res, roots, points, values=None):
-    """→ {"items": [...], "hints": [...], "sample": bool} — 막힌 X/Y(blocked=True)가 앞, 렁의 나머지 X/Y는 뒤(접어 둠)"""
+    """→ {"items": [...], "hints": [...], "sample": bool} — 막힌 X/Y(blocked=True)가 앞, 줄의 나머지 X/Y는 뒤(접어 둠)"""
     items, seen = [], set()
 
     def add(dev, comment, blocked, need, value, self_=False):
@@ -197,20 +228,20 @@ def group_hints(items):
             by_com.setdefault(i["point"]["com_group"], []).append(i["device"])
     multi = {g: ds for g, ds in by_com.items() if len(ds) >= 2}
     for g, ds in multi.items():
-        hints.append(f"{', '.join(ds)}이(가) 같은 COM({g})에서 함께 꺼져 있습니다. "
+        hints.append(f"{', '.join(ds)}이(가) 같은 COM({g})에서 함께 OFF입니다. "
                      f"개별 센서보다 그 카드의 COM·전원을 먼저 확인하세요.")
     pw = {i["point"].get("power_group") for i in off}
     if not multi and len(off) >= 2 and len(pw) == 1 and None not in pw:
-        hints.append(f"꺼진 입력 {', '.join(i['device'] for i in off)}이(가) 모두 같은 전원({pw.pop()})을 씁니다. "
+        hints.append(f"OFF인 입력 {', '.join(i['device'] for i in off)}이(가) 모두 같은 전원({pw.pop()})을 씁니다. "
                      f"전원(SMPS·차단기)을 먼저 확인하세요.")
     if not hints and len(off) == 1 and off[0]["point"].get("com_group"):
-        hints.append(f"같은 COM({off[0]['point']['com_group']})의 다른 입력도 꺼져 있다면 COM·전원을, "
-                     f"{off[0]['device']}만 꺼져 있다면 센서·배선을 먼저 확인하세요.")
+        hints.append(f"같은 COM({off[0]['point']['com_group']})의 다른 입력도 OFF라면 COM·전원을, "
+                     f"{off[0]['device']}만 OFF라면 센서·배선을 먼저 확인하세요.")
     return hints
 
 
 def _state(v):
-    return "값 없음" if v is None else ("켜짐" if v not in (0, None) else "꺼짐")
+    return "값 없음" if v is None else ("ON" if v not in (0, None) else "OFF")
 
 
 def render_io(io):
@@ -231,9 +262,9 @@ def render_io(io):
 def _item_lines(i):
     head = name_of(i["device"], i["comment"])
     if i["need"] == "on":
-        head += f" — 켜져 있어야 하는데 {_state(i['value'])}"
+        head += f" — ON 필요, 지금 {_state(i['value'])} (이상)"
     elif i["need"] == "off":
-        head += f" — 꺼져 있어야 하는데 {_state(i['value'])}"
+        head += f" — OFF 필요, 지금 {_state(i['value'])} (이상)"
     else:
         head += f" — 현재 {_state(i['value'])}"
     out = [f"• {head}"]
@@ -275,11 +306,16 @@ def compose_parts(res, ladder_text, io, roots, signals_text=None):
     c = conclusion(res, roots)
     me = next((i for i in io["items"] if i["self"] and i["registered"]), None)
     if me:
-        c = (f"결론: {name_of(res['device'], res.get('comment') or me['comment'])}은(는) 래더가 켜는 출력이 아니라 "
-             f"현장 신호입니다. 현재 {_state(res.get('value'))} 상태입니다. 아래 I/O 정보로 현장을 확인하세요.")
-    ladder = ("[래더 — 조건]\n" + ladder_text) if (c or signals_text) else ladder_text
+        c = (f"결론\n{name_of(res['device'], res.get('comment') or me['comment'])} {_state(res.get('value'))}\n"
+             f"래더가 ON하는 출력이 아니라 현장 신호입니다. 아래 I/O 정보로 현장을 확인하세요.")
+    if c and res.get("found"):
+        # 래더 첫 줄("M110은(는) 현재 ON입니다.")은 결론에 이미 있으니 빼고 조건만
+        _first, _, rest = ladder_text.partition("\n")
+        ladder = ("[래더 — 조건]\n" + rest.lstrip("\n")) if rest.strip() else None
+    else:
+        ladder = ("[래더 — 조건]\n" + ladder_text) if (c or signals_text) else ladder_text
     if not c and signals_text:
-        # 결론 줄이 없으면(켜져 있음·판정 불가) 래더 첫 줄("M110은(는) 현재 켜져 있습니다")을 결론으로 쓴다
+        # 결론 줄이 없으면(래더 출력이 아닌 주소) 래더 첫 줄을 결론으로 쓴다
         first, _, rest = ladder_text.partition("\n")
         c, ladder = first, ("[래더 — 조건]\n" + rest.lstrip("\n")) if rest.strip() else None
     return {"conclusion": c, "signals": signals_text or None, "ladder": ladder, "io": render_io(io) or None}

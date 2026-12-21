@@ -69,6 +69,8 @@ public final class BotAccessRules {
         // 2026-12-07 알람 관리 한 화면으로 합침 — 알람 이력·온도 주소·시뮬레이터 API 는 각자 권한 또는 알람 관리 권한.
         // 알람테스트(패턴·설비·경도)·범위↔온도 주소 짝 — 컨트롤러가 로그인·권한·설비 범위를 다시 확인한다
         rule("/bot/adm/plc/alarmTest", false, "sidebar.plc_alarm_plan"),
+        // 추론모델관리(격리/랜덤/부스팅) — 컨트롤러가 로그인·권한을 다시 확인한다 (2026-12-21)
+        rule("/bot/adm/ai/model", false, "sidebar.ai_model"),
         rule("/bot/adm/plc", true, "sidebar.plc_ladder", "sidebar.plc_manage", "sidebar.plc_instruction"),
         rule("/bot/sys/schemaColumnComment", true, "sidebar.sys_schema_comment"),
         rule("/bot/sys/schema", true, "sidebar.sys_schema", "sidebar.sys_schema_comment")

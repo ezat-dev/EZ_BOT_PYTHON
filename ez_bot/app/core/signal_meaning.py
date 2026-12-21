@@ -132,13 +132,13 @@ def status_of(meaning_info, value_entry):
     if m == FAULT:
         return {"level": "fault", "text": "이상 발생(ON)"} if on else {"level": "ok", "text": "이상 없음"}
     if m == NORMAL:
-        return {"level": "run", "text": "동작 중(ON)"} if on else {"level": "off", "text": "꺼짐(OFF)"}
+        return {"level": "run", "text": "동작 중(ON)"} if on else {"level": "off", "text": "OFF"}
     return {"level": "unknown", "text": f"{'ON' if on else 'OFF'} · 판정 안 함"}
 
 
 LEVEL_ORDER = {"fault": 0, "unknown": 2, "off": 3, "run": 4, "ok": 5}
 # 상태 글자 — 이모지를 쓰지 않는다(UI 지침). 색은 화면이 level 로 입힌다
-LEVEL_MARK = {"fault": "이상", "run": "동작", "ok": "정상", "off": "꺼짐", "unknown": "-"}
+LEVEL_MARK = {"fault": "이상", "run": "동작", "ok": "정상", "off": "OFF", "unknown": "-"}
 
 
 # =============================================
@@ -341,5 +341,5 @@ def status_summary(items):
         lv = (it.get("status") or {}).get("level")
         cnt[lv] = cnt.get(lv, 0) + 1
     parts = [(cnt.get("fault"), "이상"), (cnt.get("run"), "동작 중"), (cnt.get("ok"), "이상 없음"),
-             (cnt.get("off"), "꺼짐")]
+             (cnt.get("off"), "OFF")]
     return " · ".join(f"{label} {n}" for n, label in parts if n)

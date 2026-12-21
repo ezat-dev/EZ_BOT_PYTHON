@@ -1,0 +1,9 @@
+# 부스팅 오프라인 실험 (2026-12-21) — 실제 실행에 쓴 버전 (Python 3.14.7, venv)
+scikit-learn==1.10.0
+pandas==3.1.2
+numpy==2.5.2
+pyarrow==26.0.1
+PyYAML==6.0.3
+joblib
+SQLAlchemy
+PyMySQL

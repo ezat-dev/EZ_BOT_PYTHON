@@ -1,0 +1,247 @@
+{
+  "facility": "MESH-01",
+  "rows": 102,
+  "features": [
+    "weight",
+    "hold_CP",
+    "hold_소입1존",
+    "hold_소입2존",
+    "hold_소입3존",
+    "hold_소입4존",
+    "avg_소입5존",
+    "hold_소입5존",
+    "cool_소입5존",
+    "hold_소려1존",
+    "hold_소려2존",
+    "hold_소려3존",
+    "avg_소려4존",
+    "hold_소려4존",
+    "cool_소려4존",
+    "prod(범주형)"
+  ],
+  "split": {
+    "train": {
+      "n": 61,
+      "from": "2026-11-30 08:16",
+      "to": "2026-12-10 16:05"
+    },
+    "valid": {
+      "n": 21,
+      "from": "2026-12-10 20:05",
+      "to": "2026-12-14 04:06"
+    },
+    "test": {
+      "n": 20,
+      "from": "2026-12-14 08:14",
+      "to": "2026-12-17 16:02"
+    }
+  },
+  "trainN": 61,
+  "trainValidN": 82,
+  "evaluable": false,
+  "verdictNote": "학습 건수 82건 < 기준 200건 — 평가 불가, 참고용",
+  "ridgeAlpha": 10.0,
+  "boosting": {
+    "learning_rate": 0.1,
+    "iterations": 57,
+    "validMAE": 1.82
+  },
+  "results": {
+    "기준1 전체 평균": {
+      "MAE": 2.607,
+      "RMSE": 2.842,
+      "judgeAccuracy": 60.0,
+      "passPredFail": 8,
+      "failPredPass": 0,
+      "actualFail": 0
+    },
+    "기준2 품목별 평균": {
+      "MAE": 0.413,
+      "RMSE": 0.486,
+      "judgeAccuracy": 100.0,
+      "passPredFail": 0,
+      "failPredPass": 0,
+      "actualFail": 0
+    },
+    "기준3 Ridge": {
+      "MAE": 0.564,
+      "RMSE": 0.652,
+      "judgeAccuracy": 100.0,
+      "passPredFail": 0,
+      "failPredPass": 0,
+      "actualFail": 0
+    },
+    "부스팅": {
+      "MAE": 1.582,
+      "RMSE": 2.458,
+      "judgeAccuracy": 80.0,
+      "passPredFail": 4,
+      "failPredPass": 0,
+      "actualFail": 0
+    }
+  },
+  "perProduct": [
+    {
+      "prod": "FB0825-QT",
+      "n": 5,
+      "ref": true,
+      "기준1 전체 평균": 1.863,
+      "기준2 품목별 평균": 0.253,
+      "기준3 Ridge": 0.311,
+      "부스팅": 0.768
+    },
+    {
+      "prod": "FB1240-QT",
+      "n": 1,
+      "ref": false,
+      "기준1 전체 평균": 1.583,
+      "기준2 품목별 평균": 0.1,
+      "기준3 Ridge": 0.185,
+      "부스팅": 0.458
+    },
+    {
+      "prod": "FB1455-HT",
+      "n": 2,
+      "ref": false,
+      "기준1 전체 평균": 3.517,
+      "기준2 품목별 평균": 0.4,
+      "기준3 Ridge": 0.436,
+      "부스팅": 0.467
+    },
+    {
+      "prod": "HB0830-QT",
+      "n": 2,
+      "ref": false,
+      "기준1 전체 평균": 1.583,
+      "기준2 품목별 평균": 0.6,
+      "기준3 Ridge": 0.505,
+      "부스팅": 0.364
+    },
+    {
+      "prod": "HB1040-QT",
+      "n": 3,
+      "ref": false,
+      "기준1 전체 평균": 2.116,
+      "기준2 품목별 평균": 0.4,
+      "기준3 Ridge": 0.562,
+      "부스팅": 0.789
+    },
+    {
+      "prod": "HB1245-QT",
+      "n": 1,
+      "ref": false,
+      "기준1 전체 평균": 0.683,
+      "기준2 품목별 평균": 1.062,
+      "기준3 Ridge": 0.669,
+      "부스팅": 0.657
+    },
+    {
+      "prod": "HB1250-HT",
+      "n": 2,
+      "ref": false,
+      "기준1 전체 평균": 3.917,
+      "기준2 품목별 평균": 0.35,
+      "기준3 Ridge": 0.798,
+      "부스팅": 0.75
+    },
+    {
+      "prod": "HB1660-HT",
+      "n": 4,
+      "ref": false,
+      "기준1 전체 평균": 4.042,
+      "기준2 품목별 평균": 0.485,
+      "기준3 Ridge": 0.928,
+      "부스팅": 5.289
+    }
+  ],
+  "importance": [
+    {
+      "feature": "prod",
+      "mean": 1.1336,
+      "std": 0.3799
+    },
+    {
+      "feature": "hold_소입4존",
+      "mean": 0.0247,
+      "std": 0.017
+    },
+    {
+      "feature": "avg_소입5존",
+      "mean": 0.0165,
+      "std": 0.0177
+    },
+    {
+      "feature": "cool_소입5존",
+      "mean": 0.0106,
+      "std": 0.0047
+    },
+    {
+      "feature": "cool_소려4존",
+      "mean": 0.0013,
+      "std": 0.0177
+    },
+    {
+      "feature": "weight",
+      "mean": 0.0003,
+      "std": 0.022
+    },
+    {
+      "feature": "hold_CP",
+      "mean": 0.0,
+      "std": 0.008
+    },
+    {
+      "feature": "hold_소입2존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소입3존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소입5존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소려1존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소려2존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소려3존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소려4존",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "hold_소입1존",
+      "mean": -0.0194,
+      "std": 0.007
+    },
+    {
+      "feature": "avg_소려4존",
+      "mean": -0.0415,
+      "std": 0.0245
+    }
+  ],
+  "gainVsBest": -283.1,
+  "verdict": "이 데이터에서는 이점 없음",
+  "targetStd": {
+    "train+valid": 2.579,
+    "test": 2.871
+  },
+  "pointStdMean": 0.27,
+  "ngInTest": 0
+}

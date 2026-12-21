@@ -45,7 +45,7 @@ public final class BotAdmPlcLadderView {
         private String section;
         private Integer startStepNo;
         private Integer endStepNo;
-        /** 렁에 미등록 명령이 있어 조건이 불완전할 수 있음 */
+        /** 줄에 미등록 명령이 있어 조건이 불완전할 수 있음 */
         private boolean incomplete;
         private NodeView tree;
     }

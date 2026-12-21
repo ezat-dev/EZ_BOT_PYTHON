@@ -72,10 +72,10 @@ def on_since(points, store_mode=None):
 
 def ago_text(since, now=None):
     if since is None:
-        return "24시간 넘게 켜져 있음"
+        return "24시간 넘게 ON"
     sec = max(0, int((now or time.time()) - since))
     if sec < 60:
-        return "방금 켜짐"
+        return "방금 ON"
     if sec < 3600:
         return f"{sec // 60}분 전부터"
     h, m = divmod(sec // 60, 60)
@@ -90,14 +90,14 @@ def brief_text(info):
         if info.get("on") is True:
             lines.append(f"[이상 발생 중] {info['label']} — {ago_text(info.get('since'))}")
         elif info.get("on") is False:
-            lines.append(f"[이상 없음] {info['label']} — 지금은 꺼져 있습니다")
+            lines.append(f"[이상 없음] {info['label']} — 지금 OFF")
         else:
             lines.append(f"[값 없음] {info['label']} — 이상 신호지만 지금 값을 모릅니다 ({info.get('valueText') or '값 없음'})")
     elif m == sm.NORMAL:
         if info.get("on") is True:
             lines.append(f"[동작 중] {info['label']}")
         elif info.get("on") is False:
-            lines.append(f"[꺼짐] {info['label']} — 켜져야 하는데 꺼져 있다면 아래 조건을 확인하세요.")
+            lines.append(f"[OFF] {info['label']} — ON이어야 하는데 OFF라면 아래 조건을 확인하세요.")
     else:
         return ""
     blocks = info.get("blocks") or []
@@ -135,6 +135,27 @@ def blocked_outputs(plc_id, devices, query=None):
     for r in rows:
         out.setdefault(str(r["src"]).upper(), []).append({"device": r["device"], "comment": r.get("comment")})
     return out
+
+
+# 2026-12-16: 이름으로 보는 알람 신호 — ALARM 프로그램 밖에 있는 알람 리셋·경보 정지 버튼, 알람 유지 비트(끝이 HS)
+_ALARM_NAME = re.compile(r"ALARM|(?<![A-Z0-9])ALM(?![A-Z0-9])|ERROR|알람|경보|에러|(?<![A-Z0-9])HS\s*$", re.IGNORECASE)
+
+
+def is_alarm_name(comment):
+    return bool(_ALARM_NAME.search(str(comment or "")))
+
+
+def alarm_program_devices(plc_id, query=None):
+    """래더의 ALARM 프로그램(파일 이름에 ALARM — 09_ALARM·5_ALARM·07ALARM …)에서 OUT/SET 으로 켜는 주소 집합
+       (2026-12-16 사용자 요청: PLC 입출력 첫 목록에서 알람을 빼야 하는데, 수집기에 알람 태그로 안 잡힌
+        알람 램프·유지 비트(…TRIP TL, …OVERHEAT HS 등)가 섞여 나왔다 — 래더에서 알람 프로그램이 켜는 신호면 알람으로 본다)"""
+    if query is None:
+        from app.core.db_query import execute_query as query
+    rows = query("""SELECT DISTINCT o.device FROM ez_bot_mes.bot_adm_plc_device_output o
+                    JOIN ez_bot_mes.bot_adm_plc_category c ON c.id = o.category_id AND c.use_yn = 'Y'
+                    WHERE o.plc_id = :p AND o.control_type IN ('OUT', 'SET')
+                      AND UPPER(c.category_name) LIKE '%ALARM%'""", {"p": int(plc_id)}) or []
+    return {str(r["device"]).upper() for r in rows}
 
 
 def output_counts(plc_id, devices, query=None):
@@ -240,7 +261,7 @@ def _on_items(plc, on, table, collected, counts):
             "hasLadder": counts.get(d, 0) > 0, "since": None, "sinceText": "",
             "kindText": "출력" if d.startswith("Y") else "비트",
             "blocks": [],
-            "status": {"level": "run", "text": "동작 중(ON)" if normal else "켜짐(ON)",
+            "status": {"level": "run", "text": "동작 중(ON)" if normal else "ON",
                        "mark": sm.LEVEL_MARK["run"], "meaning": mi.get("meaning")},
         })
     items.sort(key=lambda it: (0 if it["device"].startswith("Y") else 1, _dev_key(it["device"])))
@@ -273,6 +294,15 @@ async def active_faults_for_plc(plc, client=None, kind="all"):
         collected = {str(t.get("address") or "").upper(): t for t in tags}
         table = await sm.table_for(plc["id"])
         targets = _pick_targets(kind, table, collected)
+        if kind == "on_io" and targets:
+            # 2026-12-16: 래더 ALARM 프로그램이 켜는 신호(알람 램프·유지 비트)도 알람이라 뺀다
+            try:
+                alarm_devs = await asyncio.to_thread(alarm_program_devices, plc["id"])
+                targets = [d for d in targets if d not in alarm_devs]
+            except Exception as e:      # 못 읽으면 예전처럼(수집기 알람 태그만 뺀 목록)
+                print(f"[PLC_ACTIVE] 래더 알람 프로그램 조회 생략: {e}")
+            targets = [d for d in targets
+                       if not is_alarm_name((table.get(d) or {}).get("comment") or (collected.get(d) or {}).get("name"))]
         if not targets:
             return {"items": [], "checked": 0, "error": None}
         vals = (await client.values(info["equipId"], targets)).get("values") or {}

@@ -6,7 +6,7 @@ PLC 이상현상(래더 진단) 설명 — DB에 있으면 DB 기준, 없으면 
 테이블: ez_bot_mes.bot_adm_plc_symptom_cache (DDL: ez_bot_web/docs/sql/bot_adm_plc_symptom_cache.sql)
 
 행 하나 = PLC + 출력(output_id) + "불일치 조건 조합"
-  · 같은 SET 렁이어도 어떤 주소가 OFF인지에 따라 행이 따로 생긴다.
+  · 같은 SET 줄이어도 어떤 주소가 OFF인지에 따라 행이 따로 생긴다.
   · 현재값 숫자는 키에 넣지 않는다(행이 끝없이 늘어나므로) — 그래서 설명문에도 숫자를 쓰지 않게 한다.
   · 코멘트가 바뀌면 옛 설명문에 옛 코멘트가 남으므로, 해시 키에는 관련 주소의 코멘트도 넣는다.
   · 래더를 다시 올리면 output_id가 바뀐다 → 옛 행은 안 맞게 되고, 자바가 업로드·다시 파싱 때 그 PLC 행을 지운다.

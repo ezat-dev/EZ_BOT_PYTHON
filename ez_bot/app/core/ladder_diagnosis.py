@@ -205,9 +205,9 @@ def _reason_text(r):
     k = r["kind"]
     n = r.get("node") or {}
     if k == "off":
-        return f"{name_of(n.get('device'), n.get('comment'))} 켜짐 필요 → 현재 꺼짐({fmt_value(r.get('value'))})"
+        return f"{name_of(n.get('device'), n.get('comment'))} ON 필요 → 현재 OFF({fmt_value(r.get('value'))})"
     if k == "on":
-        return f"{name_of(n.get('device'), n.get('comment'))} 꺼짐 필요 → 현재 켜짐({fmt_value(r.get('value'))})"
+        return f"{name_of(n.get('device'), n.get('comment'))} OFF 필요 → 현재 ON({fmt_value(r.get('value'))})"
     if k == "compare":
         return (f"{describe(n)} 필요 → 현재 "
                 f"{_operand_view(n.get('device'), n.get('comment'), r.get('a'))}, "
@@ -237,7 +237,7 @@ def _render_reasons(reasons, lines, indent):
             lines.append(f"{pad}   ↳ (이미 추적한 디바이스라 더 따라가지 않음 — 자기유지/순환)")
         tr = r.get("trace")
         if tr:
-            lines.append(f"{pad}   ↳ {name_of(tr['device'], tr['comment'])} 가 꺼져 있는 이유:")
+            lines.append(f"{pad}   ↳ {name_of(tr['device'], tr['comment'])} 가 OFF인 이유:")
             _render_entries(tr, lines, indent + 2, compact=True)
     if len(reasons) > MAX_REASONS:
         lines.append(f"{pad}• … 외 {len(reasons) - MAX_REASONS}건")
@@ -263,26 +263,26 @@ def _render_entries(res, lines, indent, compact=False, explanations=None):
             if r is True:
                 lines.append(f"{pad}  조건이 성립 중입니다."
                              + ("" if device_on else
-                                " 그런데도 꺼져 있다면 같은 코일을 쓰는 다른 명령(이중 코일), 스캔 순서, 값 갱신 지연을 확인하세요."))
+                                " 그런데도 OFF라면 같은 코일을 쓰는 다른 명령(이중 코일), 스캔 순서, 값 갱신 지연을 확인하세요."))
             elif r is False:
-                lines.append(f"{pad}  조건이 성립하지 않아 켜지지 않습니다. 원인:")
+                lines.append(f"{pad}  조건이 성립하지 않아 ON되지 않습니다. 원인:")
                 _render_reasons(e["blockers"], lines, indent + 1)
             else:
                 lines.append(f"{pad}  조건을 판정할 수 없습니다.")
         elif ct == "SET":
             if r is True:
                 lines.append(f"{pad}  SET 조건이 지금 성립합니다."
-                             + ("" if device_on else " 그런데도 꺼져 있다면 RST 조건이 함께 성립 중인지 확인하세요."))
+                             + ("" if device_on else " 그런데도 OFF라면 RST 조건이 함께 성립 중인지 확인하세요."))
             elif r is False:
                 lines.append(f"{pad}  SET 조건이 지금 성립하지 않습니다. 원인:")
                 _render_reasons(e["blockers"], lines, indent + 1)
                 if not compact:
-                    lines.append(f"{pad}  (SET은 래치라서, 과거에 한 번 성립했다면 지금 조건과 상관없이 켜져 있을 수 있습니다.)")
+                    lines.append(f"{pad}  (SET은 래치라서, 과거에 한 번 성립했다면 지금 조건과 상관없이 ON일 수 있습니다.)")
             else:
                 lines.append(f"{pad}  SET 조건을 판정할 수 없습니다.")
         elif ct == "RST":
             if r is True:
-                lines.append(f"{pad}  RST 조건이 지금 성립 중입니다 — 이 때문에 꺼지거나 켜져도 곧 꺼질 수 있습니다.")
+                lines.append(f"{pad}  RST 조건이 지금 성립 중입니다 — 이 때문에 OFF되거나 ON되어도 곧 OFF될 수 있습니다.")
             elif r is False:
                 lines.append(f"{pad}  RST 조건은 성립하지 않습니다.")
             else:
@@ -316,9 +316,9 @@ def render_answer(res, explanations=None) -> str:
     if v is None:
         state = "현재값을 확인할 수 없습니다(현재값 없음)."
     elif v != 0:
-        state = "현재 켜져 있습니다(ON)."
+        state = "현재 ON입니다."
     else:
-        state = "현재 꺼져 있습니다(OFF)."
+        state = "현재 OFF입니다."
     lines = [f"{dev}은(는) {state}", ""]
     _render_entries(res, lines, 0, explanations=explanations)
     return "\n".join(lines).rstrip()
@@ -327,7 +327,7 @@ def render_answer(res, explanations=None) -> str:
 # ===============================================================
 # 관련 신호 목록 — "주소(코멘트) = 현재값" (2026-11-26 사용자 요청)
 #   PLC 입출력 확인 답변에서 결론 바로 아래에 먼저 나열하고, 래더 그림은 [래더 보기]를 눌러야 보인다.
-#   대상 디바이스 렁의 접점·비교 주소 + 따라간(추적한) 하위 디바이스의 막힌 원인을 모은다.
+#   대상 디바이스 줄의 접점·비교 주소 + 따라간(추적한) 하위 디바이스의 막힌 원인을 모은다.
 # ===============================================================
 SIGNAL_GROUPS = (
     ("X", "입력(X)"),
@@ -362,7 +362,7 @@ def signal_group(dev):
 
 def collect_signals(res, limit=MAX_SIGNALS):
     """→ [{device, comment, group, need('on'/'off'/None), blocked, via(추적한 상위 디바이스 또는 None), target}]
-       대상 → 대상 렁의 조건(트리 순서) → 추적한 하위 디바이스의 조건. 같은 주소는 한 번만(막힘 표시는 합친다)."""
+       대상 → 대상 줄의 조건(트리 순서) → 추적한 하위 디바이스의 조건. 같은 주소는 한 번만(막힘 표시는 합친다)."""
     out, idx = [], {}
 
     def add(dev, comment, need, blocked, via, target=False):
@@ -439,12 +439,12 @@ def collect_signals(res, limit=MAX_SIGNALS):
 
 
 def signal_value_text(entry):
-    """게이트웨이 정규화 값 {ok, on, value, current} → "켜짐" / "꺼짐" / "350" / "값 없음" """
+    """게이트웨이 정규화 값 {ok, on, value, current} → "ON" / "OFF" / "350" / "값 없음" """
     if not entry or not entry.get("ok"):
         return "값 없음"
     parts = []
     if isinstance(entry.get("on"), bool):
-        parts.append("켜짐" if entry["on"] else "꺼짐")
+        parts.append("ON" if entry["on"] else "OFF")
     num = entry.get("current") if entry.get("current") is not None else entry.get("value")
     if num is not None:
         parts.append(f"현재값 {fmt_value(num)}" if parts else fmt_value(num))
@@ -453,9 +453,9 @@ def signal_value_text(entry):
 
 def _signal_mark(s, entry):
     if s["blocked"]:
-        return "[막음]"
+        return "[이상]"
     if s["need"] and entry and entry.get("ok") and isinstance(entry.get("on"), bool):
-        return "[맞음]" if entry["on"] == (s["need"] == "on") else "[ - ]"
+        return "[정상]" if entry["on"] == (s["need"] == "on") else "[ - ]"
     return "·"
 
 
@@ -465,7 +465,7 @@ def render_signals(signals, values, more=0):
         return ""
     values = values or {}
     val = lambda d: values.get(d) or values.get(d.upper())   # noqa: E731
-    lines = ["[관련 신호] [막음] 지금 막고 있는 조건 · [맞음] 맞는 조건"]
+    lines = ["[관련 신호] [이상] 맞지 않는 조건 · [정상] 맞는 조건"]
     tgt = next((s for s in signals if s["target"]), None)
     if tgt:
         lines.append(f"대상: {name_of(tgt['device'], tgt['comment'])} = {signal_value_text(val(tgt['device']))}")
@@ -476,7 +476,7 @@ def render_signals(signals, values, more=0):
         lines.append(label)
         for s in group:
             e = val(s["device"])
-            need = {"on": " — 켜져야 함", "off": " — 꺼져야 함"}.get(s["need"], "") if s["blocked"] else ""
+            need = {"on": " — ON 필요", "off": " — OFF 필요"}.get(s["need"], "") if s["blocked"] else ""
             via = f" ({s['via']}의 조건)" if s["via"] else ""
             lines.append(f"  {_signal_mark(s, e)} {name_of(s['device'], s['comment'])} = {signal_value_text(e)}{need}{via}")
     if more:
@@ -487,7 +487,7 @@ def render_signals(signals, values, more=0):
 # ===============================================================
 # 차근차근 점검 순서 (2026-11-30 사용자 요청)
 #   PLC를 모르는 사람도 "무엇을 먼저 보면 되는지" 따라가게 — 막힌 조건을 순서대로 한 단계씩.
-#   순서: 대상 렁에서 충족되지 않은 주소 → (그 주소가 내부 릴레이면) 그 릴레이를 켜는 렁의 막힌 주소 → …
+#   순서: 대상 줄에서 충족되지 않은 주소 → (그 주소가 내부 릴레이면) 그 릴레이를 켜는 줄의 막힌 주소 → …
 #   (넓이 우선 — 같은 줄의 막힌 조건을 먼저 다 보고 다음 단계 릴레이로 내려간다)
 #   막힌 조건이 없는데도 대상이 안 돈다면 "출력 이후(배선·접촉기·기기)" 단계로 끝낸다.
 # ===============================================================
@@ -578,7 +578,7 @@ def physical_hint(device, comment, need=None):
             break
     if group == "Y" and need == "off":
         kind = hint.split("입니다.")[0] if "입니다." in hint else "이 출력"
-        return (f"{kind}이 지금 켜져 있어서 막고 있습니다(함께 켜지면 안 되는 인터록). "
+        return (f"{kind}이 지금 ON이라 이상입니다(함께 ON이면 안 되는 인터록). "
                 f"이 기기가 실제로 동작 중인지 확인하세요 — 그 동작이 끝나거나 멈춰야 진행됩니다.")
     return hint
 
@@ -591,9 +591,9 @@ def _leaf_step(leaf, via, via_comment, level, loc):
     group = signal_group(dev) if dev else "ETC"
     devices = [d for d in (dev, str(n.get("constValue") or "").upper() if k == "compare" else "") if d and not is_const_text(d)]
     if k == "off":
-        text, need = f"{nm}이(가) 켜져 있어야 하는데 지금 꺼져 있습니다.", "on"
+        text, need = f"{nm} — ON 필요, 지금 OFF입니다.", "on"
     elif k == "on":
-        text, need = f"{nm}이(가) 꺼져 있어야 하는데 지금 켜져 있습니다.", "off"
+        text, need = f"{nm} — OFF 필요, 지금 ON입니다.", "off"
     elif k == "compare":
         text, need = _compare_text(n, leaf), None
         if dev and is_const_text(dev):            # 상수가 왼쪽(K110 = D1100) — 주소 쪽으로 강조·분류
@@ -601,7 +601,7 @@ def _leaf_step(leaf, via, via_comment, level, loc):
             group = signal_group(other) if other else group
         group = "D" if group in ("M", "ETC") else group
     else:   # not
-        text, need = f"{describe(n)} — 안쪽 조건이 성립해서 막혀 있습니다.", None
+        text, need = f"{describe(n)} — 안쪽 조건이 성립해서 이상입니다.", None
     traced = bool(leaf.get("trace"))
     hint = CHECK_HINTS.get(group, CHECK_HINTS["ETC"])
     if group in ("X", "Y"):
@@ -609,7 +609,7 @@ def _leaf_step(leaf, via, via_comment, level, loc):
     if group == "M" and not traced:
         hint = ("PLC 안의 조건 신호입니다. 이 신호를 켜는 조건은 [래더 보기]에서 이 주소를 펼쳐(+) 이어서 볼 수 있습니다."
                 if not leaf.get("cycle") else
-                "자기유지(스스로 켜짐을 유지하는) 신호입니다. 처음 켜 주는 버튼·조건이 눌렸는지 확인하세요.")
+                "자기유지(스스로 ON을 유지하는) 신호입니다. 처음 켜 주는 버튼·조건이 눌렸는지 확인하세요.")
     return {
         "kind": "relay" if traced else ("compare" if k == "compare" else "signal"),
         "group": group, "device": dev or None, "comment": n.get("comment"), "devices": devices,
@@ -689,9 +689,9 @@ def build_check_steps(res, limit=MAX_STEPS):
         on = value not in (None, 0)
         steps.append({"kind": "final", "group": signal_group(target), "device": target, "comment": res.get("comment"),
                       "devices": [target], "need": None, "level": 0, "via": None, "viaComment": None, "where": None,
-                      "text": (f"래더 조건은 모두 맞고 PLC는 {tname}을(를) 켜고 있습니다." if on else
-                               f"래더 조건은 모두 맞습니다. {tname}이(가) 켜져야 하는데 지금 값은 "
-                               f"{'꺼짐' if value == 0 else '알 수 없음'}입니다."),
+                      "text": (f"래더 조건은 모두 맞고 PLC는 {tname}을(를) ON하고 있습니다." if on else
+                               f"래더 조건은 모두 맞습니다. {tname} — ON 필요, 지금 값은 "
+                               f"{'OFF' if value == 0 else '알 수 없음'}입니다."),
                       "hint": ("PLC 다음 단계(출력 배선, 차단기·접촉기, 인버터, 모터·기기 자체)를 확인하세요."
                                if on else "같은 코일을 쓰는 다른 명령(이중 코일)이나 값 갱신 지연이 있을 수 있습니다. 잠시 뒤 다시 확인하세요.")})
     for i, s in enumerate(steps, 1):

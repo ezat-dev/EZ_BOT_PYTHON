@@ -36,10 +36,10 @@
 .ez-chat-tbl .ez-pt table { font-size: 13px; }
 .ez-chat-tbl .ez-pt th, .ez-chat-tbl .ez-pt td { border: none; border-bottom: 1px solid #e2e5e8; padding: 5px 6px; }
 .ez-chat-tbl .ez-pt thead th {
-  background: var(--ez-grp, #e2eeef); color: var(--ez-grp-t, #1d5257); border-bottom: 1px solid #b9d2d4;
+  background: var(--ez-hd, #3f4a52); color: var(--ez-hd-t, #ffffff); border-bottom: 1px solid var(--ez-hd-line, #3f4a52);
   text-align: left; font-weight: 700; padding: 6px 6px;
 }
-.ez-chat-tbl .ez-pt-sort.is-on { color: var(--ez-point, #2c6e74); }
+.ez-chat-tbl .ez-pt-sort.is-on { color: var(--ez-hd-t, #ffffff); }
 .ez-chat-tbl .ez-pt-group td { background: var(--ez-sel, #e7f1f1); color: var(--ez-grp-t, #1d5257); }
 .ez-chat-tbl .ez-pt-pager { font-size: 12px; }
 .ez-chat-tbl .ez-pt-pager button { font-size: 12px; background: #fff; color: #222; border-color: #c3c8ce; box-shadow: 0 1px 2px rgba(0,0,0,.14); }

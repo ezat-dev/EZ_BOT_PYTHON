@@ -27,6 +27,10 @@ import {
   IconFileUpload,
   IconPlugConnected,
   IconTrafficLights,
+  IconBrain,
+  IconChartDots,
+  IconChartBar,
+  IconChartLine,
 } from '@tabler/icons-react';
 
 // EZ BOT 관리 포털 사이드메뉴 — ez_bot(JSP) main.jsp의 사이드바를 그대로 옮긴 것이다.
@@ -104,6 +108,17 @@ const BOT_MENU_GROUPS = [
       { key: 'plc_alarm_plan', label: '알람 관리', path: '/bot/adm/plc/alarmPlan', perm: 'sidebar.plc_alarm_plan', icon: IconCalendarTime },
       // 2026-12-14 숨김(사용자 요청): I/O 마스터 관리 — 도면이 있는 프로젝트로 진행. 화면·테이블(bot_adm_plc_io_point)은 남겨 둠
       // { key: 'plc_io_point', label: 'I/O 마스터 관리', path: '/bot/adm/plc/ioPoint', perm: 'sidebar.plc_io_point', icon: IconTable },
+    ],
+  },
+  {
+    // 2026-12-21 추론모델관리 — 알고리즘마다 한 화면(사용자 요청). 권한 키 하나(sidebar.ai_model, ez_bot_web/docs/sql/bot_ai_model.sql)
+    key: 'ai',
+    label: '추론모델관리',
+    icon: IconBrain,
+    items: [
+      { key: 'ai_isolation', label: '격리 모델', path: '/bot/adm/ai/isolation', perm: 'sidebar.ai_model', icon: IconChartDots },
+      { key: 'ai_random', label: '랜덤 모델', path: '/bot/adm/ai/random', perm: 'sidebar.ai_model', icon: IconChartBar },
+      { key: 'ai_boosting', label: '부스팅 모델', path: '/bot/adm/ai/boosting', perm: 'sidebar.ai_model', icon: IconChartLine },
     ],
   },
 ];

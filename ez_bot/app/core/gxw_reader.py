@@ -25,7 +25,7 @@ GX Works "명령 목록 CSV"(Step No. / Line Statement / Instruction / I/O(Devic
 
 ⚠️ 명령 코드표는 1001PLC.gxw 에서 확인한 것 + 매뉴얼 순서·짝(LD/LDI/LDP → LDF 등)으로 추정한 것이다.
    추정한 코드를 쓴 명령은 결과의 `inferred` 에 건수를 남긴다. 표에 없는 코드는 "?그룹기능" 으로 내보내고
-   (래더 해석에서 "미등록 명령"으로 처리 → 그 렁은 불완전 표시), 결과의 `unknown` 에 남긴다.
+   (래더 해석에서 "미등록 명령"으로 처리 → 그 줄은 불완전 표시), 결과의 `unknown` 에 남긴다.
 ⚠️ GX Works3(.gx3)·GX Developer(.gpj) 형식은 아직 지원하지 않는다.
 """
 import io

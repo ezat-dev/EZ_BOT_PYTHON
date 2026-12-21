@@ -1,8 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useRef } from 'react';
 import { IconX } from '@tabler/icons-react';
 
 /** 지금 열려 있는 모달들(나중에 열린 것이 끝). Esc를 맨 위 모달에만 주려고 둔다. */
 const openStack = [];
+
+/** 버튼 안 글자만 모은다(공백 제거). */
+function textOf(node) {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement(node)) return textOf(node.props.children);
+  return '';
+}
+
+const CLOSE_WORDS = new Set(['취소', '닫기']);
+
+/**
+ * footer에서 창만 닫는 '취소'·'닫기' 버튼을 뺀다 — 닫기는 모달이 맨 오른쪽에 하나로 붙인다 (2026-12-16).
+ * 화면마다 넣던 취소/닫기는 모두 onClose와 같은 일(창 닫기)만 했다.
+ */
+function withoutCloseButtons(node) {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    if (child.type === Fragment) return withoutCloseButtons(child.props.children);
+    if (child.type === 'button' && CLOSE_WORDS.has(textOf(child.props.children).replace(/\s/g, ''))) return null;
+    return child;
+  });
+}
 
 /**
  * 공통 모달(등록/수정 폼 등).
@@ -12,7 +36,8 @@ const openStack = [];
  * 닫혀 버리던 문제를 ez_bot main.jsp에서 이렇게 고쳤고, 그 규칙을 그대로 가져왔다.
  *
  * @param open     열림 여부(닫혀 있으면 아무것도 그리지 않는다 — 열 때마다 폼이 새로 그려진다)
- * @param footer   아래 버튼 영역(취소/저장 등)
+ * @param footer   아래 버튼 영역(저장 등). 맨 오른쪽 '닫기'는 모달이 항상 붙이고,
+ *                 여기 넣은 '취소'·'닫기' 버튼은 빠진다.
  * @param width    본문 너비(px). 기본 480 — ez_bot 모달 크기
  * @param busy     저장 중이면 배경 클릭·Esc로 닫히지 않는다
  */
@@ -59,7 +84,13 @@ export default function Modal({ open, title, onClose, footer, width = 480, busy 
           </button>
         </div>
         <div className="ui-modal-body">{children}</div>
-        {footer && <div className="ui-modal-footer">{footer}</div>}
+        {/* 모든 모달의 우측 하단에는 항상 닫기 (2026-12-16) */}
+        <div className="ui-modal-footer">
+          {footer && withoutCloseButtons(footer)}
+          {onClose && (
+            <button type="button" className="ui-btn" onClick={onClose} disabled={busy}>닫기</button>
+          )}
+        </div>
       </div>
     </div>
   );

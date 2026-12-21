@@ -319,7 +319,7 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
           </div>
           {(diag?.steps || []).length > 0 && (
             <button type="button" className={`pl-tool-btn${guideOn ? ' is-on' : ''}`} onClick={() => { setGuideOn((v) => !v); setFinalMode(false) }}
-                    title="막고 있는 조건을 순서대로 하나씩 확인합니다">
+                    title="이상 조건을 순서대로 하나씩 확인합니다">
               {guideOn ? '점검 안내 끄기' : '차근차근 점검'}
             </button>
           )}

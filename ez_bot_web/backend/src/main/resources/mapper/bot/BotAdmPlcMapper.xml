@@ -391,7 +391,7 @@
         )
     </insert>
 
-    <!-- 디바이스의 출력들(분류 정보 포함) — 분류 순서, 렁 순서대로 -->
+    <!-- 디바이스의 출력들(분류 정보 포함) — 분류 순서, 줄 순서대로 -->
     <select id="getOutputsByDevice" parameterType="map" resultType="map">
         SELECT o.id AS outputId, o.category_id AS categoryId,
                c.category_code AS categoryCode, c.category_name AS categoryName,

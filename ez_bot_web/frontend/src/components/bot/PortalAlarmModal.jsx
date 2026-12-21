@@ -130,6 +130,8 @@ export default function PortalAlarmModal({ loginId, enabled = true }) {
         <div className="pam-foot">
           <button type="button" className="ui-btn" onClick={() => { markSeen(); navigate('/bot/adm/plc/alarmPlan?tab=hist'); }}>알람 이력</button>
           <button type="button" className="ui-btn ui-btn-primary" onClick={markSeen}>확인</button>
+          {/* 우측 하단 닫기는 항상 (2026-12-16) — 확인과 같이 알림창만 닫는다 */}
+          <button type="button" className="ui-btn" onClick={markSeen}>닫기</button>
         </div>
       </div>
     </div>

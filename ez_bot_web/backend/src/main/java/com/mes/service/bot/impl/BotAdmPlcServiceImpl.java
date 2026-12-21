@@ -486,7 +486,7 @@ public class BotAdmPlcServiceImpl implements BotAdmPlcService {
                     + String.join(", ", u.sampleSteps().stream().map(String::valueOf).toList())
                     + (u.count() > u.sampleSteps().size() ? " …" : "") + ")"));
             sb.append(String.join(", ", parts));
-            sb.append("\n해당 렁의 출력 ").append(incomplete).append("건은 조건이 불완전할 수 있어 표시해 두었습니다.")
+            sb.append("\n해당 줄의 출력 ").append(incomplete).append("건은 조건이 불완전할 수 있어 표시해 두었습니다.")
                     .append(" 명령을 등록한 뒤 [다시 파싱]하면 반영됩니다.");
         }
         return sb.toString();

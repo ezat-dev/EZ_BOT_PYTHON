@@ -1,0 +1,102 @@
+{
+  "facility": "CONT-01",
+  "holdRows": 10008,
+  "excludedRows": {
+    "FEW": 16
+  },
+  "disturbRows": 2014,
+  "zones": [
+    "가열존",
+    "세정조",
+    "침탄존",
+    "확산존"
+  ],
+  "horizons": {
+    "6h": {
+      "counts": {
+        "train": {
+          "rows": 5860,
+          "eventRows": 0,
+          "distinctEvents": 0
+        },
+        "valid": {
+          "rows": 2292,
+          "eventRows": 0,
+          "distinctEvents": 0
+        },
+        "test": {
+          "rows": 1856,
+          "eventRows": 0,
+          "distinctEvents": 0
+        }
+      },
+      "evaluable": false,
+      "note": "테스트 구간 서로 다른 사건 0건 < 기준 5건 — 평가 불가, 참고용",
+      "skipped": "학습 구간 정답이 한쪽뿐이라 분류 모델을 만들 수 없습니다."
+    },
+    "24h": {
+      "counts": {
+        "train": {
+          "rows": 5860,
+          "eventRows": 0,
+          "distinctEvents": 0
+        },
+        "valid": {
+          "rows": 2292,
+          "eventRows": 0,
+          "distinctEvents": 0
+        },
+        "test": {
+          "rows": 1856,
+          "eventRows": 0,
+          "distinctEvents": 0
+        }
+      },
+      "evaluable": false,
+      "note": "테스트 구간 서로 다른 사건 0건 < 기준 5건 — 평가 불가, 참고용",
+      "skipped": "학습 구간 정답이 한쪽뿐이라 분류 모델을 만들 수 없습니다."
+    },
+    "72h": {
+      "counts": {
+        "train": {
+          "rows": 5860,
+          "eventRows": 0,
+          "distinctEvents": 0
+        },
+        "valid": {
+          "rows": 2292,
+          "eventRows": 0,
+          "distinctEvents": 0
+        },
+        "test": {
+          "rows": 1856,
+          "eventRows": 0,
+          "distinctEvents": 0
+        }
+      },
+      "evaluable": false,
+      "note": "테스트 구간 서로 다른 사건 0건 < 기준 5건 — 평가 불가, 참고용",
+      "skipped": "학습 구간 정답이 한쪽뿐이라 분류 모델을 만들 수 없습니다."
+    }
+  },
+  "split": {
+    "train": {
+      "from": "2026-12-03 00:00",
+      "to": "2026-12-13 00:00",
+      "rows": 5860
+    },
+    "valid": {
+      "from": "2026-12-14 00:00",
+      "to": "2026-12-17 00:00",
+      "rows": 2292
+    },
+    "test": {
+      "from": "2026-12-18 00:00",
+      "to": "2026-12-21 00:00",
+      "rows": 1856
+    }
+  },
+  "rollingReference": {
+    "note": "사건이 없어 참고 평가도 할 수 없습니다."
+  }
+}

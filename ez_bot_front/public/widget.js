@@ -80,11 +80,13 @@
       justify-content: flex-end;
     }
     #ez-chat-modal-close {
-      padding: 8px 20px;
-      background: #f44336;
-      color: white;
-      border: none;
-      border-radius: 6px;
+      padding: 6px 16px;
+      background: #fff;
+      color: #222;
+      border: 1px solid #c3c8ce;
+      border-bottom-color: #9fa6ae;
+      border-radius: 3px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.14), inset 0 1px 0 #fff;
       cursor: pointer;
       font-size: 14px;
       font-family: sans-serif;
@@ -122,7 +124,7 @@
 
   const closeBtn = document.createElement('button');
   closeBtn.id = 'ez-chat-modal-close';
-  closeBtn.innerHTML = '✕ 닫기';
+  closeBtn.innerHTML = '닫기';
   closeBtn.onclick = () => {
     overlay.classList.remove('active')
     modalBody.innerHTML = ''

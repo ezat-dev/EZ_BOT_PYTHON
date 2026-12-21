@@ -80,6 +80,13 @@ export default function ChatbotWidget({ userId = 'guest' }) {
   const [modal, setModal] = useState(null); // 확대창에 넘길 데이터
   const modalRef = useRef(null);
   modalRef.current = modal;
+  // 2026-12-16: 확대창 닫기(닫기·X·바깥 누르기) — PLC 입출력 모달이면 대화창에 알려 "지금 켜져 있는 신호" 목록을 다시 띄우게 한다
+  const closeModal = () => {
+    if (modalRef.current?.tableType === 'plc_io') {
+      chatFrameRef.current?.contentWindow?.postMessage({ type: 'EZ_BOT_MODAL_CLOSED', tableType: 'plc_io' }, '*');
+    }
+    setModal(null);
+  };
 
   // ── 사용자 설정(아이콘 크기·창 크기) / 전역 아이콘 이미지 ──
   useEffect(() => {
@@ -246,6 +253,7 @@ export default function ChatbotWidget({ userId = 'guest' }) {
             rows: msg.rows,
             components: msg.components,
             tableType: msg.type === 'OPEN_FAQ_TABLE_MODAL' ? 'faq_table' : msg.tableType,
+            relist: msg.relist,   // 최근 생산현황 LOT 표 — 고른 뒤 표를 다시 띄울지 (2026-12-16)
           });
           break;
         case 'EZ_BOT_MODAL_READY':
@@ -253,7 +261,7 @@ export default function ChatbotWidget({ userId = 'guest' }) {
           if (modalWin && modalRef.current) modalWin.postMessage(modalRef.current, '*');
           break;
         case 'EZ_BOT_CLOSE_MODAL':
-          setModal(null);
+          closeModal();
           break;
         case 'EZ_BOT_MODAL_ACTION':
           // 확대창에서 고른 행 → 원래 대화창으로 중계하고 확대창은 닫는다
@@ -309,7 +317,7 @@ export default function ChatbotWidget({ userId = 'guest' }) {
       </div>
 
       {modal && (
-        <div className="ezbw-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}>
+        <div className="ezbw-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
           {/* PLC 입출력(래더) 모달은 래더가 넓어서 더 크게 연다 */}
           <div className={`ezbw-modal-box${modal.tableType === 'plc_io' ? ' is-wide' : ''}`}>
             <iframe ref={modalFrameRef} title="EZ BOT 확대" src={`${CHAT_UI_URL}/?mode=modal&userId=${encodeURIComponent(userId)}&ui=modern`} />

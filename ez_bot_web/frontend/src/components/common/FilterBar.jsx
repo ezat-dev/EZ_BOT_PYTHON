@@ -12,15 +12,17 @@ import { IconSearch } from '@tabler/icons-react';
  * fields 항목:
  *   { name, label, type: 'text' | 'select' | 'date', options: [{ value, label }], placeholder, width }
  *   { name, label, render: (value, setValue) => <커스텀 입력칸 /> }   // 설비 셀렉트 등
+ * intro: 조회 줄 맨 위에 한 줄 전체로 그리는 설명(선택, 2026-12-21 추론모델 화면 — 회색 설명이 잘 안 보여 여기로).
  * 텍스트칸에서 Enter를 치면 onSearch가 불린다. 셀렉트는 바꾸는 즉시 조회하지 않는다(원본과 같다).
  */
-export default function FilterBar({ fields, values, onChange, onSearch, right, searchLabel = '조회' }) {
+export default function FilterBar({ fields, values, onChange, onSearch, right, intro, searchLabel = '조회' }) {
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) onSearch?.();
   };
 
   return (
     <div className="ui-filter-bar">
+      {intro && <div className="ui-filter-intro">{intro}</div>}
       {fields.map((f) => {
         const value = values[f.name] ?? '';
         const setValue = (v) => onChange(f.name, v);

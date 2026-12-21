@@ -32,8 +32,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  *       다른 출력은 모두 아래 사유로 설명돼야 하고, 그 외(단일출력 + AND/OR)는 레퍼런스와 똑같아야 한다.
  *       <ul>
  *         <li>① 비대칭 비교(&gt; &lt; &gt;= &lt;=)</li>
- *         <li>② 같은 렁의 두 번째 이후 출력 / MPS 분기</li>
- *         <li>③ 레퍼런스가 무시하던 명령(LDP, MEP, INV, BMOVP …)이 렁 안이나 바로 앞 렁에 있음 / MC 구간</li>
+ *         <li>② 같은 줄의 두 번째 이후 출력 / MPS 분기</li>
+ *         <li>③ 레퍼런스가 무시하던 명령(LDP, MEP, INV, BMOVP …)이 줄 안이나 바로 앞 줄에 있음 / MC 구간</li>
  *       </ul>
  *   </li>
  * </ol>
@@ -137,7 +137,7 @@ class LadderParserGoldenTest {
         for (String[] f : FILES) {
             List<LadderRow> rows = rowsByCategory.get(f[0]);
             List<ParsedOutput> legacy = LegacyPythonParser.parse(rows);
-            // 사유 판단(앞 출력과 같은 렁인지 등)에 같은 객체를 써야 하므로 한 번만 파싱해서 걸러 쓴다
+            // 사유 판단(앞 출력과 같은 줄인지 등)에 같은 객체를 써야 하므로 한 번만 파싱해서 걸러 쓴다
             List<ParsedOutput> fixedAll = fixed(f[0]);
             List<ParsedOutput> fixed = fixedAll.stream().filter(o -> LEGACY_OUTPUTS.contains(o.controlType())).toList();
             assertEquals(legacy.size(), fixed.size(), f[0] + " OUT/SET/RST 출력 수");
@@ -179,7 +179,7 @@ class LadderParserGoldenTest {
      * 지목한 디바이스 확인.
      * <ul>
      *   <li>M601 — 단일출력 + AND/OR만 쓴다 → 레퍼런스와 같아야 한다.</li>
-     *   <li>M302 — 출력 2개 중 MAIN의 RST는 단순 렁이라 같아야 하고,
+     *   <li>M302 — 출력 2개 중 MAIN의 RST는 단순 줄이라 같아야 하고,
      *       DATA의 SET은 MRD 분기(②)라 레퍼런스(같은 비교를 자기 자신과 AND한 모양)와 달라야 맞다.</li>
      * </ul>
      */
@@ -201,7 +201,7 @@ class LadderParserGoldenTest {
             String[] got = m302Got.get(i);
             assertEquals(ref[0] + "|" + ref[1], got[0] + "|" + got[1], "M302 #" + i + " 종류/분류");
             if ("MAIN".equals(got[1])) {
-                assertEquals(ref[2], got[2], "M302 RST(MAIN) — 단순 렁이라 같아야 함");
+                assertEquals(ref[2], got[2], "M302 RST(MAIN) — 단순 줄이라 같아야 함");
             } else {
                 assertFalse(ref[2].equals(got[2]), "M302 " + got[0] + "(" + got[1] + ") — 분기 출력이라 달라야 함");
             }
@@ -228,11 +228,11 @@ class LadderParserGoldenTest {
         int idx = fixedAll.indexOf(o);
         if (idx > 0 && Objects.equals(fixedAll.get(idx - 1).startStepNo(), o.startStepNo())) why.add("②연속출력");
         if (rangeHas(rows, o.startStepNo(), o.endStepNo(), BRANCH_INSTR::contains)) why.add("②MPS분기");
-        if (rangeHas(rows, o.startStepNo(), o.endStepNo(), i -> !LEGACY_KNOWN.contains(i))) why.add("③신규명령(렁)");
+        if (rangeHas(rows, o.startStepNo(), o.endStepNo(), i -> !LEGACY_KNOWN.contains(i))) why.add("③신규명령(줄)");
         Integer prevEnd = idx > 0 ? fixedAll.get(idx - 1).endStepNo() : Integer.valueOf(-1);
         if (o.startStepNo() != null && prevEnd != null
                 && rangeHas(rows, prevEnd + 1, o.startStepNo() - 1, i -> !LEGACY_KNOWN.contains(i))) {
-            why.add("③신규명령(앞렁)");
+            why.add("③신규명령(앞줄)");
         }
         if (inMasterControl(rows, o.endStepNo())) why.add("③MC구간");
         return why;

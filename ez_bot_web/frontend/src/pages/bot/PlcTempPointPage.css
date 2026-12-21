@@ -18,7 +18,7 @@
 }
 .ui-theme .tp-table th:last-child, .ui-theme .tp-table td:last-child { border-right: none; }
 .ui-theme .tp-table thead th {
-  background: var(--grp) !important; color: var(--grp-t) !important; font-weight: bold; height: 28px;
+  background: var(--hd) !important; color: var(--hd-t) !important; font-weight: bold; height: 28px;
   border-color: #cfdedf;
 }
 .ui-theme .tp-table tbody tr { cursor: pointer; }
@@ -69,7 +69,7 @@
 .ui-theme .tp-result-h { font-weight: bold; margin-bottom: 4px; }
 .ui-theme .tp-result table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
 .ui-theme .tp-result td, .ui-theme .tp-result th { border: 1px solid #e3e6e9; padding: 3px 8px; text-align: left; background: #fff; }
-.ui-theme .tp-result th { background: var(--grp) !important; color: var(--grp-t) !important; position: static; }
+.ui-theme .tp-result th { background: var(--hd) !important; color: var(--hd-t) !important; position: static; }
 .ui-theme .tp-foot-del { margin-right: auto; }
 
 /* 2026-12-07 설비 파라미터 — 보기 전환(파라미터 | 설정값 쓰기 이력) · 구분 거르기 · [설정값 변경] */

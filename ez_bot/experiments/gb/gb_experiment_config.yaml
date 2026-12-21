@@ -1,0 +1,48 @@
+# 부스팅(Gradient Boosting) 오프라인 실험 설정 (2026-12-21)
+# 요청서: ez_bot/fererence/claude-code-prompt-gb-experiment.md 6번
+# 부스팅 키 이름은 추론모델관리 화면(ai_model_store.PARAMS["BOOSTING"])과 같게 둔다.
+
+random_state: 1
+
+boosting:
+  learning_rate: 0.05
+  max_iter: 1000            # 상한. 실제 회차는 검증 구간 오차가 가장 낮은 지점으로 정한다
+  max_depth: 3
+  early_stopping: false     # sklearn 자동 조기 종료는 검증 구간을 무작위로 떼므로 쓰지 않는다
+  n_iter_no_change: 20      # 직접 정할 때 참고만(보고서에 기록)
+  learning_rate_candidates: [0.05, 0.1]   # 검증 구간에서 고른다
+
+split: [0.6, 0.2, 0.2]      # 시간순 학습 / 검증 / 테스트 (무작위 분할 안 씀)
+
+hardness:
+  target: surf_hrc_avg      # 최종검사 표면경도 평균(HRC) — 측정은 모두 HRC
+  insp_type: 최종
+  min_batches: 200          # 학습 건수가 이보다 적으면 "평가 불가, 참고용"
+  min_coverage: 0.9         # 배치 시간 중 1분 온도 기록이 이 비율 이상인 배치만
+  hold_band: 5.0            # |현재값 - 설정값| 이 이 안인 분 = 유지 시간
+  cool_window_min: 10       # 강온 속도 = 이 길이(분) 이동 기울기 중 가장 빠른 하강
+  min_per_product: 5        # 품목별 MAE 는 테스트 건수가 이보다 적으면 "참고 불가"
+  clear_gain: 0.10          # 부스팅 MAE 가 기준2·Ridge 중 낮은 쪽보다 10% 이상 낮아야 "이점 있음"
+  ridge_alphas: [0.1, 1.0, 10.0, 100.0]
+
+temp_alarm:
+  bucket_min: 10            # 10분 요약 행
+  categories: [TEMP]        # 온도 항목만(CP·속도 제외)
+  horizons_h: [6, 24, 72]
+  default_horizon_h: 24
+  min_events: 5             # 테스트 구간 서로 다른 사건 수가 이보다 적으면 "평가 불가, 참고용"
+  min_events_zone: 3        # 존별 결과는 이보다 적으면 "참고 불가"
+  episode_gap_min: 10       # 기준 이탈 분이 이 간격 안이면 같은 사건으로 묶는다
+  recovery_h: 2             # 사건이 끝난 뒤 이 시간은 학습·평가에서 뺀다(복구 구간)
+  alarm_lookback_h: 24      # "최근 알람 수" = 직전 이 시간의 사건 시작 수
+  state_delta: 2.0          # 10분 안 설정값 변화가 이 안이면 유지
+  disturb_slope: 3.0        # 설정값이 그대로인데 현재값 기울기(℃/10분)가 이보다 크면 "외란" 표시
+  zero_eps: 0.5             # 정지 판정(현재값·설정값 0)
+  restart_hours: 2          # 정지 뒤 재가동 직후 제외
+  thresholds: [0.1, 0.2, 0.3, 0.5, 0.7]
+  # 기존 추세 규칙 재생 — notice.range_conditions 와 같은 상수(코드에서 읽어 덮어씀)
+  rule:
+    points: 15
+    min_points: 5
+    min_move: 0.2
+    within_min: 30          # 배너 설정 STANDARD.withinMin (추출 때 실제 값으로 덮어씀)

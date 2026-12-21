@@ -1,0 +1,175 @@
+{
+  "facility": "BATCH-01",
+  "rows": 133,
+  "features": [
+    "weight",
+    "hold_CP",
+    "avg_소입유조",
+    "hold_소입유조",
+    "cool_소입유조",
+    "hold_템퍼링",
+    "prod(범주형)"
+  ],
+  "split": {
+    "train": {
+      "n": 80,
+      "from": "2026-11-30 15:53",
+      "to": "2026-12-10 21:17"
+    },
+    "valid": {
+      "n": 27,
+      "from": "2026-12-11 00:14",
+      "to": "2026-12-14 06:07"
+    },
+    "test": {
+      "n": 26,
+      "from": "2026-12-14 09:17",
+      "to": "2026-12-17 18:08"
+    }
+  },
+  "trainN": 80,
+  "trainValidN": 107,
+  "evaluable": false,
+  "verdictNote": "학습 건수 107건 < 기준 200건 — 평가 불가, 참고용",
+  "ridgeAlpha": 0.1,
+  "boosting": {
+    "learning_rate": 0.05,
+    "iterations": 17,
+    "validMAE": 0.318
+  },
+  "results": {
+    "기준1 전체 평균": {
+      "MAE": 0.488,
+      "RMSE": 0.572,
+      "judgeAccuracy": 100.0,
+      "passPredFail": 0,
+      "failPredPass": 0,
+      "actualFail": 0
+    },
+    "기준2 품목별 평균": {
+      "MAE": 0.471,
+      "RMSE": 0.56,
+      "judgeAccuracy": 100.0,
+      "passPredFail": 0,
+      "failPredPass": 0,
+      "actualFail": 0
+    },
+    "기준3 Ridge": {
+      "MAE": 0.463,
+      "RMSE": 0.55,
+      "judgeAccuracy": 100.0,
+      "passPredFail": 0,
+      "failPredPass": 0,
+      "actualFail": 0
+    },
+    "부스팅": {
+      "MAE": 0.472,
+      "RMSE": 0.569,
+      "judgeAccuracy": 100.0,
+      "passPredFail": 0,
+      "failPredPass": 0,
+      "actualFail": 0
+    }
+  },
+  "perProduct": [
+    {
+      "prod": "FB0820-CB",
+      "n": 2,
+      "ref": false,
+      "기준1 전체 평균": 0.15,
+      "기준2 품목별 평균": 0.15,
+      "기준3 Ridge": 0.184,
+      "부스팅": 0.152
+    },
+    {
+      "prod": "FB1030-CB",
+      "n": 5,
+      "ref": true,
+      "기준1 전체 평균": 0.533,
+      "기준2 품목별 평균": 0.512,
+      "기준3 Ridge": 0.504,
+      "부스팅": 0.534
+    },
+    {
+      "prod": "FB1230-CB",
+      "n": 2,
+      "ref": false,
+      "기준1 전체 평균": 0.4,
+      "기준2 품목별 평균": 0.4,
+      "기준3 Ridge": 0.355,
+      "부스팅": 0.328
+    },
+    {
+      "prod": "FB1440-CB",
+      "n": 8,
+      "ref": true,
+      "기준1 전체 평균": 0.359,
+      "기준2 품목별 평균": 0.365,
+      "기준3 Ridge": 0.373,
+      "부스팅": 0.338
+    },
+    {
+      "prod": "HB1025-CB",
+      "n": 7,
+      "ref": true,
+      "기준1 전체 평균": 0.702,
+      "기준2 품목별 평균": 0.691,
+      "기준3 Ridge": 0.666,
+      "부스팅": 0.687
+    },
+    {
+      "prod": "HB1650-CB",
+      "n": 2,
+      "ref": false,
+      "기준1 전체 평균": 0.562,
+      "기준2 품목별 평균": 0.417,
+      "기준3 Ridge": 0.403,
+      "부스팅": 0.566
+    }
+  ],
+  "importance": [
+    {
+      "feature": "weight",
+      "mean": 0.0207,
+      "std": 0.0076
+    },
+    {
+      "feature": "hold_소입유조",
+      "mean": 0.0025,
+      "std": 0.0035
+    },
+    {
+      "feature": "prod",
+      "mean": 0.0018,
+      "std": 0.0033
+    },
+    {
+      "feature": "cool_소입유조",
+      "mean": 0.0,
+      "std": 0.0001
+    },
+    {
+      "feature": "hold_템퍼링",
+      "mean": 0.0,
+      "std": 0.0
+    },
+    {
+      "feature": "avg_소입유조",
+      "mean": -0.0007,
+      "std": 0.0026
+    },
+    {
+      "feature": "hold_CP",
+      "mean": -0.0077,
+      "std": 0.006
+    }
+  ],
+  "gainVsBest": -1.9,
+  "verdict": "이 데이터에서는 이점 없음",
+  "targetStd": {
+    "train+valid": 0.517,
+    "test": 0.583
+  },
+  "pointStdMean": 0.272,
+  "ngInTest": 0
+}

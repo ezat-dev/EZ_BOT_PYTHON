@@ -86,7 +86,7 @@
   text-align: left; vertical-align: middle; white-space: nowrap; color: #222;
 }
 .ui-theme .ptol-table th:last-child, .ui-theme .ptol-table td:last-child { border-right: none; }
-.ui-theme .ptol-table thead th { height: 29px; background: var(--grp); color: var(--grp-t); font-weight: bold; border-color: #cfdedf; }
+.ui-theme .ptol-table thead th { height: 29px; background: var(--hd); color: var(--hd-t); font-weight: bold; border-color: var(--hd-line); }
 .ui-theme .ptol-table .is-r { text-align: right; }
 .ui-theme .ptol-table .is-c { text-align: center; }
 .ui-theme .ptol-table tr.is-off td { color: #aaa; }

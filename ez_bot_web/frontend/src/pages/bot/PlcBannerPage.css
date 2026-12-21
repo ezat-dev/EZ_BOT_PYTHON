@@ -13,7 +13,7 @@
 
 /* 머리글 띠 — 테마색 */
 .ui-theme .nt-root .ui-side-table thead th,
-.ui-theme .nt-root .nt-table thead th { background: var(--grp); color: var(--grp-t); font-weight: bold; }
+.ui-theme .nt-root .nt-table thead th { background: var(--hd); color: var(--hd-t); font-weight: bold; }
 
 .ui-theme .nt-sub { font-weight: normal; color: #666; font-size: 12px; }
 .ui-theme .nt-empty { color: #999; text-align: center; padding: 14px 8px; font-size: 12px; }

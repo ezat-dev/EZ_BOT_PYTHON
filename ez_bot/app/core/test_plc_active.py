@@ -32,7 +32,7 @@ class SinceTest(unittest.TestCase):
         self.assertIsNone(pa.on_since([(10, 3)], "ALARM"))          # 시작 때 이미 켜짐 — 발생 시각 모름
 
     def test_ago(self):
-        self.assertEqual(pa.ago_text(None), "24시간 넘게 켜져 있음")
+        self.assertEqual(pa.ago_text(None), "24시간 넘게 ON")
         self.assertEqual(pa.ago_text(1000 - 300, now=1000), "5분 전부터")
         self.assertEqual(pa.ago_text(1000 - 7500, now=1000), "2시간 5분 전부터")
 
@@ -70,6 +70,25 @@ class OnIoTargetsTest(unittest.TestCase):
         self.assertEqual(items[0]["kindText"], "출력")
         self.assertEqual(items[1]["kindText"], "비트")
         self.assertTrue(items[0]["hasLadder"])
+
+
+class AlarmFilterTest(unittest.TestCase):
+    """2026-12-16 PLC 입출력 첫 목록에서 알람 빼기 — 래더 ALARM 프로그램 + 이름"""
+    def test_alarm_names(self):
+        for c in ("ALARM   RESET", "경보정지GOT PB", "대차운전 오버런(?) HS", "진공펌프OIL 교환HS", "UC24 CH-1 ERROR RESET"):
+            self.assertTrue(pa.is_alarm_name(c), c)
+        for c in ("PATTERN READ    FINISH  TL", "T-F'CE BLOWER ON TB", "OT extDRCURTAIN FLAME   ON LED", None, ""):
+            self.assertFalse(pa.is_alarm_name(c), c)
+
+    def test_alarm_program_devices(self):
+        seen = {}
+
+        def q(sql, params):
+            seen["sql"], seen["p"] = sql, params
+            return [{"device": "b829"}, {"device": "Y10C"}]
+        self.assertEqual(pa.alarm_program_devices(7, query=q), {"B829", "Y10C"})
+        self.assertIn("LIKE '%ALARM%'", seen["sql"])
+        self.assertEqual(seen["p"], {"p": 7})
 
 
 if __name__ == "__main__":

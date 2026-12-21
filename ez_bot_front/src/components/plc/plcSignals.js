@@ -4,36 +4,25 @@
  *   주소 표기는 "주소(코멘트)" — 서버 ladder_diagnosis.render_signals 와 같은 규칙.
  */
 
-/** 게이트웨이 정규화 값 {ok, on, value, current} → "켜짐" / "꺼짐" / "350" / "값 없음" */
+/** 게이트웨이 정규화 값 {ok, on, value, current} → "ON" / "OFF" / "350" / "값 없음" */
 export function plcValueText(e) {
   if (!e || !e.ok) return '값 없음'
   const parts = []
-  if (typeof e.on === 'boolean') parts.push(e.on ? '켜짐' : '꺼짐')
+  if (typeof e.on === 'boolean') parts.push(e.on ? 'ON' : 'OFF')
   const num = e.current ?? e.value
   if (num !== undefined && num !== null) parts.push(parts.length ? `현재값 ${num}` : String(num))
   return parts.join(', ') || '값 없음'
 }
 
-const named = (s) => `${s.device}(${s.comment || '코멘트 없음'})`
 
-/** 대화창 말풍선 문구 — 결론 → [막고 있는 조건] → [주의] → [설명] → [부품매뉴얼] → [다음 단계]
+/** 대화창 말풍선 문구 — 결론 → [주의] → [설명] → [부품매뉴얼] → [다음 단계]
  *  2026-12-15: 칸 제목 + 들여쓰기로 나눈다 (PlcText 가 줄·들여쓰기 그대로 그린다) */
 export function plcSummaryText(d) {
-  const values = d?.values || {}
-  const val = (dev) => values[dev] ?? values[String(dev).toUpperCase()]
   const lines = []
   if (d?.parts?.notice) lines.push(d.parts.notice, '')
   lines.push(d?.parts?.conclusion || String(d?.answer || '').split('\n')[0])
 
-  const blocked = (d?.signals || []).filter((s) => s.blocked)
-  if (blocked.length) {
-    lines.push('', `[막고 있는 조건 ${blocked.length}개]`)
-    blocked.forEach((s) => {
-      const need = s.need === 'on' ? ' → 켜져야 함' : s.need === 'off' ? ' → 꺼져야 함' : ''
-      lines.push(`  [막음] ${named(s)}`)
-      lines.push(`      지금 ${plcValueText(val(s.device))}${need}${s.via ? ` · ${s.via}의 조건` : ''}`)
-    })
-  }
+  // 2026-12-16: [이상 조건] 칸은 뺐다 — 결론에 이상 조건이 ON/OFF로 이미 나온다 (사용자 요청)
   const hints = d?.io?.hints || []
   if (hints.length) {
     lines.push('', '[주의]')

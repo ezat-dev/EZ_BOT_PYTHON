@@ -312,7 +312,7 @@ export default function SysSyncSchedulePage() {
                     <col style={{ width: 100 }} /><col style={{ width: 72 }} /><col style={{ width: 86 }} /><col style={{ width: 124 }} />
                   </colgroup>
                   <thead>
-                    <tr><th>설비</th><th>원천 DB</th><th>주기</th><th>최대 건수</th><th>마지막 성공</th><th>최근 결과</th><th>이어받기</th><th>실행</th></tr>
+                    <tr><th>설비</th><th>기준 DB</th><th>주기</th><th>최대 건수</th><th>마지막 성공</th><th>최근 결과</th><th>이어받기</th><th>실행</th></tr>
                   </thead>
                   <tbody>
                     {sel.items.map((r) => {
@@ -363,7 +363,7 @@ export default function SysSyncSchedulePage() {
                 <div className="ssch-log-title">최근 실행 이력</div>
                 <table className="smap-table ssch-log">
                   <colgroup><col style={{ width: 150 }} /><col style={{ width: 150 }} /><col style={{ width: 100 }} /><col style={{ width: 90 }} /><col style={{ width: 80 }} /><col style={{ width: 80 }} /><col /></colgroup>
-                  <thead><tr><th>실행 시각</th><th>설비</th><th>원천 DB</th><th>건수</th><th>결과</th><th>실행</th><th>오류</th></tr></thead>
+                  <thead><tr><th>실행 시각</th><th>설비</th><th>기준 DB</th><th>건수</th><th>결과</th><th>실행</th><th>오류</th></tr></thead>
                   <tbody>
                     {!logs.length && <tr><td colSpan={7} className="smap-empty">이력이 없습니다.</td></tr>}
                     {logs.map((l, i) => (

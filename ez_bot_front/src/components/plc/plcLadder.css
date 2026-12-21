@@ -232,7 +232,7 @@
 .ez-plc .ld-body::-webkit-scrollbar-thumb { background: var(--pl-line2); border-radius: 4px; }
 .ez-plc .ld-scroll { width: max-content; min-width: 100%; padding: 12px 14px 10px; }
 
-/* 렁: 좌우 전원선 사이에 조건 → 코일 */
+/* 줄: 좌우 전원선 사이에 조건 → 코일 */
 .ez-plc .ld-rung {
   display: flex; align-items: flex-start; min-width: max-content;
   border-left: 3px solid var(--ld-rail); border-right: 3px solid var(--ld-rail);

@@ -124,7 +124,7 @@ body.bd-resizing, body.bd-resizing * { cursor: col-resize !important; user-selec
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
 }
 .ui-theme .bd-hd-table thead th {
-  position: sticky; top: 0; z-index: 1; background: var(--grp) !important; color: var(--grp-t) !important;
+  position: sticky; top: 0; z-index: 1; background: var(--hd) !important; color: var(--hd-t) !important;
   font-weight: bold; border-color: #cfdedf; height: 24px;
 }
 .ui-theme .bd-hd-table tbody tr { cursor: pointer; }

@@ -1,0 +1,100 @@
+/* 추론모델관리 (2026-12-21) — 그라데이션·그림자·애니메이션 없음(요청서 8번). 표 머리글은 공통 --hd(차콜).
+   설명 글씨는 회색 대신 검정 계열(#1f2328 / #333)로 — 사용자 요청 "회색이라 잘 안 보임". */
+.aim-pager { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 0 2px; font-size: 13px; }
+
+/* ===== 조회 줄 위 모델 설명 ===== */
+.aim-intro { display: flex; flex-direction: column; gap: 3px; }
+.aim-intro-title { font-size: 15px; font-weight: 700; color: #111; margin-bottom: 2px; }
+.aim-intro-title span { font-size: 12px; font-weight: 400; color: #333; margin-left: 6px; }
+.aim-intro-row { display: grid; grid-template-columns: 70px 1fr; gap: 8px; font-size: 13px; color: #1f2328; }
+.aim-intro-row b { font-weight: 700; }
+
+/* ===== 등록/수정 모달 — 구역마다 왼쪽 이름·설명, 오른쪽 입력 ===== */
+.aim-form { display: flex; flex-direction: column; max-height: 70vh; overflow-y: auto; padding-right: 4px; }
+.aim-block { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid #e1e4e8; }
+.aim-block:first-child { padding-top: 0; }
+.aim-block:last-child { border-bottom: 0; }
+.aim-block-head b { display: block; font-size: 14px; color: #111; }
+.aim-block-head p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: #333; }
+.aim-block-body { min-width: 0; }
+.aim-form .ui-form-hint, .aim-test .ui-form-hint { color: #444; }
+.aim-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.aim-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; }
+
+.aim-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; padding-top: 4px; }
+.aim-checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.aim-checks label.is-off, .aim-feats label.is-off { color: #8a8f94; cursor: not-allowed; }
+
+.aim-feats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.aim-feats label { display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px; border: 1px solid #e1e4e8; cursor: pointer; font-size: 13px; }
+.aim-feats label:has(input:checked) { border-color: #3f4a52; background: #f6f7f8; }
+.aim-feats input { margin-top: 3px; }
+.aim-feats span { display: flex; flex-direction: column; }
+.aim-feats em { font-style: normal; font-size: 12px; color: #333; }
+.aim-feats label.is-off em { color: #8a8f94; }
+
+.aim-ptable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.aim-ptable th, .aim-ptable td { padding: 6px 8px; border-bottom: 1px solid #eceef1; vertical-align: top; text-align: left; color: #1f2328; }
+.aim-ptable th { width: 140px; font-weight: 600; padding-top: 11px; }
+.aim-ptable td:last-child { font-size: 12px; line-height: 1.5; padding-top: 10px; }
+.aim-ptable-in { width: 170px; }
+.aim-ptable-in input, .aim-ptable-in select { width: 100%; }
+
+.aim-empty { font-size: 12px; color: #333; padding: 4px 0; }
+.aim-table { width: 100%; font-size: 12px; }
+.aim-table thead th, .aim-table tbody th { background: var(--hd, #3f4a52); color: var(--hd-t, #fff); border-color: var(--hd-line, #3f4a52); }
+.aim-table td.num { text-align: right; white-space: nowrap; }
+.aim-audit { word-break: break-all; font-size: 11px; }
+
+/* ===== 도움말 ===== */
+.aim-sec { font-weight: 700; font-size: 13px; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #d7dbe0; color: #111; }
+.aim-help { font-size: 13px; line-height: 1.65; color: #1f2328; }
+.aim-help ul, .aim-help ol { margin: 0 0 4px 18px; padding: 0; }
+.aim-help-sum { margin: 0 0 6px; font-weight: 600; }
+.aim-flow li { margin-bottom: 2px; }
+.aim-help-p { font-size: 12px; color: #1f2328; margin: 8px 0 0; line-height: 1.6; }
+
+/* ===== 테스트 실행 ===== */
+.aim-test { display: flex; flex-direction: column; gap: 10px; max-height: 78vh; overflow-y: auto; padding-right: 4px; }
+.aim-cond { width: 100%; border-collapse: collapse; font-size: 13px; }
+.aim-cond th, .aim-cond td { border: 1px solid #d7dbe0; padding: 6px 10px; text-align: left; }
+.aim-cond th { background: var(--hd, #3f4a52); color: var(--hd-t, #fff); width: 80px; font-weight: 600; white-space: nowrap; }
+.aim-cond td { color: #111; }
+
+.aim-period { display: flex; flex-direction: column; gap: 8px; border: 1px solid #d7dbe0; padding: 10px 12px; }
+.aim-range { display: grid; grid-template-columns: 90px 210px 16px 210px 1fr; align-items: center; gap: 6px; font-size: 13px; }
+.aim-range b { color: #111; }
+.aim-range span { text-align: center; }
+.aim-range .ui-form-error { grid-column: 2 / -1; }
+.aim-range.has-error input { border-color: #c0392b; }
+.aim-opts { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; padding-top: 4px; border-top: 1px dashed #e1e4e8; }
+.aim-opt { display: flex; flex-direction: column; gap: 3px; font-size: 13px; padding-top: 6px; }
+.aim-opt b { color: #111; }
+.aim-opt-in { display: flex; align-items: center; gap: 5px; }
+.aim-opt-in input { width: 80px; }
+.aim-opt-hint { font-size: 12px; color: #333; }
+.aim-opt.has-error input { border-color: #c0392b; }
+.aim-run { margin-left: auto; align-self: center; min-width: 90px; }
+.aim-period-note { font-size: 12px; color: #1f2328; }
+
+.aim-err-box, .aim-warn { border: 1px solid #d9b26b; background: #fffaf0; padding: 6px 10px; font-size: 12px; color: #1f2328; }
+.aim-err-box { border-color: #d98b8b; background: #fff5f5; }
+.aim-latest { display: flex; align-items: center; gap: 12px; font-size: 13px; flex-wrap: wrap; color: #111; }
+.aim-latest b { font-size: 15px; }
+.aim-latest-th { font-size: 12px; color: #333; }
+.aim-lv { color: #111; background: #fff; border: 1px solid #888; }
+.aim-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 10px; font-size: 12px; }
+.aim-metrics > div { display: flex; flex-direction: column; border: 1px solid #d7dbe0; padding: 5px 8px; }
+.aim-metrics span { color: #333; }
+.aim-metrics b { color: #111; }
+.aim-chart-wrap { border: 1px solid #d7dbe0; background: #fff; }
+.aim-chart { display: block; width: 100%; height: auto; }
+.aim-legend { display: flex; gap: 16px; padding: 4px 10px 6px; font-size: 12px; color: #1f2328; }
+.aim-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.aim-legend i { display: inline-block; width: 14px; height: 10px; }
+.aim-legend .sw-line { height: 2px; background: #3f4a52; }
+.aim-legend .sw-stop { background: #d5d9de; }
+.aim-legend .sw-rst { background: #eceef1; border: 1px solid #d5d9de; }
+.aim-legend .sw-alarm { width: 4px; background: #6b7178; }
+.aim-feat td { white-space: nowrap; }
+.aim-feat thead th { text-align: center; }

@@ -92,11 +92,23 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
     # ✅ 2026-12-08: 이 PLC에 I/O도면을 올렸으면 막힌 X/Y가 나오는 도면 줄을 붙인다 (없으면 래더만)
     try:
         from app.core import plc_io_doc
-        io_shown = [i for i in io.get("items") or [] if i.get("blocked") or i.get("self")]   # shown(설명 목록)과 이름이 겹치지 않게
-        devs = [i["device"] for i in io_shown] or [d for d in [(lf.get("node") or {}).get("device") for lf, _ in roots] + [dev] if plc_io_master.is_io_address(d)]
+        io_items = io.get("items") or []
+        io_shown = [i for i in io_items if i.get("blocked") or i.get("self")]   # shown(설명 목록)과 이름이 겹치지 않게
+        # ✅ 2026-12-16: 막힌 X/Y만이 아니라 답변에 나온 관련 X/Y(줄의 나머지 X/Y·관련 신호·대상 주소)도 도면에 있으면 붙인다.
+        #    순서: 막힌/대상 → 나머지 I/O → 관련 신호 → 뿌리 조건·대상 → 줄 안 X/Y (도면에 나온 것만 앞에서부터 붙는다)
+        cand = ([i["device"] for i in io_shown] + [i.get("device") for i in io_items]
+                + [s.get("device") for s in signals or []]
+                + [(lf.get("node") or {}).get("device") for lf, _ in roots] + [dev]
+                + list(plc_io_master.tree_io_devices(res) or []))
+        devs, seen_dev = [], set()
+        for d in cand:
+            if d and plc_io_master.is_io_address(d) and str(d).upper() not in seen_dev:
+                seen_dev.add(str(d).upper())
+                devs.append(d)
         if devs:
             doc = await asyncio.to_thread(plc_io_doc.lookup, plc["id"], devs, getattr(db, "_q", None))
-            names = {i["device"]: i.get("comment") for i in io_shown}
+            names = {i["device"]: i.get("comment") for i in io_items if i.get("device")}
+            names.update({s["device"]: s.get("comment") for s in signals or [] if s.get("device") and s.get("comment") and not names.get(s["device"])})
             if doc.get("found") and any(not names.get(d) for d in doc["found"]):
                 # ✅ 2026-12-15: I/O 목록이 비어 대상 주소로 찾은 경우에도 래더 코멘트로 이름을 붙인다 ("Y263 (코멘트 없음)" 방지)
                 try:
@@ -141,7 +153,7 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
         "warnings": body.get("warnings") or [],
         "ladder": views.get(dev) or source.get_device(plc["id"], dev),   # 모달에 그릴 대상 디바이스의 조건 트리
         "values": values,                                                # 게이트웨이 정규화 값 (모달 점등용)
-        "io": io,                                                        # 막힌 X/Y(펼침) + 렁의 나머지 X/Y(접음)
+        "io": io,                                                        # 막힌 X/Y(펼침) + 줄의 나머지 X/Y(접음)
         "steps": steps,                                                  # 점검 단계 [{no, kind, device, text, hint, via, …}]
         "signals": signals,                                              # 관련 신호 [{device, comment, group, need, blocked, via, target}]
         "parts": parts,                                                  # 답변 칸별 텍스트 {notice?, conclusion, signals, ladder, io, ioDoc?}

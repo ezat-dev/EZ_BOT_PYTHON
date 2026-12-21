@@ -19,7 +19,7 @@ const BTN = { background: '#fff', color: '#222', border: '1px solid #c3c8ce', bo
 const STATUS = {
   ok: { mark: '✔', text: '정상 확인' },
   bad: { mark: '✖', text: '이상 발견' },
-  recheck: { mark: '!', text: '다시 확인 — 정상이라 했지만 여전히 막고 있습니다' },
+  recheck: { mark: '!', text: '다시 확인 — 정상이라 했지만 여전히 이상입니다' },
 }
 
 /** 진단 결과 → 확인할 실제 신호 [{device, comment, need, hint, via, viaComment, kind}] (같은 주소는 한 번) */
@@ -80,7 +80,7 @@ export default function PlcCheckList({ diag, checks = {}, resolved = [], onMark,
             </div>
             {!folded && g.items.map((s) => {
               const st = checks[s.device]
-              const need = s.need === 'on' ? '켜져 있어야 함' : s.need === 'off' ? '꺼져 있어야 함' : ''
+              const need = s.need === 'on' ? 'ON 필요' : s.need === 'off' ? 'OFF 필요' : ''
               const name = s.comment ? `${s.device}(${s.comment})` : s.device
               return (
                 <div key={s.device} style={{ ...c.item, ...(st === 'ok' ? c.itemOk : {}) }}>

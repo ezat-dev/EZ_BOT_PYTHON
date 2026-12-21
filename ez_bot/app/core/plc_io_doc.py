@@ -1,5 +1,5 @@
 """
-plc_io_doc.py — 진단 답변에 "올린 I/O도면" 내용을 붙인다 (2026-12-08 사용자 요청)
+plc_io_doc.py — 진단 답변에 "업로드한 I/O도면" 내용을 붙인다 (2026-12-08 사용자 요청)
   · PLC 프로그램(래더)만 있으면 래더 기준으로만 답한다(이 모듈은 아무것도 붙이지 않는다).
   · 그 PLC에 I/O도면(PLC관리 › I/O도면 관리, uploaded_files.doc_type='I/O도면', ref_id=PLC id)이 있으면
     막고 있는 X/Y 주소가 나오는 도면 줄을 찾아 "[I/O도면]" 칸으로 붙인다 — 어느 파일 몇 쪽인지 함께.
@@ -13,8 +13,9 @@ import time
 from app.core.ladder_eval import name_of
 
 DOC_TYPE = "I/O도면"
-MAX_DEVICES = 4          # 도면을 찾아 붙이는 주소 수
-MAX_LINES = 2            # 주소 하나당 붙이는 도면 줄 수
+MAX_DEVICES = 10         # 도면을 찾아 붙이는 주소 수 (2026-12-16: 4 → 10, 막힌 주소만이 아니라 답변의 관련 주소도)
+MAX_CANDIDATES = 40      # 도면에서 찾아볼 후보 주소 수(관련 주소 전부 — 래더 한 줄 규모면 충분)
+MAX_LINES = 2           # 주소 하나당 붙이는 도면 줄 수
 MAX_LINE_LEN = 160
 CACHE_SEC = 300
 
@@ -115,12 +116,15 @@ def find_lines(devices, chunks, names=None):
 
 def lookup(plc_id, devices, query=None):
     """PLC의 I/O도면에서 주소들의 줄을 찾는다 → {"files": [...], "found": {...}} (도면이 없으면 files 빈 목록)"""
-    devs = [d for d in devices if _dev_key(d)][:MAX_DEVICES]
+    # 2026-12-16: 후보는 넓게(답변의 관련 주소 전부) 찾고, 도면에 실제로 나온 주소만 앞에서부터 MAX_DEVICES 개 붙인다
+    #   (예전엔 후보를 먼저 4개로 잘라서 도면에 있는 주소가 빠질 수 있었다). 순서 = 넘겨준 순서(막힌 주소 먼저)
+    devs = [d for d in devices if _dev_key(d)][:MAX_CANDIDATES]
     files = files_for_plc(plc_id, query=query)
     if not files or not devs:
         return {"files": files, "found": {}}
     names = {str(f["id"]): f["filename"] for f in files}
-    return {"files": files, "found": find_lines(devs, _chunks([f["id"] for f in files]), names)}
+    found = find_lines(devs, _chunks([f["id"] for f in files]), names)
+    return {"files": files, "found": dict(list(found.items())[:MAX_DEVICES])}
 
 
 def render(doc, comments=None):
@@ -130,7 +134,7 @@ def render(doc, comments=None):
     found = doc.get("found") or {}
     if not found:
         return ""
-    lines = ["[I/O도면 — 올린 도면에서 찾은 내용]"]
+    lines = ["[I/O도면 — 업로드한 도면에서 찾은 내용]"]
     for dev, hits in found.items():
         lines.append(f"• {name_of(dev, (comments or {}).get(dev))}")
         for h in hits:

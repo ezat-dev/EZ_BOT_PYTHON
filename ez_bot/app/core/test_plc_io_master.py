@@ -51,12 +51,20 @@ class RootLeavesTest(unittest.TestCase):
     def test_conclusion_prefers_io_signal(self):
         res = diag(BLOCKED)
         c = io.conclusion(res, io.root_leaves(res))
-        self.assertTrue(c.startswith("결론: X"))
+        lines = c.split("\n")
+        self.assertEqual(lines[0], "결론")
+        self.assertTrue(lines[1].startswith("X"))          # 현장 신호(X/Y) 먼저
+        self.assertIn("— 이상 (ON 필요)", c)
         self.assertIn("M601", c)
+        self.assertEqual(lines[-1], "조건이 맞지 않습니다.")
+        self.assertNotIn("켜져", c)
 
-    def test_no_conclusion_when_on(self):
+    def test_conclusion_when_on(self):
         res = diag({**BLOCKED, "M601": {"ok": True, "on": True}})
-        self.assertIsNone(io.conclusion(res, io.root_leaves(res)))
+        c = io.conclusion(res, io.root_leaves(res))
+        self.assertTrue(c.startswith("결론\nM601"))
+        self.assertIn(" ON\n", c)
+        self.assertTrue(c.endswith("조건이 맞습니다."))
 
 
 class BuildIoTest(unittest.TestCase):
@@ -80,7 +88,7 @@ class BuildIoTest(unittest.TestCase):
         self.assertIn("이 신호를 쓰는 내부 신호: M302(자동 준비)", text)
         # 꺼져서 막힌 입력은 X21 하나 — 켜져서 막힌 X20E 는 COM 판단에 넣지 않는다
         self.assertEqual(len(data["hints"]), 1)
-        self.assertIn("X21만 꺼져 있다면 센서·배선", data["hints"][0])
+        self.assertIn("X21만 OFF라면 센서·배선", data["hints"][0])
 
     def test_same_com_hint(self):
         items = [{"device": d, "blocked": True, "need": "on", "point": {"com_group": "슬롯1 COM", "power_group": "P"}}
@@ -96,7 +104,7 @@ class BuildIoTest(unittest.TestCase):
         res = {"device": "X21", "comment": None, "found": False, "value": 0, "outputs": []}
         data = io.build_io(res, [], self.points)
         text = io.compose(res, "X21는 출력으로 사용되는 곳이 없습니다.", data, [])
-        self.assertTrue(text.startswith("결론: X21(자동 준비 입력)은(는) 래더가 켜는 출력이 아니라 현장 신호"))
+        self.assertTrue(text.startswith("결론\nX21(자동 준비 입력) OFF\n래더가 ON하는 출력이 아니라 현장 신호"))
         self.assertIn("[I/O — 현장 점검]", text)
 
 
@@ -105,7 +113,7 @@ class ServiceIoTest(unittest.IsolatedAsyncioTestCase):
         r = await diagnose_device(PLC_CODE, "M601", gateway=FakeGateway(BLOCKED), db=LadderDb(query=full_query),
                                   store=FakeStore(), max_llm=0)
         a = r["answer"]
-        self.assertTrue(a.startswith("결론: "))
+        self.assertTrue(a.startswith("결론\n"))
         self.assertLess(a.index("[래더 — 조건]"), a.index("[I/O — 현장 점검]"))
         self.assertEqual([i["device"] for i in r["io"]["items"] if i["blocked"]], ["X21", "X20E"])
 

@@ -42,7 +42,7 @@ public enum InstructionRole {
     MASTER_ON,
     /** 마스터 컨트롤 해제 (MCR) */
     MASTER_OFF,
-    /** 응용명령 (MOV, BMOVP, +, FLT, END …) — 조건 트리에는 넣지 않고 렁 끝으로 본다 */
+    /** 응용명령 (MOV, BMOVP, +, FLT, END …) — 조건 트리에는 넣지 않고 줄 끝으로 본다 */
     APPLICATION,
     /** 아무 영향 없음 (NOP 등) */
     IGNORE

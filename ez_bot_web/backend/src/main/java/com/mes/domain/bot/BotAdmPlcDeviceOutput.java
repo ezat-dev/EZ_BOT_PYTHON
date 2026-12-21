@@ -13,7 +13,7 @@ public class BotAdmPlcDeviceOutput {
     private String device;
     private String control_type;  // OUT/SET/RST/FF/PLS/PLF
     private Long category_id;
-    private String section;  // 렁 설명
+    private String section;  // 줄 설명
     private Integer start_step_no;
     private Integer end_step_no;
     private String incomplete_yn;  // Y/N

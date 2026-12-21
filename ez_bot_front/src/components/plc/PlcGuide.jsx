@@ -10,7 +10,7 @@ import { isPhysicalStep } from './plcCheckSync'
  *             [네, 확인했어요] → 다음 단계 / [여기가 이상해요] → 원인 후보로 정리 / [건너뛰기]
  *   끝     : "모든 단계를 확인했습니다. 문제가 계속되나요?" → [다시 진단하기] / [계속됩니다]
  *
- * 단계 목록은 서버(ladder_diagnosis.build_check_steps)가 만든다 — 대상 렁의 막힌 조건 → 그 조건을 켜는 렁 → …
+ * 단계 목록은 서버(ladder_diagnosis.build_check_steps)가 만든다 — 대상 줄의 막힌 조건 → 그 조건을 켜는 줄 → …
  * 래더에는 지금 단계 주소가 강조되고(onFocus), 그 단계로 가는 릴레이는 자동으로 펼쳐진다.
  * ⚠️ 읽기 전용 — PLC에 아무것도 쓰지 않는다. "확인했어요"는 사람의 확인 기록일 뿐이다.
  */
@@ -121,7 +121,7 @@ export default function PlcGuide({ steps, target, values, busy, onFocus, onRedia
             <div style={g.cardTop}>
               <span style={g.no}>{step.no}</span>
               <span style={g.tag}>{[GROUP_TAG[step.group], KIND_TAG[step.kind]].filter(Boolean).join(' · ')}</span>
-              {step.via && <span style={g.via}>↳ {step.via}{step.viaComment ? `(${step.viaComment})` : ''}을(를) 켜는 조건</span>}
+              {step.via && <span style={g.via}>↳ {step.via}{step.viaComment ? `(${step.viaComment})` : ''}을(를) ON하는 조건</span>}
               {step.where && <span style={g.where}>{step.where}</span>}
             </div>
             <div style={g.text}>{step.text}</div>
@@ -190,7 +190,7 @@ export default function PlcGuide({ steps, target, values, busy, onFocus, onRedia
 
       {phase === 'resolved' && (
         <div style={{ ...g.card, ...g.cardOk }}>
-          <div style={g.text}>다시 진단해 보니 막고 있던 조건이 모두 풀렸습니다.</div>
+          <div style={g.text}>다시 진단해 보니 이상 조건이 모두 정상이 되었습니다.</div>
           <div style={g.hint}>최종 출력 {target?.device} 가 동작하는지 현장에서 확인하세요.</div>
         </div>
       )}

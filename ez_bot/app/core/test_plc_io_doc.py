@@ -25,8 +25,21 @@ class IoDocTest(unittest.TestCase):
     def test_render(self):
         doc = {"files": [{"id": 76}], "found": {"X40": [{"file": "침탄로.pdf", "page": 3, "text": "X040 PB1 운전 버튼"}]}}
         txt = d.render(doc, {"X40": "운전 PB"})
-        self.assertIn("[I/O도면", txt)
+        self.assertIn("[I/O도면 — 업로드한 도면에서 찾은 내용]", txt)
+        self.assertNotIn("올린 도면", txt)
         self.assertIn("X040 PB1 운전 버튼  (침탄로.pdf 3쪽)", txt)
+
+    def test_lookup_keeps_only_addresses_in_drawing(self):
+        """2026-12-16: 관련 주소를 넓게 넘겨도 도면에 나온 주소만, 넘긴 순서대로 붙는다"""
+        orig = d._chunks
+        try:
+            d._chunks = lambda ids: [("X040 PB1 운전 버튼\nY263 SV25 솔레노이드", 2, "76")]
+            r = d.lookup(5, ["Y263", "X999", "M100", "X40"],
+                         query=lambda sql, p: [{"id": 76, "filename": "침탄로.pdf"}])
+        finally:
+            d._chunks = orig
+        self.assertEqual(list(r["found"]), ["Y263", "X40"])
+        self.assertEqual(r["found"]["Y263"][0]["page"], 3)
 
     def test_lookup_no_files(self):
         r = d.lookup(5, ["X40"], query=lambda sql, p: [])

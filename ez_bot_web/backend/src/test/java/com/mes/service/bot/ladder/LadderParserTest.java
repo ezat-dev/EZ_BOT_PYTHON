@@ -53,7 +53,7 @@ class LadderParserTest {
         assertEquals("AND(CONTACT X0, CONTACT X1)", out.get(0).tree().toString());
         assertEquals("AND(CONTACT X0, CONTACT X2)", out.get(1).tree().toString());
         assertEquals("AND(CONTACT X0, NOT_CONTACT X3)", out.get(2).tree().toString());
-        out.forEach(o -> assertEquals(10, o.startStepNo(), "같은 렁"));
+        out.forEach(o -> assertEquals(10, o.startStepNo(), "같은 줄"));
     }
 
     @Test
@@ -62,14 +62,14 @@ class LadderParserTest {
                 "0|LD|X0", "1|RST|L1024", "2|RST|M410", "3|AND|X1", "4|OUT|Y1");
         assertEquals("CONTACT X0", out.get(0).tree().toString());
         assertEquals("CONTACT X0", out.get(1).tree().toString(), "레퍼런스는 여기서 CONTACT M410(자기 자신)이 됐다");
-        assertEquals("AND(CONTACT X0, CONTACT X1)", out.get(2).tree().toString(), "출력 뒤 AND는 같은 렁의 연속");
+        assertEquals("AND(CONTACT X0, CONTACT X1)", out.get(2).tree().toString(), "출력 뒤 AND는 같은 줄의 연속");
     }
 
     @Test
     void loadAfterOutputStartsNewRung() {
         List<ParsedOutput> out = parse(
                 "0|LD|X0", "1|OUT|Y0", "2|LD|X1", "3|LD|X2", "4|ORB|", "5|OUT|Y1");
-        assertEquals("OR(CONTACT X1, CONTACT X2)", out.get(1).tree().toString(), "이전 렁의 X0이 섞이면 안 된다");
+        assertEquals("OR(CONTACT X1, CONTACT X2)", out.get(1).tree().toString(), "이전 줄의 X0이 섞이면 안 된다");
         assertEquals(0, out.get(0).startStepNo());
         assertEquals(2, out.get(1).startStepNo());
     }
@@ -78,7 +78,7 @@ class LadderParserTest {
     void applicationInstructionEndsRung() {
         LadderParseResult r = LadderParser.parse(rows(
                 "0|LD|X0", "1|BMOVP|R2000", "|  |R300", "3|LD|X1", "4|LD|X2", "5|ORB|", "6|OUT|Y0"), DICT);
-        assertEquals("OR(CONTACT X1, CONTACT X2)", r.outputs().get(0).tree().toString(), "BMOVP 렁의 X0이 ORB에 섞이면 안 된다");
+        assertEquals("OR(CONTACT X1, CONTACT X2)", r.outputs().get(0).tree().toString(), "BMOVP 줄의 X0이 ORB에 섞이면 안 된다");
         assertTrue(r.unknownInstructions().isEmpty());
     }
 
@@ -162,7 +162,7 @@ class LadderParserTest {
         List<ParsedOutput> out = parse("0|LDP|X0", "1|FF|Y0", "2|LD|X1", "3|PLS|M5");
         assertEquals("FF", out.get(0).controlType());
         assertEquals("PLS", out.get(1).controlType());
-        assertEquals("CONTACT X1", out.get(1).tree().toString(), "FF 뒤 LD는 새 렁");
+        assertEquals("CONTACT X1", out.get(1).tree().toString(), "FF 뒤 LD는 새 줄");
     }
 
     // ===================== 미등록 명령 =====================
@@ -183,10 +183,10 @@ class LadderParserTest {
         assertEquals(List.of(11, 20), r.unknownInstructions().get("LDP").sampleSteps());
 
         List<ParsedOutput> out = r.outputs();
-        assertTrue(out.get(0).incomplete(), "LDP가 빠진 렁");
-        assertTrue(out.get(1).incomplete(), "같은 렁의 연속 출력도");
-        assertFalse(out.get(2).incomplete(), "출력 뒤 LD로 깨끗하게 새 렁이 시작됨");
-        assertTrue(out.get(3).incomplete(), "LDP 자리만 남고 이전 렁 조건이 남아 있을 수 있어 불완전");
+        assertTrue(out.get(0).incomplete(), "LDP가 빠진 줄");
+        assertTrue(out.get(1).incomplete(), "같은 줄의 연속 출력도");
+        assertFalse(out.get(2).incomplete(), "출력 뒤 LD로 깨끗하게 새 줄이 시작됨");
+        assertTrue(out.get(3).incomplete(), "LDP 자리만 남고 이전 줄 조건이 남아 있을 수 있어 불완전");
         assertEquals(3, r.incompleteCount());
     }
 

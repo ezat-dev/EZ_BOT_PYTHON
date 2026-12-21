@@ -1,7 +1,7 @@
 /*
  * 래더 진단 답변의 "물리 층" — I/O 마스터(bot_adm_plc_io_point) 정보
  *   /api/chat/plc/diagnose 의 io = { items, hints, sample }
- *   · 막고 있는 X/Y(blocked)는 펼쳐서, 렁의 나머지 X/Y는 접어서 보여준다 (방향 문서: 막힌 말단만 펼친다)
+ *   · 막고 있는 X/Y(blocked)는 펼쳐서, 줄의 나머지 X/Y는 접어서 보여준다 (방향 문서: 막힌 말단만 펼친다)
  *   · I/O도면 데이터가 하나도 없는 PLC면 아무것도 그리지 않는다 — 래더 설명으로 끝
  */
 
@@ -12,12 +12,12 @@ const LABELS = [
   ['power_group', '전원'], ['output_path', '출력 경로'], ['check_note', '점검'],
 ]
 
-const state = (v) => (v === null || v === undefined ? '값 없음' : (v ? '켜짐' : '꺼짐'))
+const state = (v) => (v === null || v === undefined ? '값 없음' : (v ? 'ON' : 'OFF'))
 const named = (d, c) => (c ? `${d}(${c})` : d)
 
 function headline(i) {
-  if (i.need === 'on') return `켜져 있어야 하는데 ${state(i.value)}`
-  if (i.need === 'off') return `꺼져 있어야 하는데 ${state(i.value)}`
+  if (i.need === 'on') return `ON 필요, 지금 ${state(i.value)} (이상)`
+  if (i.need === 'off') return `OFF 필요, 지금 ${state(i.value)} (이상)`
   return `현재 ${state(i.value)}`
 }
 
@@ -65,7 +65,7 @@ export default function PlcIoPoints({ io }) {
       {(io.hints || []).map((h) => <div key={h} style={st.hint}>주의: {h}</div>)}
       {rest.length > 0 && (
         <details style={st.more}>
-          <summary style={st.summary}>이 명령의 다른 입출력 {rest.length}개 (막고 있지 않음)</summary>
+          <summary style={st.summary}>이 명령의 다른 입출력 {rest.length}개 (정상)</summary>
           {rest.map((i) => <Item key={i.device} item={i} />)}
         </details>
       )}

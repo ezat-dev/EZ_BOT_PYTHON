@@ -241,7 +241,7 @@ def describe(node) -> str:
         nm = name_of(node.get("device"), node.get("comment"))
         if edge_txt:
             return f"{'NOT ' if t == 'NOT_CONTACT' else ''}{nm} {edge_txt}"
-        return f"{nm} {'켜짐' if t == 'CONTACT' else '꺼짐'}"
+        return f"{nm} {'ON' if t == 'CONTACT' else 'OFF'}"
     if t == "COMPARE":
         left = name_of(node.get("device"), node.get("comment"))
         right = name_of(node.get("constValue"), node.get("constComment"))

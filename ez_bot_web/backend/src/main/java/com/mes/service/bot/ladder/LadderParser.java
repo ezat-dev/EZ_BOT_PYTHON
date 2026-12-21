@@ -20,11 +20,11 @@ import java.util.Map;
  * 미쓰비시 규칙대로 "S1 op S2"(예: AND&gt; R710 D710 → R710 &gt; D710)로 고치고 device=S1, compareOp, constValue=S2로 나눈다.
  * </p>
  *
- * <h3>② 한 렁의 출력이 여러 개일 때</h3>
+ * <h3>② 한 줄의 출력이 여러 개일 때</h3>
  * <p>
  * 레퍼런스는 출력마다 결과 스택과 MPS 스택을 모두 비워 분기 출력(MRD/MPP 뒤)과 연속 출력이 조건을 잃었다.
  * 출력 뒤에도 스택을 두고(연속 출력은 같은 조건), MRD/MPP는 저장한 조건으로 "현재 결과"를 바꿔 끼운다.
- * 새 렁은 "출력·응용명령 뒤, MPS가 비어 있을 때 오는 LD"로 판단해 그때 결과 스택을 비운다.
+ * 새 줄은 "출력·응용명령 뒤, MPS가 비어 있을 때 오는 LD"로 판단해 그때 결과 스택을 비운다.
  * </p>
  *
  * <h3>③ 레퍼런스가 무시하던 명령</h3>
@@ -33,13 +33,13 @@ import java.util.Map;
  *   <li>INV → NOT 노드, MEP/MEF → PULSE 노드.</li>
  *   <li>MC/MCR — MC의 조건을 MCR까지의 모든 출력에 AND로 붙인다.</li>
  *   <li>FF/PLS/PLF — 출력으로 잡는다.</li>
- *   <li>응용명령(MOV, BMOVP, +, FLT …) — 렁 끝으로 본다(다음 렁에 이전 조건이 섞이지 않게).</li>
+ *   <li>응용명령(MOV, BMOVP, +, FLT …) — 줄 끝으로 본다(다음 줄에 이전 조건이 섞이지 않게).</li>
  * </ul>
  *
  * <h3>미등록 명령</h3>
  * <p>
  * 사전에 없는 명령은 건너뛰고 건수·Step No.를 결과에 남긴다. 그 명령이 접점이었는지 응용명령이었는지 알 수 없으므로,
- * 그 렁부터 스택이 깨끗하게 다시 시작될 때까지 나온 출력은 incomplete(조건이 불완전할 수 있음)로 표시한다.
+ * 그 줄부터 스택이 깨끗하게 다시 시작될 때까지 나온 출력은 incomplete(조건이 불완전할 수 있음)로 표시한다.
  * </p>
  *
  * <p>스레드 안전하지 않다 — 파일 하나마다 {@link #parse}로 새 인스턴스를 쓴다.</p>
@@ -61,9 +61,9 @@ public final class LadderParser {
 
     private String currentSection = "";
     private Integer rungStartStep;
-    /** 직전 명령이 출력·응용명령이었는지 — 다음 LD가 새 렁인지 판단한다 */
+    /** 직전 명령이 출력·응용명령이었는지 — 다음 LD가 새 줄인지 판단한다 */
     private boolean afterTerminal;
-    /** 이 렁(스택이 깨끗하게 다시 시작된 뒤)에 미등록 명령이 있었는지 */
+    /** 이 줄(스택이 깨끗하게 다시 시작된 뒤)에 미등록 명령이 있었는지 */
     private boolean rungIncomplete;
 
     private LadderParser(List<LadderRow> rows, InstructionDictionary dictionary) {
@@ -130,7 +130,7 @@ public final class LadderParser {
 
     // ===================== 접점 =====================
 
-    /** LD 계열 — 새 블록을 연다. 출력 뒤 MPS가 비어 있으면 새 렁이라 이전 결과를 버린다. */
+    /** LD 계열 — 새 블록을 연다. 출력 뒤 MPS가 비어 있으면 새 줄이라 이전 결과를 버린다. */
     private void onLoad(LadderRow row, ConditionNode node) {
         if (afterTerminal && mpsStack.isEmpty()) {
             resultStack.clear();
@@ -230,7 +230,7 @@ public final class LadderParser {
 
     // ===================== 마스터 컨트롤(MC/MCR) =====================
 
-    /** MC N0 M10 — 현재 조건을 MCR N0까지의 모든 출력에 건다. 출력 자리 명령이라 렁 끝이다. */
+    /** MC N0 M10 — 현재 조건을 MCR N0까지의 모든 출력에 건다. 출력 자리 명령이라 줄 끝이다. */
     private void onMasterOn(LadderRow row) {
         if (!resultStack.isEmpty()) {
             masterControls.add(new MasterControl(row.device(), peek(resultStack), rungIncomplete));

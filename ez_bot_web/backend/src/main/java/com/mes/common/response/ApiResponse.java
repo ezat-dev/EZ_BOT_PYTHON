@@ -26,6 +26,11 @@ public class ApiResponse<T> {
         return new ApiResponse<>(false, code, message, null);
     }
 
+    /** 오류 + 부가 정보(예: 입력 칸별 오류 문구) — 2026-12-21 추론모델관리 */
+    public static <T> ApiResponse<T> error(String code, String message, T data) {
+        return new ApiResponse<>(false, code, message, data);
+    }
+
     public boolean isSuccess() {
         return success;
     }

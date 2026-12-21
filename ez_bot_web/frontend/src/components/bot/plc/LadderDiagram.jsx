@@ -31,7 +31,7 @@ export const LadderValueContext = createContext({ enabled: false, bit: () => und
 /** { display: 'easy' | 'symbol', editComment(device, comment) } */
 export const LadderSettingsContext = createContext({ display: 'easy' });
 
-/** 렁 하나 안에서 펼친 내부릴레이 목록 */
+/** 줄 하나 안에서 펼친 내부릴레이 목록 */
 const RungExpandContext = createContext(null);
 
 // ===================== 평가 =====================
@@ -107,11 +107,11 @@ function flat(node) {
 
 const OP_TEXT = { '=': '=', '<>': '≠', '>': '>', '<': '<', '>=': '≥', '<=': '≤' };
 
-// ===================== 렁 =====================
+// ===================== 줄 =====================
 
 /**
- * 출력 하나 = 렁 하나. 머리줄(종류·분류·렁 설명·Step·결과) + 래더 + 펼친 내부릴레이.
- * @param path 이 렁까지 펼쳐 온 디바이스들 — 다시 나오면 순환으로 보고 펼치지 않는다
+ * 출력 하나 = 줄 하나. 머리줄(종류·분류·줄 설명·Step·결과) + 래더 + 펼친 내부릴레이.
+ * @param path 이 줄까지 펼쳐 온 디바이스들 — 다시 나오면 순환으로 보고 펼치지 않는다
  * @param register (devices[]) => unregister — 값 받아 올 디바이스 등록(페이지가 주기적으로 조회)
  */
 export function LadderRung({ output, type, device, deviceComment, path, compact = false, register }) {
@@ -217,7 +217,7 @@ function NameLabel({ device, comment, link, open, onClick, onEdit }) {
   return (
     <span className={`ld-name${link ? ' is-link' : ''}`}
           onDoubleClick={onEdit && comment ? (e) => { e.stopPropagation(); onEdit(); } : undefined}>
-      <span className="ld-name-main" onClick={onClick} title={link ? '눌러서 이 신호를 켜고 끄는 조건 펼치기' : undefined}>
+      <span className="ld-name-main" onClick={onClick} title={link ? '눌러서 이 신호를 ON/OFF하는 조건 펼치기' : undefined}>
         {link && <span className="ld-name-arrow">{open ? '-' : '+'}</span>}
         {device}
       </span>
@@ -252,11 +252,11 @@ function Contact({ node }) {
   const raw = values.enabled ? values.bit(node.device) : undefined;
 
   const need = node.edge
-    ? (node.edge === 'RISING' ? (isNot ? '꺼지는 순간' : '켜지는 순간') : (isNot ? '켜지는 순간' : '꺼지는 순간'))
-    : (isNot ? '꺼져 있어야 함' : '켜져 있어야 함');
-  const kindTitle = `${isNot ? 'b접점(꺼져 있어야 통과)' : 'a접점(켜져 있어야 통과)'}${node.edge ? ` · ${node.edge === 'RISING' ? '상승' : '하강'} 펄스` : ''}`;
+    ? (node.edge === 'RISING' ? (isNot ? 'OFF되는 순간' : 'ON되는 순간') : (isNot ? 'ON되는 순간' : 'OFF되는 순간'))
+    : (isNot ? 'OFF 필요' : 'ON 필요');
+  const kindTitle = `${isNot ? 'b접점(OFF일 때 통과)' : 'a접점(ON일 때 통과)'}${node.edge ? ` · ${node.edge === 'RISING' ? '상승' : '하강'} 펄스` : ''}`;
   const title = [`${node.device}${node.comment ? ` — ${node.comment}` : ''}`, kindTitle,
-    canExpand ? '이름을 누르면 이 디바이스를 켜고 끄는 조건을 펼칩니다' : '',
+    canExpand ? '이름을 누르면 이 디바이스를 ON/OFF하는 조건을 펼칩니다' : '',
     cycle ? '이미 펼친 디바이스(순환참조 — 자기유지 등)라 더 펼치지 않습니다' : '',
     values.testMode && !node.edge ? '기호를 누르면 테스트 값이 바뀝니다' : ''].filter(Boolean).join('\n');
 
@@ -318,7 +318,7 @@ function Compare({ node }) {
       <span className={`ld-cmp-box${editable ? ' is-clickable' : ''}`}
             onClick={editable ? () => values.editNumber(node.device, node.comment) : undefined}>
         {state !== null
-          ? `${state ? '[맞음]' : '[막음]'} ${fmt(a)} ${op} ${fmt(b)}`
+          ? `${state ? '[정상]' : '[이상]'} ${fmt(a)} ${op} ${fmt(b)}`
           : display === 'easy' ? '비교 조건' : `${node.device} ${op} ${node.constValue ?? '?'}`}
       </span>
       {display === 'easy' && state === null && (shown !== undefined || b !== undefined) && (
@@ -345,12 +345,12 @@ function Marker({ label, text, kind }) {
 }
 
 const COIL_TEXT = {
-  OUT: ['', '켜짐'],
-  SET: ['S', '켜기(유지)'],
-  RST: ['R', '끄기'],
+  OUT: ['', 'ON'],
+  SET: ['S', 'ON(유지)'],
+  RST: ['R', 'OFF'],
   FF: ['FF', '반전'],
-  PLS: ['PLS', '1스캔 켜기'],
-  PLF: ['PLF', '1스캔 켜기'],
+  PLS: ['PLS', '1스캔 ON'],
+  PLF: ['PLF', '1스캔 ON'],
 };
 
 function Coil({ device, comment, type, state }) {
@@ -432,7 +432,7 @@ function TreeLeaf({ node }) {
             {node.comment || node.device} {op} {isConstant(node.constValue) ? node.constValue : (node.constComment || node.constValue)}
           </span>
         ) : <CommentLine onEdit={edit} />}
-        <span className="ht-leaf-state">{state === null ? '비교 조건' : `${state ? '[맞음]' : '[막음]'} ${fmt(a)} ${op} ${fmt(b)}`}</span>
+        <span className="ht-leaf-state">{state === null ? '비교 조건' : `${state ? '[정상]' : '[이상]'} ${fmt(a)} ${op} ${fmt(b)}`}</span>
       </div>
     );
   }
@@ -442,14 +442,14 @@ function TreeLeaf({ node }) {
   const canExpand = node.expandable && !cycle;
   const isOpen = canExpand && expand.open.includes(node.device);
   const need = node.edge
-    ? (node.edge === 'RISING' ? (isNot ? '꺼지는 순간' : '켜지는 순간') : (isNot ? '켜지는 순간' : '꺼지는 순간'))
-    : (isNot ? '꺼져 있어야 함' : '켜져 있어야 함');
+    ? (node.edge === 'RISING' ? (isNot ? 'OFF되는 순간' : 'ON되는 순간') : (isNot ? 'ON되는 순간' : 'OFF되는 순간'))
+    : (isNot ? 'OFF 필요' : 'ON 필요');
   const testable = values.testMode && !node.edge;
   return (
     <div className={`ht-leaf${isNot ? ' is-nc' : ''}${lampClass(state)}${cycle ? ' is-cycle' : ''}`}>
       <span className={`ht-leaf-addr${canExpand ? ' is-link' : ''}`}
             onClick={canExpand ? () => expand.toggle(node.device) : undefined}
-            title={canExpand ? '눌러서 이 신호를 켜고 끄는 조건 펼치기' : cycle ? '이미 펼친 디바이스(순환참조)' : undefined}>
+            title={canExpand ? '눌러서 이 신호를 ON/OFF하는 조건 펼치기' : cycle ? '이미 펼친 디바이스(순환참조)' : undefined}>
         {canExpand && <span className="ld-name-arrow">{isOpen ? '-' : '+'}</span>}
         {node.device}{edgeMark(node.edge)}
         {cycle && <span className="ht-cycle"> 순환</span>}

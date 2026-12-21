@@ -1,0 +1,876 @@
+{
+  "facility": "BATCH-01",
+  "holdRows": 6867,
+  "excludedRows": {
+    "FEW": 3743,
+    "RAMP": 682,
+    "IN_EVENT": 548,
+    "RECOVERY": 167,
+    "NOPROD": 13
+  },
+  "disturbRows": 1054,
+  "zones": [
+    "소입유조",
+    "침탄",
+    "템퍼링",
+    "확산"
+  ],
+  "horizons": {
+    "6h": {
+      "counts": {
+        "train": {
+          "rows": 4677,
+          "eventRows": 81,
+          "distinctEvents": 199
+        },
+        "valid": {
+          "rows": 1262,
+          "eventRows": 65,
+          "distinctEvents": 2
+        },
+        "test": {
+          "rows": 928,
+          "eventRows": 0,
+          "distinctEvents": 0
+        }
+      },
+      "evaluable": false,
+      "note": "테스트 구간 서로 다른 사건 0건 < 기준 5건 — 평가 불가, 참고용",
+      "boosting": {
+        "class_weight": "none",
+        "learning_rate": 0.1,
+        "iterations": 7,
+        "validAP": 0.0517,
+        "trainAP": 0.5602,
+        "testAP": null
+      },
+      "boostingByThreshold": [
+        {
+          "threshold": 0.1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        }
+      ],
+      "methods": {
+        "기준1 항상 정상": {
+          "ap": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        "기준2 기존 추세 규칙": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        "기준3 격리": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null,
+          "alertRule": "학습 점수 상위 5%"
+        },
+        "부스팅": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null,
+          "alertRule": "확률 0.5 이상"
+        }
+      },
+      "leakCheck": {
+        "shuffledLabelTestAP": null,
+        "testEventRate": 0.0
+      },
+      "zones": [
+        {
+          "zone": "소입유조",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 464,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "침탄",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 0,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "템퍼링",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 464,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "확산",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 0,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        }
+      ]
+    },
+    "24h": {
+      "counts": {
+        "train": {
+          "rows": 4677,
+          "eventRows": 438,
+          "distinctEvents": 199
+        },
+        "valid": {
+          "rows": 1262,
+          "eventRows": 169,
+          "distinctEvents": 2
+        },
+        "test": {
+          "rows": 928,
+          "eventRows": 0,
+          "distinctEvents": 0
+        }
+      },
+      "evaluable": false,
+      "note": "테스트 구간 서로 다른 사건 0건 < 기준 5건 — 평가 불가, 참고용",
+      "boosting": {
+        "class_weight": "none",
+        "learning_rate": 0.05,
+        "iterations": 283,
+        "validAP": 0.1987,
+        "trainAP": 0.7526,
+        "testAP": null
+      },
+      "boostingByThreshold": [
+        {
+          "threshold": 0.1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 674,
+          "alertGroups": 183,
+          "falseAlarmsPerWeek": 320.2,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 45,
+          "alertGroups": 45,
+          "falseAlarmsPerWeek": 78.8,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        }
+      ],
+      "methods": {
+        "기준1 항상 정상": {
+          "ap": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        "기준2 기존 추세 규칙": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        "기준3 격리": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null,
+          "alertRule": "학습 점수 상위 5%"
+        },
+        "부스팅": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null,
+          "alertRule": "확률 0.5 이상"
+        }
+      },
+      "leakCheck": {
+        "shuffledLabelTestAP": null,
+        "testEventRate": 0.0
+      },
+      "zones": [
+        {
+          "zone": "소입유조",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 464,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "침탄",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 0,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "템퍼링",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 464,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "확산",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 0,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        }
+      ]
+    },
+    "72h": {
+      "counts": {
+        "train": {
+          "rows": 4677,
+          "eventRows": 1270,
+          "distinctEvents": 199
+        },
+        "valid": {
+          "rows": 1262,
+          "eventRows": 169,
+          "distinctEvents": 2
+        },
+        "test": {
+          "rows": 928,
+          "eventRows": 0,
+          "distinctEvents": 0
+        }
+      },
+      "evaluable": false,
+      "note": "테스트 구간 서로 다른 사건 0건 < 기준 5건 — 평가 불가, 참고용",
+      "boosting": {
+        "class_weight": "balanced",
+        "learning_rate": 0.1,
+        "iterations": 918,
+        "validAP": 0.2428,
+        "trainAP": 0.9063,
+        "testAP": null
+      },
+      "boostingByThreshold": [
+        {
+          "threshold": 0.1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 784,
+          "alertGroups": 103,
+          "falseAlarmsPerWeek": 180.2,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 698,
+          "alertGroups": 141,
+          "falseAlarmsPerWeek": 246.8,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 646,
+          "alertGroups": 155,
+          "falseAlarmsPerWeek": 271.2,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 467,
+          "alertGroups": 189,
+          "falseAlarmsPerWeek": 330.8,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 221,
+          "alertGroups": 158,
+          "falseAlarmsPerWeek": 276.5,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        }
+      ],
+      "methods": {
+        "기준1 항상 정상": {
+          "ap": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        "기준2 기존 추세 규칙": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null
+        },
+        "기준3 격리": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 0,
+          "alertGroups": 0,
+          "falseAlarmsPerWeek": 0.0,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null,
+          "alertRule": "학습 점수 상위 5%"
+        },
+        "부스팅": {
+          "ap": null,
+          "precision": 0.0,
+          "recall": 0.0,
+          "alertRows": 467,
+          "alertGroups": 189,
+          "falseAlarmsPerWeek": 330.8,
+          "missedEvents": 0,
+          "detectedEvents": 0,
+          "leadHoursMedian": null,
+          "alertRule": "확률 0.5 이상"
+        }
+      },
+      "leakCheck": {
+        "shuffledLabelTestAP": null,
+        "testEventRate": 0.0
+      },
+      "zones": [
+        {
+          "zone": "소입유조",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 464,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 98,
+            "falseAlarmsPerWeek": 171.5,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "침탄",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 0,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "템퍼링",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 464,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 91,
+            "falseAlarmsPerWeek": 159.2,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        },
+        {
+          "zone": "확산",
+          "testEvents": 0,
+          "ref": false,
+          "rows": 0,
+          "eventRows": 0,
+          "boostingAP": null,
+          "boosting": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          },
+          "rule": {
+            "alertGroups": 0,
+            "falseAlarmsPerWeek": 0.0,
+            "missedEvents": 0,
+            "detectedEvents": 0,
+            "leadHoursMedian": null
+          }
+        }
+      ]
+    }
+  },
+  "split": {
+    "train": {
+      "from": "2026-12-03 00:00",
+      "to": "2026-12-13 00:00",
+      "rows": 4677
+    },
+    "valid": {
+      "from": "2026-12-14 00:00",
+      "to": "2026-12-17 00:00",
+      "rows": 1262
+    },
+    "test": {
+      "from": "2026-12-18 00:00",
+      "to": "2026-12-21 00:00",
+      "rows": 928
+    }
+  },
+  "rollingReference": {
+    "setting": "학습률 0.05, 반복 200, class_weight balanced (고정)",
+    "folds": {
+      "6h": [
+        {
+          "fold": 1,
+          "test": "12-10~12-12",
+          "testRows": 1698,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        },
+        {
+          "fold": 2,
+          "test": "12-13~12-15",
+          "testRows": 1258,
+          "eventRate": 5.2,
+          "distinctEvents": 2,
+          "boostingAP": 0.0451,
+          "ruleAP": 0.0517,
+          "baseAP": 0.0517,
+          "boosting@0.5": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "alertRows": 0
+          },
+          "rule": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "alertRows": 1
+          }
+        },
+        {
+          "fold": 3,
+          "test": "12-16~12-18",
+          "testRows": 755,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        },
+        {
+          "fold": 4,
+          "test": "12-19~12-21",
+          "testRows": 740,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        }
+      ],
+      "24h": [
+        {
+          "fold": 1,
+          "test": "12-10~12-12",
+          "testRows": 1698,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        },
+        {
+          "fold": 2,
+          "test": "12-13~12-15",
+          "testRows": 1258,
+          "eventRate": 21.5,
+          "distinctEvents": 2,
+          "boostingAP": 0.2083,
+          "ruleAP": 0.2154,
+          "baseAP": 0.2154,
+          "boosting@0.5": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "alertRows": 0
+          },
+          "rule": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "alertRows": 1
+          }
+        },
+        {
+          "fold": 3,
+          "test": "12-16~12-18",
+          "testRows": 755,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        },
+        {
+          "fold": 4,
+          "test": "12-19~12-21",
+          "testRows": 740,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        }
+      ],
+      "72h": [
+        {
+          "fold": 1,
+          "test": "12-10~12-12",
+          "testRows": 1698,
+          "eventRate": 22.6,
+          "distinctEvents": 0,
+          "boostingAP": 0.1998,
+          "ruleAP": 0.2277,
+          "baseAP": 0.2261,
+          "boosting@0.5": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "alertRows": 1
+          },
+          "rule": {
+            "precision": 42.9,
+            "recall": 0.8,
+            "alertRows": 7
+          }
+        },
+        {
+          "fold": 2,
+          "test": "12-13~12-15",
+          "testRows": 1258,
+          "eventRate": 35.3,
+          "distinctEvents": 2,
+          "boostingAP": 0.5483,
+          "ruleAP": 0.3529,
+          "baseAP": 0.3529,
+          "boosting@0.5": {
+            "precision": 55.8,
+            "recall": 89.4,
+            "alertRows": 711
+          },
+          "rule": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "alertRows": 1
+          }
+        },
+        {
+          "fold": 3,
+          "test": "12-16~12-18",
+          "testRows": 755,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        },
+        {
+          "fold": 4,
+          "test": "12-19~12-21",
+          "testRows": 740,
+          "eventRate": 0.0,
+          "distinctEvents": 0,
+          "note": "정답이 한쪽뿐 — 계산 안 함"
+        }
+      ]
+    }
+  }
+}

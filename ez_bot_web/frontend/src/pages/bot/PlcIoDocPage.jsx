@@ -162,7 +162,7 @@ export default function PlcIoDocPage() {
       <PageHeader
         desc={(
           <>
-            PLC별 I/O도면(입출력 할당표·결선도)을 올리고 열람합니다. 올린 도면은 그 PLC에 연결된 설비의 챗봇이
+            PLC별 I/O도면(입출력 할당표·결선도)을 업로드하고 열람합니다. 업로드한 도면은 그 PLC에 연결된 설비의 챗봇이
             {' '}&quot;3존 과온방지 입력 주소가 뭐야?&quot; 같은 질문에 답할 때 씁니다.
           </>
         )}
@@ -204,7 +204,7 @@ export default function PlcIoDocPage() {
           columns={columns}
           data={files}
           loading={loading}
-          placeholder={isAll ? '사용 중인 PLC에 올린 I/O도면이 없습니다.' : '이 PLC에 올린 I/O도면이 없습니다.'}
+          placeholder={isAll ? '사용 중인 PLC에 업로드한 I/O도면이 없습니다.' : '이 PLC에 업로드한 I/O도면이 없습니다.'}
           onRowDblClick={openView}
         />
       </Panel>

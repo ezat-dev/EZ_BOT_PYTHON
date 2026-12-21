@@ -14,7 +14,7 @@
 .ui-theme .pam-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
 .ui-theme .pam-table td { border-bottom: 1px solid #e3e6e9; padding: 6px 10px; color: #222; vertical-align: top; }
 .ui-theme .pam-group td {
-  position: sticky; top: 0; z-index: 1; background: var(--grp); color: var(--grp-t);
+  position: sticky; top: 0; z-index: 1; background: var(--hd); color: var(--hd-t);
   font-weight: bold; padding: 5px 10px;
 }
 .ui-theme .pam-table tr.is-fault td { background: var(--alarm-bg, #fdecea); }

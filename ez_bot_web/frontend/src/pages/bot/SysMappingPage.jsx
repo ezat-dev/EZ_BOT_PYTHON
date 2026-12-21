@@ -20,8 +20,8 @@ import './SysMappingPage.css';
  *
  *   왼쪽 위 : 설비 — "공통(설비 무관)"은 기준정보(bot_mst_*)처럼 설비를 가리지 않는 테이블용
  *   왼쪽    : 챗봇 테이블 목록 — 고른 설비 기준으로 연동됨/미연동, 다른 설비 등록 수
- *   오른쪽 위: 원천 DB · 원천 테이블 — 테이블×설비마다 한 번만 고른다(지금까지 모든 매핑이 원천 DB 하나를 썼다)
- *   오른쪽  : 챗봇 컬럼 ← 원천 컬럼. 원천 테이블이 여러 개인 경우(알람 등)만 줄별로 테이블을 바꾼다. 1:N 은 [+]
+ *   오른쪽 위: 기준 DB · 기준 테이블 — 테이블×설비마다 한 번만 고른다(지금까지 모든 매핑이 기준 DB 하나를 썼다)  (2026-12-21 화면 문구 "원천" → "기준", 사용자 요청)
+ *   오른쪽  : 챗봇 컬럼 ← 기준 컬럼. 기준 테이블이 여러 개인 경우(알람 등)만 줄별로 테이블을 바꾼다. 1:N 은 [+]
  *
  * 저장: 바뀐 줄만 — 이미 저장된 줄이 바뀌면 지우고 다시 넣는다(매핑 표에 수정 API가 없다).
  * 매핑을 처음 저장하면 서버가 동기화 설정(sync_config)을 기본값(수동)으로 만든다 → 주기는 동기화 스케줄 화면에서.
@@ -39,7 +39,7 @@ const tableText = (t) => t.tableName + (t.tableComment ? ` (${t.tableComment})` 
 const columnText = (c) => c.columnName + (c.columnComment ? ` (${c.columnComment})` : '');
 const sameFac = (a, b) => String(a ?? '') === String(b ?? '');
 
-/** 원천 컬럼 자동 추천 — 이름이 같음 > 코멘트가 같음 > 이름·코멘트에 서로 포함 */
+/** 기준 컬럼 자동 추천 — 이름이 같음 > 코멘트가 같음 > 이름·코멘트에 서로 포함 */
 function recommend(botColumn, botComment, cols) {
   const bn = norm(botColumn);
   const bc = norm(botComment);
@@ -100,7 +100,7 @@ export default function SysMappingPage() {
 
   useEffect(() => {
     admSysApi.tables('bot').then((d) => setBotTables(d ?? []), (e) => toast.error(getErrorMessage(e)));
-    // 원천으로 쓸 수 있는 출처 — DB 출처만(수집기·PLC API 제외)
+    // 기준으로 쓸 수 있는 출처 — DB 출처만(수집기·PLC API 제외)
     admSysApi.sources().then((list) => setSources((list ?? []).filter((s) => !['BIGDATA_API', 'PLC_API'].includes(s.sourceKind))),
       (e) => toast.error(getErrorMessage(e)));
     loadAllMaps();
@@ -134,7 +134,7 @@ export default function SysMappingPage() {
     return [...list].sort((a, b) => rank(a) - rank(b) || a.tableName.localeCompare(b.tableName));
   }, [botTables, tableSearch, tableStatus, showAll]);
 
-  // ===== 오른쪽: 원천 + 매핑 줄 =====
+  // ===== 오른쪽: 기준 + 매핑 줄 =====
   const [src, setSrc] = useState('');
   const [srcTable, setSrcTable] = useState('');
   const [rows, setRows] = useState([]);
@@ -150,7 +150,7 @@ export default function SysMappingPage() {
     try {
       const botColumns = (await admSysApi.columns('bot', table).catch(() => [])) ?? [];
       const saved = maps.filter((m) => m.tgtTable === table && sameFac(m.facCode, fac));
-      // 원천 DB·테이블 기본값 = 저장된 매핑에서 가장 많이 쓴 것
+      // 기준 DB·테이블 기본값 = 저장된 매핑에서 가장 많이 쓴 것
       const most = (key) => {
         const cnt = {};
         saved.forEach((m) => { if (m[key]) cnt[m[key]] = (cnt[m[key]] || 0) + 1; });
@@ -169,7 +169,7 @@ export default function SysMappingPage() {
         const base = { botColumn: col.columnName, botComment: col.columnComment || '', dirty: false };
         if (list.length) {
           list.forEach((m) => {
-            // 기본 원천 테이블과 같으면 비워 둔다(= 기본 테이블을 따름)
+            // 기본 기준 테이블과 같으면 비워 둔다(= 기본 테이블을 따름)
             next.push({ ...base, rowUid: nextUid(), dbId: m.id, mesTable: m.srcTable === t ? '' : m.srcTable, mesColumn: m.srcColumn });
             ensureColumns(m.srcDb, m.srcTable);
           });
@@ -197,7 +197,7 @@ export default function SysMappingPage() {
 
   const changeSrc = async (next) => {
     const mapped = rows.filter((r) => r.mesColumn).length;
-    if (mapped && !(await confirm(`원천 DB를 바꾸면 매핑된 ${mapped}개 컬럼을 새 원천 기준으로 다시 저장합니다. 계속할까요?`))) return;
+    if (mapped && !(await confirm(`기준 DB를 바꾸면 매핑된 ${mapped}개 컬럼을 새 기준 DB로 다시 저장합니다. 계속할까요?`))) return;
     setSrc(next);
     setSrcTable('');
     ensureTables(next);
@@ -241,9 +241,9 @@ export default function SysMappingPage() {
   const rowTable = (r) => r.mesTable || srcTable;
 
   const autoRecommend = async () => {
-    if (!src || !srcTable) { toast.info('원천 DB와 원천 테이블을 먼저 고르세요.'); return; }
+    if (!src || !srcTable) { toast.info('기준 DB와 기준 테이블을 먼저 고르세요.'); return; }
     const cols = await ensureColumns(src, srcTable);
-    if (!cols.length) { toast.error('원천 테이블의 컬럼을 읽지 못했습니다.'); return; }
+    if (!cols.length) { toast.error('기준 테이블의 컬럼을 읽지 못했습니다.'); return; }
     let filled = 0;
     setRows((list) => list.map((r) => {
       if (r.mesColumn || AUTO_COLS[r.botColumn]) return r;
@@ -254,7 +254,7 @@ export default function SysMappingPage() {
     }));
     setTimeout(() => toast[filled ? 'success' : 'info'](filled
       ? `${filled}개 컬럼을 추천했습니다(노란 줄). 확인 후 저장하세요.`
-      : '이름·코멘트가 맞는 원천 컬럼을 찾지 못했습니다.'), 0);
+      : '이름·코멘트가 맞는 기준 컬럼을 찾지 못했습니다.'), 0);
   };
 
   const save = async () => {
@@ -262,7 +262,7 @@ export default function SysMappingPage() {
     const dirty = rows.filter((r) => r.dirty);
     if (!dirty.length) { toast.info('바뀐 내용이 없습니다.'); return; }
     const inserts = dirty.filter((r) => r.mesColumn && rowTable(r));
-    if (inserts.length && !src) { toast.error('원천 DB를 고르세요.'); return; }
+    if (inserts.length && !src) { toast.error('기준 DB를 고르세요.'); return; }
     setSaving(true);
     try {
       for (const r of dirty.filter((x) => x.dbId)) {
@@ -348,7 +348,7 @@ export default function SysMappingPage() {
   return (
     <Page>
       <PageHeader
-        desc="챗봇 테이블마다 어느 MES(원천 DB)의 어느 테이블·컬럼에서 데이터를 가져올지 정합니다. 주기는 동기화 스케줄 화면에서."
+        desc="챗봇 테이블마다 어느 MES(기준 DB)의 어느 테이블·컬럼에서 데이터를 가져올지 정합니다. 주기는 동기화 스케줄 화면에서."
         actions={(
           <button type="button" className="ui-btn" onClick={() => navigate('/bot/adm/sys/syncSchedule')}>
             <IconCalendarTime size={15} />동기화 스케줄
@@ -407,7 +407,7 @@ export default function SysMappingPage() {
           <div className="ui-side-foot">{facHint}</div>
         </div>
 
-        {/* ── 오른쪽: 원천 + 매핑 ── */}
+        {/* ── 오른쪽: 기준 + 매핑 ── */}
         <div className="ui-main card">
           <div className="ui-main-h">
             <span className="smap-main-title">
@@ -435,17 +435,17 @@ export default function SysMappingPage() {
           ) : (
             <div className="smap-detail">
               <div className="smap-source-bar">
-                <label>원천 DB</label>
+                <label>기준 DB</label>
                 <select value={src} onChange={(e) => changeSrc(e.target.value)}>
                   <option value="">-- 선택 --</option>
                   {sources.map((s) => <option key={s.srcDb} value={s.srcDb}>{s.srcLabel} ({s.srcDb})</option>)}
                 </select>
-                <label>원천 테이블</label>
+                <label>기준 테이블</label>
                 <DatalistInput
                   className="smap-source-input"
                   options={srcTables.map((t) => ({ value: t.tableName, text: tableText(t) }))}
                   value={srcTable}
-                  placeholder={src ? (tablesBySrc[src] ? '입력해서 검색...' : '불러오는 중...') : '원천 DB 먼저'}
+                  placeholder={src ? (tablesBySrc[src] ? '입력해서 검색...' : '불러오는 중...') : '기준 DB 먼저'}
                   onSelect={changeSrcTable}
                 />
                 <div className="smap-source-actions">
@@ -454,7 +454,7 @@ export default function SysMappingPage() {
                     <IconEye size={14} />미리보기
                   </button>
                   <button type="button" className="ui-btn ui-btn-sm" disabled={!src || !srcTable} onClick={autoRecommend}
-                          title="이름·코멘트가 맞는 원천 컬럼을 빈 칸에 채웁니다">
+                          title="이름·코멘트가 맞는 기준 컬럼을 빈 칸에 채웁니다">
                     <IconSparkles size={14} />자동 추천
                   </button>
                   <button type="button" className="ui-btn ui-btn-sm" disabled={!copyCandidates.length}
@@ -470,7 +470,7 @@ export default function SysMappingPage() {
                     <col style={{ width: 210 }} /><col style={{ width: 28 }} /><col style={{ width: 220 }} /><col /><col style={{ width: 76 }} />
                   </colgroup>
                   <thead>
-                    <tr><th>챗봇 컬럼</th><th /><th>원천 테이블</th><th>원천 컬럼</th><th>관리</th></tr>
+                    <tr><th>챗봇 컬럼</th><th /><th>기준 테이블</th><th>기준 컬럼</th><th>관리</th></tr>
                   </thead>
                   <tbody>
                     {rows.map((r) => {
@@ -501,12 +501,12 @@ export default function SysMappingPage() {
                             {src ? (
                               <select className="smap-cell-input" value={r.mesTable || ''}
                                       onChange={(e) => { patchRow(r.rowUid, { mesTable: e.target.value, mesColumn: '' }); ensureColumns(src, e.target.value || srcTable); }}>
-                                <option value="">{srcTable ? `기본 (${srcTable})` : '-- 원천 테이블 --'}</option>
+                                <option value="">{srcTable ? `기본 (${srcTable})` : '-- 기준 테이블 --'}</option>
                                 {srcTables.filter((x) => x.tableName !== srcTable).map((x) => (
                                   <option key={x.tableName} value={x.tableName}>{x.tableName}</option>
                                 ))}
                               </select>
-                            ) : <input className="smap-cell-input" disabled placeholder="원천 DB 먼저" />}
+                            ) : <input className="smap-cell-input" disabled placeholder="기준 DB 먼저" />}
                           </td>
                           <td>
                             {src && t ? (
@@ -517,7 +517,7 @@ export default function SysMappingPage() {
                                 placeholder={cols ? '입력해서 검색...' : '불러오는 중...'}
                                 onSelect={(v) => patchRow(r.rowUid, { mesColumn: v, suggested: false })}
                               />
-                            ) : <input className="smap-cell-input" disabled placeholder="원천 테이블 먼저" />}
+                            ) : <input className="smap-cell-input" disabled placeholder="기준 테이블 먼저" />}
                           </td>
                           <td className="is-center">
                             <div className="smap-row-actions">
@@ -525,7 +525,7 @@ export default function SysMappingPage() {
                                 <IconX size={13} />
                               </button>
                               {first && (
-                                <button type="button" className="ui-btn ui-btn-sm smap-icon-btn" title="같은 챗봇 컬럼에 원천 컬럼 추가(1:N)" onClick={() => addRow(r.botColumn)}>
+                                <button type="button" className="ui-btn ui-btn-sm smap-icon-btn" title="같은 챗봇 컬럼에 기준 컬럼 추가(1:N)" onClick={() => addRow(r.botColumn)}>
                                   <IconPlus size={13} />
                                 </button>
                               )}

@@ -62,7 +62,7 @@
   color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
 }
 .ui-theme .au-table th:last-child, .ui-theme .au-table td:last-child { border-right: none; }
-.ui-theme .au-table thead th { position: sticky; top: 0; z-index: 2; background: var(--grp); color: var(--grp-t); font-weight: bold; height: 28px; }
+.ui-theme .au-table thead th { position: sticky; top: 0; z-index: 2; background: var(--hd); color: var(--hd-t); font-weight: bold; height: 28px; }
 .ui-theme .au-table tbody tr.is-alarm td { background: var(--alarm-bg, #fdecea); }
 .ui-theme .au-table tbody tr.is-sel td { background: var(--sel); font-weight: bold; }
 .ui-theme .au-table .is-r { text-align: right; }

@@ -295,7 +295,7 @@ export default function MstPlcFacilityPage() {
                 <div className="pf-hint">
                   · 순서: 챗봇이 "X20 뭐야?"처럼 주소를 물으면 1번 PLC부터 찾습니다.<br />
                   · PLC 등록·래더 업로드는 <b>PLC관리 &gt; PLC·래더 업로드</b>에서 합니다.<br />
-                  · [I/O도면]으로 올린 도면은 그 PLC에 연결된 모든 설비의 챗봇이 씁니다. 목록·보기·삭제는 <b>PLC관리 &gt; I/O도면 관리</b>.<br />
+                  · [I/O도면]으로 업로드한 도면은 그 PLC에 연결된 모든 설비의 챗봇이 씁니다. 목록·보기·삭제는 <b>PLC관리 &gt; I/O도면 관리</b>.<br />
                   · 연결을 빼면 그 PLC의 I/O도면도 이 설비 챗봇에서 더 이상 보이지 않습니다.
                 </div>
               </>

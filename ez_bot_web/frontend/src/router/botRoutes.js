@@ -31,6 +31,9 @@ import PlcDocPage from '../pages/bot/PlcDocPage';
 import PlcAlarmRulePage from '../pages/bot/PlcAlarmRulePage';
 import PlcAlarmPlanPage from '../pages/bot/PlcAlarmPlanPage';
 import MstPlcFacilityPage from '../pages/bot/MstPlcFacilityPage';
+import AiModelIsolationPage from '../pages/bot/AiModelIsolationPage';
+import AiModelRandomPage from '../pages/bot/AiModelRandomPage';
+import AiModelBoostingPage from '../pages/bot/AiModelBoostingPage';
 
 // EZ BOT 관리 포털(BotLayout) 하위 화면.
 // 경로와 권한은 constants/botMenu.js 한곳에서 오고, 여기서는 화면 key → 컴포넌트만 정한다.
@@ -63,6 +66,9 @@ const PAGES = {
   plc_io_doc: PlcIoDocPage,
   plc_io_point: PlcIoPointPage,
   plc_signal_meaning: PlcSignalMeaningPage,
+  ai_isolation: AiModelIsolationPage,
+  ai_random: AiModelRandomPage,
+  ai_boosting: AiModelBoostingPage,
   plc_alarm_rule: PlcAlarmRulePage,
   plc_alarm_plan: PlcAlarmPlanPage,
   mst_plc_facility: MstPlcFacilityPage,

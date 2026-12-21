@@ -545,7 +545,7 @@ function DeviceDetail({ plcId, device, view, loading, onReload, editComment }) {
       {outputs.length > 0 && mode !== 'tags' && (
         <div className="pl-guide">
           <b>보는 법</b> — 왼쪽 전원선에서 오른쪽 출력까지 <b>가로로 이어진 조건은 모두</b> 맞아야 하고,
-          <b> 위아래로 갈라진 가지는 하나만</b> 맞으면 됩니다. 각 조건에는 "켜져 있어야 함 / 꺼져 있어야 함"이 적혀 있고,
+          <b> 위아래로 갈라진 가지는 하나만</b> 맞으면 됩니다. 각 조건에는 "ON 필요 / OFF 필요"가 적혀 있고,
           PLC 값을 켜면 <b className="pl-ok">일치(초록)</b> / <b className="pl-ng">불일치(빨강)</b>로 바뀝니다.
           파란 주소(+)는 다른 곳에서 만들어지는 신호로, 누르면 그 조건이 아래에 펼쳐집니다.
           주소 아래가 코멘트이고, "코멘트 등록 필요"를 누르면 바로 등록, 있는 코멘트는 더블클릭으로 고칩니다.

@@ -10,17 +10,18 @@ import axiosInstance from '../axiosInstance';
    =========================================================================== */
 
 export class BotApiError extends Error {
-  constructor(message, code) {
+  constructor(message, code, data) {
     super(message);
     this.name = 'BotApiError';
     this.code = code;
+    this.data = data; // 오류에 딸린 정보(예: 추론모델 입력 칸별 오류 { fields }) — 2026-12-21
   }
 }
 
 function unwrap(res) {
   const body = res.data;
   if (body && body.success === false) {
-    throw new BotApiError(body.message || '요청을 처리하지 못했습니다.', body.code);
+    throw new BotApiError(body.message || '요청을 처리하지 못했습니다.', body.code, body.data);
   }
   return body?.data;
 }
@@ -29,7 +30,7 @@ function rethrow(err) {
   if (err instanceof BotApiError) throw err;
   const body = err?.response?.data;
   if (body && typeof body === 'object' && body.message) {
-    throw new BotApiError(body.message, body.code);
+    throw new BotApiError(body.message, body.code, body.data);
   }
   if (err?.code === 'ECONNABORTED') throw new BotApiError('서버 응답이 너무 늦습니다.', 'TIMEOUT');
   if (!err?.response) throw new BotApiError('서버에 연결할 수 없습니다.', 'NETWORK');

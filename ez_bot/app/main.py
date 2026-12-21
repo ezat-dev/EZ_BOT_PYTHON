@@ -10,6 +10,7 @@ from app.api import temp_points
 from app.api import alarm_test
 from app.api import suggest   # 챗봇 입력 자동완성 (2026-12-08)
 from app.api import plc_files   # PLC/도면 관리 — 수집기 파일 보관소 (2026-12-14)
+from app.api import ai_models   # 추론모델관리 (2026-12-21)
 import asyncio
 
 models.Base.metadata.create_all(bind=engine)
@@ -49,6 +50,7 @@ app.include_router(base_data.router, prefix="/api", tags=["base_data"])
 app.include_router(temp_points.router, prefix="/api", tags=["temp_points"])
 # ✅ 알람 관리 › 알람테스트(패턴·설비·경도) · 범위↔온도 주소 짝 (관리 백엔드 전용, 내부 토큰 필요, 2026-12-07)
 app.include_router(alarm_test.router, prefix="/api", tags=["alarm_test"])
+app.include_router(ai_models.router, prefix="/api", tags=["ai_models"])
 
 # ✅ 챗봇 창 로드시 "최근 로트/알람" 즉시 보여주기 위한 대시보드 캐시 — 10분마다 백그라운드 갱신
 @app.on_event("startup")

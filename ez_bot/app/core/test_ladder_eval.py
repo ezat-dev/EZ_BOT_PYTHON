@@ -136,18 +136,18 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(sorted(u["why"] for u in unk), ["no_value", "pulse"])
 
     def test_describe(self):
-        self.assertEqual(describe(C("M130", "분당 승온 시작")), "M130(분당 승온 시작) 켜짐")
-        self.assertEqual(describe(N("M601", "유조 과열")), "M601(유조 과열) 꺼짐")
+        self.assertEqual(describe(C("M130", "분당 승온 시작")), "M130(분당 승온 시작) ON")
+        self.assertEqual(describe(N("M601", "유조 과열")), "M601(유조 과열) OFF")
         # 코멘트가 없는 주소는 "(코멘트 없음)"을 붙인다 (2026-10-23 결정 L5), 상수는 그대로
         self.assertEqual(describe(CMP("R400", ">", "D1000", "현재 온도")), "R400(현재 온도) > D1000 (코멘트 없음)")
         self.assertEqual(describe(CMP("R400", ">", "K50", "현재 온도")), "R400(현재 온도) > K50")
-        self.assertEqual(describe(C("M5")), "M5 (코멘트 없음) 켜짐")
+        self.assertEqual(describe(C("M5")), "M5 (코멘트 없음) ON")
 
 
 # ---------------------------------------------------------------
 # 가짜 소스 — 문서 2-3의 M132 예시를 그대로 옮김
 #   M132 SET: SM401 AND M130 AND T10 AND (R400 > D1000)
-#   M130(분당 승온 시작)은 다른 렁에서도 출력 → expandable, 조건은 M131 AND X1
+#   M130(분당 승온 시작)은 다른 줄에서도 출력 → expandable, 조건은 M131 AND X1
 #   M131은 다시 M130을 접점으로 씀 → 순환
 # ---------------------------------------------------------------
 class FakeSource:
@@ -233,10 +233,10 @@ class DiagnoseTest(unittest.TestCase):
         src = make_fake({"M132": 0, "M130": 0, "M131": 0, "T10": 1, "R400": 300, "D1000": 200,
                          "X1": 0, "X20": 1})
         text = render_answer(diagnose(src, 1, "M132"))
-        self.assertIn("M132(승온 정지)은(는) 현재 꺼져 있습니다(OFF).", text)
+        self.assertIn("M132(승온 정지)은(는) 현재 OFF입니다.", text)
         self.assertIn("SET 조건이 지금 성립하지 않습니다", text)
-        self.assertIn("M130(분당 승온 시작) 켜짐 필요 → 현재 꺼짐(0)", text)
-        self.assertIn("M130(분당 승온 시작) 가 꺼져 있는 이유", text)
+        self.assertIn("M130(분당 승온 시작) ON 필요 → 현재 OFF(0)", text)
+        self.assertIn("M130(분당 승온 시작) 가 OFF인 이유", text)
         self.assertIn("RST 조건이 지금 성립 중입니다", text)                # X20=1
         self.assertIn("래치", text)
         self.assertIn("자기유지/순환", text)
@@ -246,8 +246,8 @@ class DiagnoseTest(unittest.TestCase):
         text = render_answer(diagnose(src, 1, "M132"))
         # SM401은 고정값 0이라 SET은 False로 확정되지만, 값을 모르는 M130/T10/비교는 원인으로 단정하지 않음
         self.assertIn("SM401", text)
-        self.assertNotIn("M130(분당 승온 시작) 켜짐 필요", text)
-        self.assertNotIn("T10 켜짐 필요", text)
+        self.assertNotIn("M130(분당 승온 시작) ON 필요", text)
+        self.assertNotIn("T10 ON 필요", text)
 
     def test_incomplete_note(self):
         devices = {"M5": {"device": "M5", "comment": None, "outputs": {
@@ -262,7 +262,7 @@ class DiagnoseTest(unittest.TestCase):
         devices = {"M5": {"device": "M5", "comment": None, "outputs": {"OUT": [out(C("X1"))]}}}
         src = FakeSource(devices, {"M5": 1, "X1": 1})
         text = render_answer(diagnose(src, 1, "M5"))
-        self.assertIn("현재 켜져 있습니다(ON)", text)
+        self.assertIn("현재 ON입니다.", text)
         self.assertNotIn("이중 코일", text)                                   # 이미 켜져 있으면 안 붙임
 
 
@@ -280,7 +280,7 @@ class SignalListTest(unittest.TestCase):
         by = {s["device"]: s for s in sigs}
         self.assertTrue(sigs[0]["target"])
         self.assertEqual(sigs[0]["device"], "M132")
-        # 대상 렁의 접점·비교 주소가 모두 들어간다 (상수는 빠진다)
+        # 대상 줄의 접점·비교 주소가 모두 들어간다 (상수는 빠진다)
         for d in ("SM401", "M130", "T10", "R400", "D1000", "X20"):
             self.assertIn(d, by)
         self.assertTrue(by["M130"]["blocked"])
@@ -301,11 +301,11 @@ class SignalListTest(unittest.TestCase):
                   "T10": {"ok": True, "on": True, "current": 12}, "R400": {"ok": True, "value": 300},
                   "X1": {"ok": True, "on": False}}
         text = render_signals(sigs, values, more)
-        self.assertIn("대상: M132(승온 정지) = 꺼짐", text)
-        self.assertIn("[막음] M130(분당 승온 시작) = 꺼짐 — 켜져야 함", text)
-        self.assertIn("[맞음] T10 (코멘트 없음) = 켜짐, 현재값 12", text)
+        self.assertIn("대상: M132(승온 정지) = OFF", text)
+        self.assertIn("[이상] M130(분당 승온 시작) = OFF — ON 필요", text)
+        self.assertIn("[정상] T10 (코멘트 없음) = ON, 현재값 12", text)
         self.assertIn("R400(현재 온도) = 300", text)
-        self.assertIn("[막음] X1(시작 버튼) = 꺼짐 — 켜져야 함 (M130의 조건)", text)
+        self.assertIn("[이상] X1(시작 버튼) = OFF — ON 필요 (M130의 조건)", text)
         self.assertIn("SM401(항상 OFF) = 값 없음", text)                      # 값을 못 받으면 "값 없음"
         self.assertLess(text.index("입력(X)"), text.index("내부 릴레이"))      # 그룹 순서: X → Y → M → T/C → D
 
@@ -317,7 +317,7 @@ class SignalListTest(unittest.TestCase):
 
 
 class CheckStepsTest(unittest.TestCase):
-    """차근차근 점검 순서 — 대상 렁의 막힌 조건 먼저, 그다음 추적한 릴레이의 막힌 조건 (2026-11-30)"""
+    """차근차근 점검 순서 — 대상 줄의 막힌 조건 먼저, 그다음 추적한 릴레이의 막힌 조건 (2026-11-30)"""
 
     def _steps(self, vals, device="M132"):
         from app.core.ladder_diagnosis import build_check_steps
@@ -329,13 +329,13 @@ class CheckStepsTest(unittest.TestCase):
         devs = [s["device"] for s in steps]
         self.assertIn("M130", devs)
         self.assertIn("X1", devs)
-        self.assertLess(devs.index("M130"), devs.index("X1"))          # 릴레이(대상 렁) → 그 릴레이를 켜는 조건
+        self.assertLess(devs.index("M130"), devs.index("X1"))          # 릴레이(대상 줄) → 그 릴레이를 켜는 조건
         m130 = steps[devs.index("M130")]
         x1 = steps[devs.index("X1")]
         self.assertEqual(m130["kind"], "relay")
         self.assertEqual(m130["level"], 0)
         self.assertEqual((x1["via"], x1["level"], x1["group"]), ("M130", 1, "X"))
-        self.assertIn("켜져 있어야 하는데 지금 꺼져", x1["text"])
+        self.assertIn("ON 필요, 지금 OFF", x1["text"])
         self.assertIn("스위치", x1["hint"])          # 2026-12-15: 코멘트별 안내 (physical_hint)
         self.assertTrue(all(s["kind"] != "final" for s in steps))
 

@@ -28,17 +28,36 @@ const RAISED_BTN = { background:"#fff", color:"#222", border:"1px solid #c3c8ce"
 
 // 2026-12-15: 위젯(프롬프트창) 테마색 — 관리 화면 테마와 따로, 사용자 설정(theme_color)에 저장. 고를 수 있는 색은 관리 화면과 같은 6가지
 const WIDGET_THEMES = [
-  { key:"teal",   label:"딥 틸",   point:"#2c6e74", grp:"#e2eeef", grpT:"#1d5257", sel:"#e7f1f1" },
-  { key:"purple", label:"보라",    point:"#5b4b8a", grp:"#ebe8f3", grpT:"#3f3366", sel:"#efecf6" },
-  { key:"wine",   label:"자주",    point:"#8a3a63", grp:"#f3e6ed", grpT:"#6a2549", sel:"#f6ebf1" },
-  { key:"olive",  label:"올리브",  point:"#5f6b3a", grp:"#eaeddf", grpT:"#454e28", sel:"#eef0e4" },
-  { key:"terra",  label:"테라코타", point:"#a4553a", grp:"#f2e7e2", grpT:"#7a3d27", sel:"#f6ece7" },
-  { key:"legacy", label:"파랑(변경 전)", point:"#3b82f6", grp:"#eef4fe", grpT:"#1d4ed8", sel:"#e8f0fe" },
+  { key:"teal",   label:"딥 틸",   point:"#2c6e74", grp:"#e2eeef", grpT:"#1d5257", sel:"#e7f1f1", hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
+  { key:"purple", label:"보라",    point:"#5b4b8a", grp:"#ebe8f3", grpT:"#3f3366", sel:"#efecf6", hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
+  { key:"wine",   label:"자주",    point:"#8a3a63", grp:"#f3e6ed", grpT:"#6a2549", sel:"#f6ebf1", hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
+  { key:"olive",  label:"올리브",  point:"#5f6b3a", grp:"#eaeddf", grpT:"#454e28", sel:"#eef0e4", hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
+  { key:"terra",  label:"테라코타", point:"#a4553a", grp:"#f2e7e2", grpT:"#7a3d27", sel:"#f6ece7", hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
+  { key:"legacy", label:"파랑(변경 전)", point:"#3b82f6", grp:"#eef4fe", grpT:"#1d4ed8", sel:"#e8f0fe", hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
 ]
+// 2026-12-16: hd/hdT/hdL = 표 머리글 전용 색 — 선택 행(sel)과 구분되게 모든 테마 공통 차콜 + 흰 글씨 (관리 화면 theme.css --hd 와 같은 값)
 const themeOf = (hex) => WIDGET_THEMES.find(t => t.point.toLowerCase() === String(hex || "").toLowerCase()) || WIDGET_THEMES[0]
-const themeVars = (hex) => {
+// 2026-12-16: 표 머리글 색 후보 — 설정 창에서 골라 바로 적용해 보는 용도(이 브라우저에만 저장). "theme" 은 테마별 기본값(hd)
+//   point:true 면 테마 진한색 바탕 + 흰 글씨
+const HEADER_COLORS = [
+  { key:"theme",    label:"테마 기본" },
+  { key:"point",    label:"테마 진한색", point:true },
+  { key:"charcoal", label:"차콜",        hd:"#3f4a52", hdT:"#ffffff", hdL:"#3f4a52" },
+  { key:"sand",     label:"샌드",        hd:"#ece4d6", hdT:"#5a4630", hdL:"#3f4a52" },
+  { key:"gold",     label:"소프트 골드", hd:"#f3e3bf", hdT:"#6b4e12", hdL:"#e0cc9c" },
+  { key:"rose",     label:"더스티 로즈", hd:"#f2dcd5", hdT:"#7a3d2e", hdL:"#e2c3b9" },
+  { key:"slate",    label:"슬레이트",    hd:"#e3e7ee", hdT:"#2e3a50", hdL:"#c4cbd6" },
+]
+const WIDGET_HEADER_KEY = "ezbot_widget_header"
+const readWidgetHeader = () => { try { return localStorage.getItem(WIDGET_HEADER_KEY) || "theme" } catch { return "theme" } }
+const writeWidgetHeader = (key) => { try { localStorage.setItem(WIDGET_HEADER_KEY, key || "theme") } catch { /* 이번 화면에는 적용됨 */ } }
+const themeVars = (hex, hdKey = readWidgetHeader()) => {
   const t = themeOf(hex)
-  return { "--ez-point":t.point, "--ez-grp":t.grp, "--ez-grp-t":t.grpT, "--ez-sel":t.sel }
+  const h = HEADER_COLORS.find(c => c.key === hdKey)
+  const hd = !h || h.key === "theme" ? { hd:t.hd, hdT:t.hdT, hdL:t.hdL }
+           : h.point ? { hd:t.point, hdT:"#ffffff", hdL:t.point } : h
+  return { "--ez-point":t.point, "--ez-grp":t.grp, "--ez-grp-t":t.grpT, "--ez-sel":t.sel,
+           "--ez-hd":hd.hd, "--ez-hd-t":hd.hdT, "--ez-hd-line":hd.hdL }
 }
 // 확대창(별도 iframe)도 같은 색을 쓰도록 이 브라우저에 마지막 테마를 적어 둔다
 const WIDGET_THEME_KEY = "ezbot_widget_theme"
@@ -572,15 +591,15 @@ const LOT_STATUS_COLORS = { "진행중": "var(--ez-sel, #e7f1f1)", "완료": "#f
 // =============================================
 // ✅ 대시보드 — 최근 N일 상위 알람 리스트 (클릭 시 상세조회)
 // =============================================
-function TopAlarmsList({ data, title = "많이 발생한 알람", onSelectAlarm, expanded = false }) {
+function TopAlarmsList({ data, title = "많이 발생한 알람", onSelectAlarm, expanded = false, relist }) {
   if (!data?.length) return null
   const T = expanded ? noticeTableBig : plcTableSmall
   // 확대창(별도 iframe)에서 고르면 대화창으로 중계한다
-  const pick = (nm) => expanded ? postModalAction("selectAlarm", { alarm_nm:nm }) : onSelectAlarm?.(nm)
+  const pick = (nm) => expanded ? postModalAction("selectAlarm", { alarm_nm:nm, relist }) : onSelectAlarm?.(nm, { relist })
   return (
     <div style={{ marginTop:"6px" }}>
       <TableBar title={title} count={data.length} hint="행을 누르면 상세 조회합니다"
-        onExpand={!expanded ? () => expandTable({ title, data, tableType:"top_alarms" }) : null} />
+        onExpand={!expanded ? () => expandTable({ title, data, tableType:"top_alarms", relist }) : null} />
       <div style={expanded ? { border:"1px solid #c9d8da", borderRadius:"4px", background:"#fff" } : CHAT_TBL_WRAP}>
         <table style={T.table}>
           <colgroup><col /><col style={{ width: expanded ? "100px" : "70px" }} /></colgroup>
@@ -671,7 +690,7 @@ function ManualPageRefs({ data, onSelectFile }) {
 // =============================================
 // ✅ data — 문자열 목록(예전 형식) 또는 [{name, count}] (2026-10-24: 관리 화면 분류코드 기준, 파일 수 포함)
 //    파일이 없는 분류는 흐리게 "(파일 없음)"으로 보여주고 누를 수 없다 — 관리에서 추가한 분류가 질문영역에 바로 보이게
-function ManualCategoryList({ data, title = "분류 선택", onSelectCategory }) {
+function ManualCategoryList({ data, title = "분류 선택", onSelectCategory, relist }) {
   if (!data?.length) return null
   const items = data.map(d => (typeof d === "string" ? { name:d, count:null } : d))
   return (
@@ -680,7 +699,7 @@ function ManualCategoryList({ data, title = "분류 선택", onSelectCategory })
         {items.map(({ name, count }) => {
           const empty = count === 0
           return (
-            <button key={name} onClick={empty ? undefined : () => onSelectCategory?.(name)} disabled={empty}
+            <button key={name} onClick={empty ? undefined : () => onSelectCategory?.(name, { relist })} disabled={empty}
               title={empty ? "이 분류에는 아직 올라온 파일이 없습니다" : undefined}
               style={{ padding:"6px 14px", borderRadius:"16px", fontSize:"12px",
                        border:`1px solid ${empty ? "#E2E8F0" : "#FEB2B2"}`,
@@ -762,7 +781,8 @@ function ManualGroupedList({ data, title = "업로드된 매뉴얼", onSelectCat
   )
 }
 
-function LotSelectTable({ data, title = "최근 작업 이력", onSelectLot, expanded = false }) {
+// relist: 다시 띄울 목록 번호 — 고른 LOT 정보를 다 보여준 뒤 이 표를 다시 띄운다 (2026-12-16)
+function LotSelectTable({ data, title = "최근 작업 이력", onSelectLot, expanded = false, relist }) {
   const tableRef = useRef(null)
   const wrapRef  = useRef(null)
   useEffect(() => {
@@ -815,9 +835,9 @@ function LotSelectTable({ data, title = "최근 작업 이력", onSelectLot, exp
       if (expanded) {
         // ✅ 확대창은 별도 iframe이라 onSelectLot을 직접 못 부름 —
         //    로더(chatbot-loader.js)에게 부탁해서 원래 대화창으로 중계함
-        window.top.postMessage({ type:"EZ_BOT_MODAL_ACTION", action:"selectLot", payload:{ lot_no: lot.lot_no } }, "*")
+        window.top.postMessage({ type:"EZ_BOT_MODAL_ACTION", action:"selectLot", payload:{ lot_no: lot.lot_no, relist } }, "*")
       } else {
-        onSelectLot?.(lot.lot_no)
+        onSelectLot?.(lot.lot_no, { relist })
       }
     })
     return () => table.destroy()
@@ -826,7 +846,7 @@ function LotSelectTable({ data, title = "최근 작업 이력", onSelectLot, exp
     <div style={{ marginTop:"6px" }} ref={wrapRef}>
       <TableBar title={title} count={data?.length || 0} hint="행을 누르면 상세 조회합니다"
         extra={<Legend colors={LOT_STATUS_COLORS} />}
-        onExpand={!expanded ? () => expandTable({ title, data, tableType:"lot_select" }) : null} />
+        onExpand={!expanded ? () => expandTable({ title, data, tableType:"lot_select", relist }) : null} />
       <div className={`ez-chat-tbl${expanded ? " is-big" : ""}`} ref={tableRef} />
     </div>
   )
@@ -846,11 +866,11 @@ function ComponentRenderer({ components, onSelectLot, onSelectAlarm, onSelectFil
         if (comp.type==="lot_info")         return <LotInfoCard    key={i} data={comp.data} title={comp.title} />
         if (comp.type==="manual_note")      return <ManualNote     key={i} data={comp.data} title={comp.title} />
         if (comp.type==="repeated_alarm_summary") return <RepeatedAlarmList key={i} data={comp.data} title={comp.title} />
-        if (comp.type==="lot_select_table") return <LotSelectTable key={i} data={comp.data} title={comp.title} onSelectLot={onSelectLot} />
-        if (comp.type==="top_alarms_list")  return <TopAlarmsList  key={i} data={comp.data} title={comp.title} onSelectAlarm={onSelectAlarm} />
+        if (comp.type==="lot_select_table") return <LotSelectTable key={i} data={comp.data} title={comp.title} onSelectLot={onSelectLot} relist={comp.relist} />
+        if (comp.type==="top_alarms_list")  return <TopAlarmsList  key={i} data={comp.data} title={comp.title} onSelectAlarm={onSelectAlarm} relist={comp.relist} />
         if (comp.type==="manual_file_list") return <ManualFileList key={i} data={comp.data} title={comp.title} pagesByFile={comp.pagesByFile} onSelectFile={onSelectFile} />
         if (comp.type==="manual_page_refs") return <ManualPageRefs key={i} data={comp.data} onSelectFile={onSelectFile} />
-        if (comp.type==="manual_category_list") return <ManualCategoryList key={i} data={comp.data} title={comp.title} onSelectCategory={onSelectCategory} />
+        if (comp.type==="manual_category_list") return <ManualCategoryList key={i} data={comp.data} title={comp.title} onSelectCategory={onSelectCategory} relist={comp.relist} />
         if (comp.type==="manual_list") return <ManualGroupedList key={i} data={comp.data} title={comp.title} onSelectCategory={onSelectCategory} onSelectFile={onSelectFile} />
         if (comp.type==="master_info")      return <MasterInfoCard key={i} data={comp.data} title={comp.title} />
         if (comp.type==="out_table")        return <OutTable       key={i} data={comp.data} title={comp.title} />
@@ -906,7 +926,7 @@ function FacilitySelectPopup({ facilities, currentFacCode, onSelect, forceSelect
             onClick={handleConfirm}>확인</button>
           {!forceSelect && (
             <button style={{ ...modalStyles.closeBtn }}
-              onClick={() => onSelect(null, false, true)}>취소</button>
+              onClick={() => onSelect(null, false, true)}>닫기</button>
           )}
         </div>
       </div>
@@ -1034,7 +1054,7 @@ function LotSearchModal({ sessionId, onSelectLot, onCancel, expanded = false }) 
       rowFormatter:(row) => { row.getElement().style.cursor = "pointer" }
     })
     table.on("rowDblClick", (e, row) => {
-      onSelectLot(row.getData().lot_no)
+      onSelectLot(row.getData().lot_no, results)
     })
     return () => table.destroy()
   }, [results, searching, searchError, expanded])
@@ -1411,7 +1431,7 @@ function NewRoomModal({ facilities, roomCount, currentFacCode, onCreate, onCance
         </div>
         <div style={modalStyles.footer}>
           <button style={{ ...modalStyles.closeBtn, fontWeight:"bold" }} onClick={handleCreate}>확인</button>
-          <button style={{ ...modalStyles.closeBtn }} onClick={onCancel}>취소</button>
+          <button style={{ ...modalStyles.closeBtn }} onClick={onCancel}>닫기</button>
         </div>
       </div>
     </div>
@@ -1570,6 +1590,8 @@ function DemoScriptModal({ onClose }) {
               style={{ padding:"7px 16px", borderRadius:"6px", border:"1px solid #ddd",
                        background:"#fff", cursor:"pointer", fontSize:"13px" }}>수정</button>
           )}
+          {/* 우측 하단 닫기는 항상 (2026-12-16) — 위 '취소'는 편집만 끝낸다 */}
+          <button onClick={onClose} style={{ ...RAISED_BTN, padding:"6px 16px", fontSize:"13px" }}>닫기</button>
         </div>
       </div>
     </div>
@@ -1649,7 +1671,7 @@ const noticeRowBg = (n) => n.level === "fault" ? "var(--alarm-bg,#fdecea)" : "#f
 const noticeTable = {
   wrap: { flex:"1 1 auto", minHeight:"120px", overflowY:"auto", overflowX:"hidden", padding:0 },
   table: { width:"100%", borderCollapse:"separate", borderSpacing:0, fontSize:"11px", color:"#222", tableLayout:"fixed" },
-  th: { position:"sticky", top:0, background:"var(--ez-grp, #e2eeef)", color:"var(--ez-grp-t, #1d5257)", borderBottom:"1px solid #b9d2d4", padding:"4px 3px",
+  th: { position:"sticky", top:0, background:"var(--ez-hd, #3f4a52)", color:"var(--ez-hd-t, #ffffff)", borderBottom:"1px solid #3f4a52", padding:"4px 3px",
         textAlign:"left", fontWeight:700, wordBreak:"keep-all", verticalAlign:"bottom", zIndex:2 },
   td: { borderBottom:"1px solid #e2e5e8", padding:"3px 3px", verticalAlign:"top", overflow:"hidden" },
   clamp: { display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden", wordBreak:"break-all" },
@@ -1761,7 +1783,7 @@ function PlcCandidateTable({ items, onPick, disabled, expanded, onExpand }) {
           {items.map(it => (
             <tr key={`${it.plcCode || ""}:${it.device}`} onClick={() => !disabled && onPick(it)}
                 style={{ background:rowBg(it), cursor: disabled ? "default" : "pointer" }}
-                title={(it.status ? `지금 상태: ${it.status.text}\n` : "") + (it.hasLadder ? "PLC 값을 읽어 판정 결과와 막고 있는 조건을 보여 줍니다" : "래더에서 출력으로 쓰이지 않는 주소입니다")}>
+                title={(it.status ? `지금 상태: ${it.status.text}\n` : "") + (it.hasLadder ? "PLC 값을 읽어 판정 결과와 이상 조건을 보여 줍니다" : "래더에서 출력으로 쓰이지 않는 주소입니다")}>
               <td style={{ ...T.td, ...T.ell, fontWeight:700 }} title={it.status?.text || ""}>{stateOf(it)}</td>
               {showPlc && <td style={{ ...T.td, ...T.ell }} title={it.plcName || it.plcCode}>{it.plcName || it.plcCode}</td>}
               <td style={{ ...T.td, ...T.ell, fontFamily:"Consolas, 'Courier New', monospace" }} title={it.device}>{it.device}</td>
@@ -2128,8 +2150,8 @@ function NoticeAlertModal({ facName, items, onList, onConfirm, onOpenPlc }) {
         <div style={{ flex:"1 1 auto", minHeight:"80px", maxHeight:"340px", overflowY:"auto", overflowX:"hidden" }}>
           {groups.map(g => (
             <div key={g.label}>
-              <div style={{ position:"sticky", top:0, zIndex:2, background:"var(--ez-grp, #e2eeef)", color:"var(--ez-grp-t, #1d5257)", fontWeight:700,
-                            fontSize:"12px", padding:"4px 10px", borderBottom:"1px solid #b9d2d4" }}>
+              <div style={{ position:"sticky", top:0, zIndex:2, background:"var(--ez-hd, #3f4a52)", color:"var(--ez-hd-t, #ffffff)", fontWeight:700,
+                            fontSize:"12px", padding:"4px 10px", borderBottom:"1px solid #3f4a52" }}>
                 {g.label} {g.items.length}건
               </div>
               {g.items.map(n => {
@@ -2163,13 +2185,15 @@ function NoticeAlertModal({ facName, items, onList, onConfirm, onOpenPlc }) {
         <div style={{ ...modalStyles.footer, padding:"8px 12px" }}>
           <button style={btn} onClick={onList}>목록</button>
           <button style={{ ...btn, fontWeight:700 }} autoFocus onClick={onConfirm}>확인</button>
+          {/* 우측 하단 닫기는 항상 (2026-12-16) — 확인과 같이 알림창만 닫는다 */}
+          <button style={btn} onClick={onConfirm}>닫기</button>
         </div>
       </div>
     </div>
   )
 }
 
-function SettingsModal({ facilities, currentFacCode, settings, isAdmin, onSaveFacility, onSaveSettings, onClose }) {
+function SettingsModal({ facilities, currentFacCode, settings, isAdmin, onSaveFacility, onSaveSettings, headerKey, onHeaderChange, onClose }) {
   // ✅ 선택은 전부 로컬 상태에만 반영 — "적용" 눌러야 실제로 서버에 저장됨
   const [facCode, setFacCode]       = useState(currentFacCode)
   const [fontSize, setFontSize]     = useState(settings.font_size || FONT_SIZE_RANGE.default)
@@ -2225,6 +2249,40 @@ function SettingsModal({ facilities, currentFacCode, settings, isAdmin, onSaveFa
             </div>
           </div>
 
+          {/* 2026-12-16: 표 머리글 색 — 누르면 바로 적용(뒤 대화창 표에도), 이 브라우저에 저장. 아래 미리보기는 머리글 + 선택된 행 */}
+          <div style={themeVars(themeHex, headerKey)}>
+            <label style={{ display:"block", fontSize:"13px", fontWeight:600, marginBottom:"8px" }}>
+              표 머리글 색 <span style={{ fontWeight:400, color:"#999" }}>(누르면 바로 적용)</span>
+            </label>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:"6px" }}>
+              {HEADER_COLORS.map(c => {
+                const on = c.key === headerKey
+                const sw = themeVars(themeHex, c.key)
+                return (
+                  <button key={c.key} type="button" onClick={() => onHeaderChange?.(c.key)} title={c.label}
+                    style={{ ...RAISED_BTN, display:"flex", alignItems:"center", gap:"5px", padding:"4px 9px", fontSize:"12px",
+                             fontWeight: on ? 700 : 400, outline: on ? "2px solid #222" : "none", outlineOffset:"1px" }}>
+                    <span style={{ width:"12px", height:"12px", borderRadius:"2px", background:sw["--ez-hd"],
+                                   border:`1px solid ${sw["--ez-hd-line"]}`, display:"inline-block" }} />
+                    {c.label}
+                  </button>
+                )
+              })}
+            </div>
+            <table style={{ width:"100%", marginTop:"8px", borderCollapse:"collapse", fontSize:"12px", border:"1px solid #c9d8da", background:"#fff" }}>
+              <thead>
+                <tr>{["LOT", "제품", "알람"].map(h => (
+                  <th key={h} style={{ textAlign:"left", padding:"5px 6px", background:"var(--ez-hd)", color:"var(--ez-hd-t)",
+                                       borderBottom:"1px solid var(--ez-hd-line)", fontWeight:700 }}>{h}</th>
+                ))}</tr>
+              </thead>
+              <tbody>
+                <tr><td style={{ padding:"5px 6px", borderBottom:"1px solid #e2e5e8" }}>B2612160001</td><td style={{ padding:"5px 6px", borderBottom:"1px solid #e2e5e8" }}>제품A</td><td style={{ padding:"5px 6px", borderBottom:"1px solid #e2e5e8" }}>0</td></tr>
+                <tr style={{ background:"var(--ez-sel)", fontWeight:700 }}><td style={{ padding:"5px 6px" }}>B2612160002</td><td style={{ padding:"5px 6px" }}>제품B (선택됨)</td><td style={{ padding:"5px 6px" }}>2</td></tr>
+              </tbody>
+            </table>
+          </div>
+
           <div>
             <label style={{ display:"block", fontSize:"13px", fontWeight:600, marginBottom:"8px" }}>
               글씨 크기 <span style={{ fontWeight:400, color:"#999" }}>({fontSize}pt · 프롬프트창 전체)</span>
@@ -2247,7 +2305,7 @@ function SettingsModal({ facilities, currentFacCode, settings, isAdmin, onSaveFa
         </div>
         <div style={modalStyles.footer}>
           <button style={{ ...modalStyles.closeBtn, fontWeight:"bold" }} onClick={handleApply}>확인</button>
-          <button style={{ ...modalStyles.closeBtn }} onClick={onClose}>취소</button>
+          <button style={{ ...modalStyles.closeBtn }} onClick={onClose}>닫기</button>
         </div>
       </div>
     </div>
@@ -2495,16 +2553,17 @@ function ModalBody({ payload }) {
       {payload.tableType === "temp_chart" && <TempChart  data={payload.data} title={payload.title} expanded />}
       {payload.tableType === "work"       && <WorkTable  data={payload.data} title={payload.title} expanded />}
       {payload.tableType === "out"        && <OutTable   data={payload.data} title={payload.title} expanded />}
-      {payload.tableType === "top_alarms" && <TopAlarmsList data={payload.data} title={payload.title} expanded />}
+      {payload.tableType === "top_alarms" && <TopAlarmsList data={payload.data} title={payload.title} expanded relist={payload.relist} />}
       {payload.tableType === "faq_table"  && <FAQTable   rows={payload.rows} expanded />}
       {payload.tableType === "repeated_alarm" && <RepeatedAlarmList data={payload.data} title={payload.title} expanded />}
-      {payload.tableType === "lot_select" && <LotSelectTable data={payload.data} title={payload.title} expanded />}
+      {payload.tableType === "lot_select" && <LotSelectTable data={payload.data} title={payload.title} expanded relist={payload.relist} />}
       {payload.tableType === "lot_search" && (
         <LotSearchModal
           sessionId={payload.data?.sessionId}
           expanded
-          onSelectLot={(lotNo) => {
-            window.top.postMessage({ type:"EZ_BOT_MODAL_ACTION", action:"selectLot", payload:{ lot_no:lotNo } }, "*")
+          onSelectLot={(lotNo, rows) => {
+            // 검색 결과도 같이 넘겨, LOT 정보를 다 보여준 뒤 대화창에 이 결과를 다시 띄운다 (2026-12-16)
+            window.top.postMessage({ type:"EZ_BOT_MODAL_ACTION", action:"selectLot", payload:{ lot_no:lotNo, relistRows:rows } }, "*")
           }}
           onCancel={() => window.top.postMessage({ type:"EZ_BOT_CLOSE_MODAL" }, "*")}
         />
@@ -2593,6 +2652,17 @@ function ModalViewer() {
         {!payload && <div style={modalViewerStyles.loading}>불러오는 중...</div>}
         {payload && <ModalBody payload={payload} />}
       </div>
+      {!OWN_CLOSE_TYPES.includes(payload?.tableType) && <ModalCloseBar onClose={close} />}
+    </div>
+  )
+}
+
+// 확대창 우측 하단 닫기 (2026-12-16) — 몸통에 이미 닫기 줄이 있는 종류(PLC 입출력·알림 목록/이력)는 빼서 두 번 안 나오게
+const OWN_CLOSE_TYPES = ["plc_io", "notice_list", "notice_history"]
+function ModalCloseBar({ onClose }) {
+  return (
+    <div style={{ flexShrink:0, display:"flex", justifyContent:"flex-end", padding:"8px 16px", borderTop:"1px solid #ddd", background:"#fff" }}>
+      <button style={{ ...RAISED_BTN, padding:"6px 16px", fontSize:"13px" }} onClick={onClose}>닫기</button>
     </div>
   )
 }
@@ -2671,6 +2741,7 @@ function ChatWidgetInner() {
   const [roomListTargetFac, setRoomListTargetFac] = useState(null)
 
   // ✅ 사용자 설정 (테마색/글씨크기/아이콘) — 서버에 사용자별로 저장됨
+  const [headerKey, setHeaderKey] = useState(readWidgetHeader)   // 2026-12-16: 표 머리글 색(설정 창에서 바로 적용, 이 브라우저에 저장)
   const [userSettings, setUserSettings] = useState({
     theme_color: "var(--ez-point, #2c6e74)", font_size: FONT_SIZE_RANGE.default, icon_key: "default",
     icon_size_px: ICON_SIZE_RANGE.default
@@ -3002,9 +3073,13 @@ function ChatWidgetInner() {
       "아래에서 궁금하신 항목을 선택해주세요.",
       "",
       "[질문 영역]",
-      `  · 생산LOT의 온도·알람·처리조건 → "${chip1}"`,
-      `  · 부품매뉴얼 → "${chip2}"`,
-      `  · 지난 LOT/제품 정보 찾기 → "${chip3}"`,
+      // 항목 이름은 첫 줄, 화살표부터는 한 단계 들여서 다음 줄 (2026-12-16)
+      "  · 생산LOT의 온도·알람·처리조건",
+      `      → "${chip1}"`,
+      "  · 부품매뉴얼",
+      `      → "${chip2}"`,
+      "  · 지난 LOT/제품 정보 찾기",
+      `      → "${chip3}"`,
       "",
       "그 외 FAQ, 매뉴얼(사용자·품질) 질문은 입력창에 바로 입력해주세요!",
     ].join("\n")
@@ -3021,6 +3096,21 @@ function ChatWidgetInner() {
 
   // ✅ "최근 생산된 제품의 정보가 궁금하신가요?" 클릭 시 호출 — 오늘 데이터만 조회(캐시 기반, 빠름)
   //    오늘 데이터가 하나도 없으면 "오늘 생산된 데이터가 없습니다." 안내만 표시
+  // 질문 영역의 고르는 목록(LOT 표·알람·분류) — 하나를 골라 정보를 다 보여준 뒤 같은 목록을 다시 띄운다 (2026-12-16)
+  //   목록을 번호로 기억해 두고(relist), 확대창에서 골라도 번호만 오가게 한다.
+  const relistRef = useRef({ seq:0, items:{} })
+  const withRelist = (comp) => {
+    const key = `r${++relistRef.current.seq}`
+    relistRef.current.items[key] = comp
+    return { ...comp, relist:key }
+  }
+  const pushRelist = (key, text) => {
+    const comp = key && relistRef.current.items[key]
+    if (!comp) return
+    setMessages(prev => [...prev, {
+      role:"bot", text, time:new Date(), components:[{ ...comp, relist:key }], suggestions:[], feedback:null
+    }])
+  }
   const showTodayDashboard = async (facCode) => {
     if (!facCode || loading) return
     setLoading(true)
@@ -3046,10 +3136,10 @@ function ChatWidgetInner() {
 
       const components = []
       if (hasLots) {
-        components.push({ type:"lot_select_table", title:"오늘 생산로트 (선택하면 상세정보를 보여드려요)", data:res.data.recent_lots })
+        components.push(withRelist({ type:"lot_select_table", title:"오늘 생산로트 (선택하면 상세정보를 보여드려요)", data:res.data.recent_lots }))
       }
       if (hasAlarms) {
-        components.push({ type:"top_alarms_list", title:"오늘 많이 발생한 알람 (선택하면 상세정보를 보여드려요)", data:res.data.top_alarms })
+        components.push(withRelist({ type:"top_alarms_list", title:"오늘 많이 발생한 알람 (선택하면 상세정보를 보여드려요)", data:res.data.top_alarms }))
       }
 
       setMessages(prev => [...prev, {
@@ -3163,11 +3253,11 @@ function ChatWidgetInner() {
       }
       setMessages(prev => [...prev, {
         role:"bot", text:"", time:new Date(),
-        components:[{
+        components:[withRelist({
           type:"lot_select_table",
           title:`'${prod_name || prod_code}' 생산이력 (${date_from}~${date_to}, ${lots.length}건)`,
           data:lots
-        }],
+        })],
         suggestions:[], feedback:null, productPeriodButtons: periodButtons
       }])
     } catch (e) {
@@ -3217,7 +3307,7 @@ function ChatWidgetInner() {
 
       setMessages(prev => [...prev, {
         role:"bot", text:"", time:new Date(),
-        components:[{ type:"lot_select_table", title:`'${productName}' 제품 LOT 이력 (${lots.length}건, 선택하면 상세정보를 보여드려요)`, data:lots }],
+        components:[withRelist({ type:"lot_select_table", title:`'${productName}' 제품 LOT 이력 (${lots.length}건, 선택하면 상세정보를 보여드려요)`, data:lots })],
         suggestions:[], feedback:null
       }])
     } catch (e) {
@@ -3266,6 +3356,21 @@ function ChatWidgetInner() {
       // ✅ "질문 종료" 누르면 조용히 평소모드로 돌아가는 대신, 맨 처음 봤던 안내문구+선택 칩을 다시 보여줌
       setMessages(m => [...m, { role:"bot", text:buildIntroText(), time:new Date(), showQuickChips:true }])
     }
+  }
+
+  // 2026-12-16: 상태바 [분류 변경] — 모드는 그대로 두고 분류 목록만 다시 보여줌
+  const showManualCategories = () => {
+    axios.get(`${API_URL}/api/files/categories`, { params:{ doc_type:activeManualDocType, fac_code:currentFac?.fac_code } })
+      .then(res => {
+        const cats = res.data.items || res.data.categories || []
+        setMessages(m => [...m, {
+          role:"bot",
+          text: cats.length ? "다른 분류를 골라주세요." : `${activeManualDocType}에 등록된 분류가 없어요. 이름을 직접 입력해주세요.`,
+          time:new Date(),
+          components: cats.length ? [{ type:"manual_category_list", title:"분류 선택", data:cats }] : []
+        }])
+      })
+      .catch(() => setMessages(m => [...m, { role:"bot", text:"분류 목록을 불러오지 못했어요.", time:new Date() }]))
   }
 
   // ✅ "설비, 판넬 부품에 대해 궁금하신가요?" 클릭 시 호출 — 부품매뉴얼은 enterManualMode의 특수사례
@@ -3547,6 +3652,14 @@ function ChatWidgetInner() {
     setMessages(prev => prev.map(m => m.activeKey === key ? { ...m, ...msg } : m))
   }
 
+  // 2026-12-16: PLC 입출력 모달을 닫으면(닫기·X·바깥 누르기) 그 PLC의 지금 켜져 있는 신호 목록을 다시 보여 준다
+  const lastPlcModalRef = useRef(null)
+  const afterPlcModalCloseRef = useRef(null)
+  afterPlcModalCloseRef.current = () => {
+    const p = lastPlcModalRef.current
+    if (p?.plcCode) showActiveFaults(p)
+  }
+
   // 진단 결과 문구 — 간단 요약(있으면)을 맨 위에
   const plcDiagText = (d) => (d.brief ? `${d.brief}\n\n` : "") + plcSummaryText(d)
 
@@ -3672,6 +3785,9 @@ function ChatWidgetInner() {
   // guide — 차근차근 점검 안내를 켠 채로 연다 (2026-11-30)
   // checkKey/checks — 대화 말풍선의 체크리스트와 [차근차근 점검] 확인 표시를 맞출 때 (2026-12-15)
   const openPlcModal = (item, announce = true, initial = undefined, guide = false, checkKey = undefined, checks = undefined) => {
+    // 2026-12-16: 이 모달을 닫으면 그 PLC의 "지금 켜져 있는 신호" 목록을 다시 보여 주려고 기억해 둔다
+    const code = item.plcCode || plcIo?.plcCode
+    lastPlcModalRef.current = code ? { plcCode:code, plcName:item.plcName || (plcIo?.plcCode === code ? plcIo.plcName : code) } : null
     const payload = {
       type:"OPEN_MODAL", title:`PLC 입출력 — ${item.label}`, tableType:"plc_io",
       // plcCode — 칩 흐름은 고른 PLC, 일반 채팅의 PLC 질문은 서버가 찾아 준 PLC(item.plcCode)
@@ -3726,15 +3842,16 @@ function ChatWidgetInner() {
       }).catch(e => console.error("분류 조회 로그 남기기 실패", e))
 
       if (!files.length) {
-        setMessages(prev => [...prev, { role:"bot", text:`'${category}' 분류에 등록된 파일이 없어요.`, time:new Date() }])
+        setMessages(prev => [...prev, { role:"bot", text:`'${category}' 분류에 등록된 파일이 없어요. 아래 상태바의 [분류 변경]으로 다른 분류를 골라주세요.`, time:new Date() }])
         return
       }
       setMessages(prev => [...prev, {
         role:"bot",
-        text:`'${category}' 분류로 고정했어요. 이제부터 분류명 없이 질문하셔도 이 분류 안에서 찾아드려요. (다른 분류를 다시 고르시면 바뀌어요)`,
+        text:`'${category}' 분류로 고정했어요. 이제부터 분류명 없이 질문하셔도 이 분류 안에서 찾아드려요. (다른 분류는 아래 상태바의 [분류 변경]으로 고르실 수 있어요)`,
         time:new Date(),
         components: [{ type:"manual_file_list", title:`'${category}' 부품매뉴얼 (${files.length}건)`, data:files }]
       }])
+      // 2026-12-16: 부품매뉴얼은 분류를 고른 뒤 질문·답변을 받는 흐름이라 분류 목록을 바로 다시 띄우지 않음 → 상태바 [분류 변경]으로
     } catch (e) {
       console.error("분류 검색 실패", e)
       setMessages(prev => [...prev, { role:"bot", text:"검색 중 오류가 발생했습니다.", time:new Date() }])
@@ -4041,7 +4158,8 @@ function ChatWidgetInner() {
     }
   }
 
-  const selectLot = async (lotNo) => {
+  // opts.relist — 목록에서 골랐으면, 정보를 다 보여준 뒤 같은 목록을 다시 띄운다 (2026-12-16)
+  const selectLot = async (lotNo, opts = {}) => {
     if (!lotNo || loading) return
     setLoading(true)
     try {
@@ -4067,6 +4185,7 @@ function ChatWidgetInner() {
         suggestions:   response.data.suggestions || [],
         feedback:      null
       }])
+      pushRelist(opts.relist, "다른 LOT도 보시겠어요? 아래에서 선택해주세요.")
     } catch (error) {
       setMessages(prev => [...prev, {
         role:"bot", text:"오류가 발생했습니다. 다시 시도해주세요.", time:new Date()
@@ -4077,7 +4196,7 @@ function ChatWidgetInner() {
     }
   }
 
-  const selectAlarm = async (alarmNm) => {
+  const selectAlarm = async (alarmNm, opts = {}) => {
     if (!alarmNm || loading) return
     setLoading(true)
     try {
@@ -4103,6 +4222,7 @@ function ChatWidgetInner() {
         suggestions:   response.data.suggestions || [],
         feedback:      null
       }])
+      pushRelist(opts.relist, "다른 알람도 보시겠어요? 아래에서 선택해주세요.")
     } catch (error) {
       setMessages(prev => [...prev, {
         role:"bot", text:"오류가 발생했습니다. 다시 시도해주세요.", time:new Date()
@@ -4144,13 +4264,20 @@ function ChatWidgetInner() {
       const msg = e.data
       if (!msg) return
       // 위젯 단독이면 확대창(위젯 안 가운데 창)이 보낸 EZ_BOT_MODAL_ACTION 이 중계 없이 바로 온다 — 창을 닫고 같은 처리
+      // 위젯 단독이면 확대창 안의 [닫기](PLC 입출력·알림 목록 등)가 보낸 닫기 요청도 여기로 온다 (2026-12-16)
+      if (msg.type === "EZ_BOT_CLOSE_MODAL" && !isHosted()) { setLocalExpand(null); return }
+      // 관리 화면(호스트)이 PLC 입출력 모달을 닫았다고 알려 줌 → 켜져 있는 신호 목록 (2026-12-16)
+      if (msg.type === "EZ_BOT_MODAL_CLOSED" && msg.tableType === "plc_io") { afterPlcModalCloseRef.current?.(); return }
       if (msg.type === "EZ_BOT_MODAL_ACTION" && !isHosted()) setLocalExpand(null)
       else if (msg.type !== "EZ_BOT_APPLY_MODAL_ACTION") return
-      if (msg.action === "selectCategory") searchByCategory(msg.payload?.category)
+      if (msg.action === "selectCategory") searchByCategory(msg.payload?.category, { relist: msg.payload?.relist })
       else if (msg.action === "selectFile") openManualFile(msg.payload)
-      else if (msg.action === "selectLot") selectLot(msg.payload?.lot_no)
+      else if (msg.action === "selectLot") selectLot(msg.payload?.lot_no, {
+        relist: msg.payload?.relistRows?.length
+          ? withRelist({ type:"lot_select_table", title:"검색한 LOT (선택하면 상세정보를 보여드려요)", data:msg.payload.relistRows }).relist
+          : msg.payload?.relist })
       else if (msg.action === "selectProduct") showProductLots(msg.payload || {})
-      else if (msg.action === "selectAlarm" && msg.payload?.alarm_nm) selectAlarm(msg.payload.alarm_nm)
+      else if (msg.action === "selectAlarm" && msg.payload?.alarm_nm) selectAlarm(msg.payload.alarm_nm, { relist: msg.payload?.relist })
       // 확대창의 PLC 입출력 표 / 알림 목록에서 고른 것 (2026-12-03)
       else if (msg.action === "plc_diagnose" && msg.payload?.item) diagnosePlc(msg.payload.item)
       else if (msg.action === "notice_standard" && msg.payload?.id) showNoticeStandard(msg.payload.id)
@@ -4228,7 +4355,7 @@ function ChatWidgetInner() {
   const lastGuideIdx = messages.reduce((last, m, i) => (m.showQuickChips ? i : last), -1)
 
   return (
-    <div style={{ ...styles.container, ...themeVars(userSettings.theme_color) }}>
+    <div style={{ ...styles.container, ...themeVars(userSettings.theme_color, headerKey) }}>
       <InjectCSS />
 
       {localExpand && (
@@ -4236,13 +4363,14 @@ function ChatWidgetInner() {
           <div style={{ ...modalStyles.container, maxWidth:"1000px" }}>
             <div style={{ ...modalStyles.header, display:"flex", alignItems:"center" }}>
               <span style={{ flex:1 }}>{localExpand.title || "크게 보기"}</span>
-              <button style={{ ...RAISED_BTN, padding:"3px 10px", fontSize:"12px" }} onClick={() => setLocalExpand(null)}>닫기</button>
             </div>
             <div style={localExpand.tableType === "plc_active"
                    ? { flex:1, minHeight:0, display:"flex", flexDirection:"column" }
                    : { flex:1, minHeight:0, overflowY:"auto", padding:"12px 16px" }}>
               <ModalBody payload={localExpand} />
             </div>
+            {/* 닫기는 우측 하단으로 (2026-12-16) */}
+            {!OWN_CLOSE_TYPES.includes(localExpand.tableType) && <ModalCloseBar onClose={() => setLocalExpand(null)} />}
           </div>
         </div>
       )}
@@ -4292,6 +4420,8 @@ function ChatWidgetInner() {
           isAdmin={isAdmin}
           onSaveFacility={saveFacilityInSettings}
           onSaveSettings={saveSettings}
+          headerKey={headerKey}
+          onHeaderChange={(k) => { setHeaderKey(k); writeWidgetHeader(k) }}
           onClose={() => setShowSettingsPopup(false)}
         />
       )}
@@ -4674,7 +4804,41 @@ function ChatWidgetInner() {
       {/* ✅ 특수 흐름(부품매뉴얼/설비상태 모드, LOT·제품·태그 입력대기) 표시 배너 —
            예전엔 부품매뉴얼/설비상태조회 모드에만 있었는데, 다른 흐름 중엔 전환할
            방법이 없어서 모든 흐름을 하나로 감지해서 항상 같은 자리에 보여주도록 통합함 */}
-      {inSpecialFlow && (
+      {/* 2026-12-16: 매뉴얼 모드는 눈에 띄게 — 테마 진한색 바탕 + 흰 글씨, 모드명 크게 + 현재 분류 + [분류 변경] */}
+      {inSpecialFlow && partsManualMode && (
+        <div style={{
+          zoom:uiZoom,
+          padding:"8px 16px",
+          background: "var(--ez-point, #2c6e74)",
+          color: "#fff",
+          display:"flex", justifyContent:"space-between", alignItems:"center", gap:"8px"
+        }}>
+          <div style={{ minWidth:0 }}>
+            <div style={{ fontSize:"14px", fontWeight:700 }}>{activeManualDocType} 모드</div>
+            <div style={{ fontSize:"12px", marginTop:"2px", color:"rgba(255,255,255,.9)" }}>
+              분류: <b style={{ color:"#fff" }}>{activeManualCategory || "전체"}</b>
+              {activeManualCategory && (
+                <button onClick={() => setActiveManualCategory(null)}
+                  style={{ marginLeft:"6px", background:"none", border:"none", padding:0,
+                           color:"#fff", textDecoration:"underline", cursor:"pointer", fontSize:"11px" }}>
+                  고정 해제
+                </button>
+              )}
+            </div>
+          </div>
+          <div style={{ display:"flex", gap:"6px", flexShrink:0 }}>
+            <button onClick={showManualCategories} disabled={loading}
+              style={{ ...RAISED_BTN, padding:"4px 10px", fontSize:"12px", fontWeight:600 }}>
+              분류 변경
+            </button>
+            <button onClick={switchQuestionArea}
+              style={{ ...RAISED_BTN, padding:"4px 10px", fontSize:"12px" }}>
+              질문영역 전환
+            </button>
+          </div>
+        </div>
+      )}
+      {inSpecialFlow && !partsManualMode && (
         <div style={{
           zoom:uiZoom,
           padding:"6px 16px",
@@ -4685,21 +4849,6 @@ function ChatWidgetInner() {
           display:"flex", justifyContent:"space-between", alignItems:"center"
         }}>
           <span>
-            {partsManualMode && (
-              <>
-                {activeManualDocType} 모드 — 이름으로 검색합니다
-                {activeManualCategory && (
-                  <span style={{ marginLeft:"8px", color:"var(--ez-grp-t, #1d5257)" }}>
-                    '{activeManualCategory}' 고정중
-                    <button onClick={() => setActiveManualCategory(null)}
-                      style={{ marginLeft:"4px", background:"none", border:"none",
-                               color:"var(--ez-grp-t, #1d5257)", textDecoration:"underline", cursor:"pointer", fontSize:"11px" }}>
-                      해제
-                    </button>
-                  </span>
-                )}
-              </>
-            )}
             {equipmentStatusMode && "설비상태조회 모드 — 알람/온도 상태를 실시간으로 조회합니다"}
             {awaitingExactLot && "LOT 번호 입력을 기다리는 중입니다"}
             {awaitingExactProduct && "제품명 입력을 기다리는 중입니다"}
