@@ -1,5 +1,5 @@
 """screens.json → 단독 HTML 구조도 (외부 파일·네트워크 없음)."""
-import json, sys, html, datetime
+import json, sys, html, datetime, hashlib
 from collections import defaultdict
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -33,7 +33,7 @@ for s in S:
     groups[-1][1].append(s)
 
 def anchor(s):
-    return "s-" + str(abs(hash(s["group"] + s["label"])) % 10**8)
+    return "s-" + hashlib.md5((s["group"] + s["label"]).encode("utf-8")).hexdigest()[:8]
 
 def lane_front(s):
     rows = [f'<div class="file"><b>{e(short(s["page"]))}</b><small>{e(s["page"])}</small></div>']

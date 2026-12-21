@@ -2,7 +2,7 @@
 import json, os, re, sys
 from pathlib import Path
 
-ROOT = Path(sys.argv[1])
+ROOT = Path(sys.argv[1]).resolve()
 OUT = Path(sys.argv[2])
 DB_T = json.load(open(sys.argv[3], encoding="utf-8"))
 WEB = ROOT / "ez_bot_web/frontend/src"
@@ -110,18 +110,18 @@ def py_name_map(text):
 
 def py_trace(body, file_text, names, depth=3, seen=None):
     """함수 본문에서 부르는 같은 파일 함수·core 함수를 따라가며 테이블·외부 연결을 모은다."""
-    seen = seen if seen is not None else set()
+    seen = seen if seen is not None else {}
     tabs, ext = set(tables_in(body)) | orm_tables(body), set()
     if depth < 0:
         return tabs, ext
     # 같은 파일 안의 함수
-    for fn in set(re.findall(r"\b([a-z_]\w*)\s*\(", body)):
+    for fn in sorted(set(re.findall(r"\b([a-z_]\w*)\s*\(", body))):
         key = (id(file_text), fn)
-        if key in seen or fn in names:
+        if seen.get(key, -99) >= depth or fn in names:
             continue
         b = py_func_body(file_text, fn)
         if b and b not in body:
-            seen.add(key)
+            seen[key] = depth
             t2, e2 = py_trace(b, file_text, names, depth - 1, seen)
             tabs |= t2; ext |= e2
     # core 모듈 함수
@@ -137,11 +137,11 @@ def py_trace(body, file_text, names, depth=3, seen=None):
             ext.add(EXTERNAL_HINTS[mod])
         mt = rd(PY / "core" / f"{mod}.py")
         mnames = py_name_map(mt)
-        for c in calls:
+        for c in sorted(calls):
             key = (mod, c)
-            if key in seen:
+            if seen.get(key, -99) >= depth:
                 continue
-            seen.add(key)
+            seen[key] = depth
             b = py_func_body(mt, c)
             if b:
                 t2, e2 = py_trace(b, mt, mnames, depth - 1, seen)
@@ -298,7 +298,7 @@ def xml_stmt_tables(mapper, sid):
 
 def j_trace(cls, body, depth=4, seen=None):
     """메서드 본문 → (테이블, python 경로, 외부)"""
-    seen = seen if seen is not None else set()
+    seen = seen if seen is not None else {}
     tabs, pyp, ext = set(tables_in(body)), set(), set()
     if "information_schema" in body.lower() or "getMetaData" in body:
         ext.add("DB 구조 정보(information_schema)")
@@ -320,7 +320,7 @@ def j_trace(cls, body, depth=4, seen=None):
             tabs |= xml_stmt_tables(ns, sid)
     for ns, sid in re.findall(r'"(\w+Mapper)\.(\w+)"', body):
         tabs |= xml_stmt_tables(ns, sid)
-    for var, meth in set(re.findall(r"\b(\w+)\.(\w+)\s*\(", body)):
+    for var, meth in sorted(set(re.findall(r"\b(\w+)\.(\w+)\s*\(", body))):
         typ = fields.get(var)
         if not typ:
             continue
@@ -334,21 +334,21 @@ def j_trace(cls, body, depth=4, seen=None):
             continue
         impl = typ + "Impl" if typ + "Impl" in java_files else typ
         key = (impl, meth)
-        if key in seen or impl not in java_files:
+        if seen.get(key, -99) >= depth or impl not in java_files:
             continue
-        seen.add(key)
+        seen[key] = depth
         for b in j_method_bodies(rd(java_files[impl]), meth):
             t2, p2, e2 = j_trace(impl, b, depth - 1, seen)
             tabs |= t2; pyp |= p2; ext |= e2
     # 같은 클래스의 private 메서드
-    for meth in set(re.findall(r"(?<![.\w])(\w+)\s*\(", body)):
+    for meth in sorted(set(re.findall(r"(?<![.\w])(\w+)\s*\(", body))):
         key = (cls, meth)
-        if key in seen or meth in ("if", "for", "while", "switch", "catch", "return", "new", "super", "this"):
+        if seen.get(key, -99) >= depth or meth in ("if", "for", "while", "switch", "catch", "return", "new", "super", "this"):
             continue
         bs = [b for b in j_method_bodies(text, meth) if b not in body]
         if not bs:
             continue
-        seen.add(key)
+        seen[key] = depth
         for b in bs:
             t2, p2, e2 = j_trace(cls, b, depth - 1, seen)
             tabs |= t2; pyp |= p2; ext |= e2
