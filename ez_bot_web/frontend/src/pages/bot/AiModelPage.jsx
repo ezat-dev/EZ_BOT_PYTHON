@@ -173,7 +173,7 @@ export default function AiModelPage({ algo }) {
   /** 그림 위치 — 표 칸이 넘침을 자르므로 화면 위 고정 층으로 띄운다(칸 바로 아래, 아래가 모자라면 위) */
   const dgAt = (el, code, pinned) => {
     const r = el.getBoundingClientRect();
-    const w = 446; const h = 300;
+    const w = 560; const h = 360;
     const x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
     const y = r.bottom + h + 8 > window.innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 2;
     return { code, pinned, x, y };
@@ -372,7 +372,7 @@ export default function AiModelPage({ algo }) {
         title={modal === 'add' ? `${info.name} 등록` : `${info.name} 수정`}
         onClose={() => setModal(null)}
         busy={saving}
-        width={940}
+        width={1180}
         footer={(
           <>
             <button type="button" className="ui-btn" onClick={() => {

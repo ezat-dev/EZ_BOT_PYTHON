@@ -63,6 +63,9 @@ export default function SysMappingPage() {
   // ===== 기준 목록 =====
   const [botTables, setBotTables] = useState([]);
   const [sources, setSources] = useState([]);
+  // 설비 ↔ 기준 DB 연결(시스템 설정 › 설비 매핑, bot_adm_mapping_fac) — 기준 DB 목록을 고른 설비에 맞게 거른다(2026-12-22 사용자 요청)
+  const [facMaps, setFacMaps] = useState([]);
+  const facMapsRef = useRef([]);
   const [allMaps, setAllMaps] = useState([]);
   const [tablesBySrc, setTablesBySrc] = useState({});
   const [columnsByKey, setColumnsByKey] = useState({});
@@ -103,6 +106,7 @@ export default function SysMappingPage() {
     // 기준으로 쓸 수 있는 출처 — DB 출처만(수집기·PLC API 제외)
     admSysApi.sources().then((list) => setSources((list ?? []).filter((s) => !['BIGDATA_API', 'PLC_API'].includes(s.sourceKind))),
       (e) => toast.error(getErrorMessage(e)));
+    admSysApi.facMapList('').then((list) => { facMapsRef.current = list ?? []; setFacMaps(list ?? []); }, () => {});
     loadAllMaps();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -156,8 +160,12 @@ export default function SysMappingPage() {
         saved.forEach((m) => { if (m[key]) cnt[m[key]] = (cnt[m[key]] || 0) + 1; });
         return Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
       };
-      const s = most('srcDb');
+      let s = most('srcDb');
       const t = most('srcTable');
+      if (!s && fac) {
+        const linked = [...new Set(facMapsRef.current.filter((m) => sameFac(m.facCode, fac)).map((m) => m.srcDb))];
+        if (linked.length === 1) s = linked[0];
+      }
       setSrc(s);
       setSrcTable(t);
       if (s) ensureTables(s);
@@ -166,6 +174,9 @@ export default function SysMappingPage() {
       const next = [];
       botColumns.forEach((col) => {
         const list = byCol[col.columnName] || [];
+        // 챗봇이 자동으로 매기는 번호(id)는 연결할 일이 없어 숨긴다 — 보이면 헷갈림(2026-12-22 사용자 요청).
+        // 혹시 예전에 id 로 연결해 둔 매핑이 있으면 지워지지 않게 그때만 보여 준다.
+        if (String(col.columnName).toLowerCase() === 'id' && !list.length) return;
         const base = { botColumn: col.columnName, botComment: col.columnComment || '', dirty: false };
         if (list.length) {
           list.forEach((m) => {
@@ -194,6 +205,17 @@ export default function SysMappingPage() {
     setFacCode(fac);
     if (selTable) loadRows(selTable, fac, allMaps);
   };
+
+  /** 고른 설비의 기준 DB — 설비 매핑에 연결된 것 + 이 설비 매핑에 이미 쓰인 것. 공통이면 전체.
+      연결된 것이 하나도 없으면 전체를 보여 주고 안내한다. 지금 고른 기준 DB 는 늘 남긴다. */
+  const srcView = useMemo(() => {
+    if (!facCode) return { list: sources, all: true, linked: false };
+    const ok = new Set(facMaps.filter((m) => sameFac(m.facCode, facCode)).map((m) => m.srcDb));
+    allMaps.forEach((m) => { if (sameFac(m.facCode, facCode) && m.srcDb) ok.add(m.srcDb); });
+    if (!ok.size) return { list: sources, all: true, linked: false };
+    if (src) ok.add(src);
+    return { list: sources.filter((x) => ok.has(x.srcDb)), all: false, linked: true };
+  }, [sources, facMaps, allMaps, facCode, src]);
 
   const changeSrc = async (next) => {
     const mapped = rows.filter((r) => r.mesColumn).length;
@@ -438,8 +460,13 @@ export default function SysMappingPage() {
                 <label>기준 DB</label>
                 <select value={src} onChange={(e) => changeSrc(e.target.value)}>
                   <option value="">-- 선택 --</option>
-                  {sources.map((s) => <option key={s.srcDb} value={s.srcDb}>{s.srcLabel} ({s.srcDb})</option>)}
+                  {srcView.list.map((s) => <option key={s.srcDb} value={s.srcDb}>{s.srcLabel} ({s.srcDb})</option>)}
                 </select>
+                {facCode && !srcView.linked && (
+                  <span className="smap-src-note" title="시스템관리 › 시스템 설정 › 설비 매핑에서 이 설비와 기준 DB를 연결하면 그 DB만 보입니다.">
+                    연결된 기준 DB 없음 — 전체 표시
+                  </span>
+                )}
                 <label>기준 테이블</label>
                 <DatalistInput
                   className="smap-source-input"
