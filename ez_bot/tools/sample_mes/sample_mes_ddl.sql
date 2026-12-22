@@ -11,6 +11,11 @@
 -- 를 실행한 뒤 그 스키마에 접속해서 아래 문장을 차례로 실행한다(다시 실행하면 표를 지우고 새로 만든다).
 -- 손으로 실행할 때도 반드시 먼저  USE ez_bot_batch;  (또는 mesh / cm) 를 하고 실행할 것.
 --
+-- ⚠️ 2026-12-22 표 이름 변경: 실제 표는 스키마마다 접두어+대분류 이름이다(app/core/mes_tables.py).
+--   예) tb_pattern → mesh_mst_pattern / batch_mst_pattern / comm_mst_pattern,  vw_bot_hardness → mesh_vw_hardness
+--   이 파일의 tb_*·vw_bot_* 는 "논리 이름"이고, build_sample_mes.py 가 실행 직전에 실제 이름으로 바꾼다.
+--   손으로 실행하면 예전 이름으로 만들어지므로 반드시 build_sample_mes.py 로 실행할 것.
+--
 -- 이름 규칙: tb_ 접두어 + 짧은 영문(…_cd 코드, …_nm 이름, …_dt 일시) — 챗봇 DB(bot_*)와 일부러 다르게.
 -- ⚠️ tb_temp_log 의 snapshot_id / record_time 이름은 바꾸지 말 것
 --    (챗봇 관리포털 온도 동기화가 이 두 컬럼 이름을 고정으로 읽는다).

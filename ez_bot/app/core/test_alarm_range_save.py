@@ -28,9 +28,9 @@ def fake_query(scale=None, with_map=True):
         if "FROM ez_bot_mes.bot_adm_mapping" in s:
             if not with_map:
                 return []
-            return [{"src_db": "ez_bot_batch", "src_table": "tb_pattern", "src_column": "ptrn_cd", "tgt_column": "ptrn_code"},
-                    {"src_db": "ez_bot_batch", "src_table": "tb_pattern", "src_column": "carb_temp_lo", "tgt_column": "ptrn_val_012"},
-                    {"src_db": "ez_bot_batch", "src_table": "tb_pattern", "src_column": "carb_temp_hi", "tgt_column": "ptrn_val_013"}]
+            return [{"src_db": "ez_bot_batch", "src_table": "batch_mst_pattern", "src_column": "ptrn_cd", "tgt_column": "ptrn_code"},
+                    {"src_db": "ez_bot_batch", "src_table": "batch_mst_pattern", "src_column": "carb_temp_lo", "tgt_column": "ptrn_val_012"},
+                    {"src_db": "ez_bot_batch", "src_table": "batch_mst_pattern", "src_column": "carb_temp_hi", "tgt_column": "ptrn_val_013"}]
         raise AssertionError(s)
     return q
 
@@ -51,8 +51,8 @@ class RangeSaveTest(unittest.TestCase):
         r = at.range_save("BATCH-01", "침탄", "910", 945, "tester", query=fake_query(), execute=self.ex)
         self.assertEqual((r["lo"], r["hi"], r["ptrnCode"]), (910.0, 945.0, "PT-1"))
         self.assertEqual(r["before"], {"lo": 920.0, "hi": 940.0})
-        self.assertEqual(r["source"], "ez_bot_batch.tb_pattern")
-        self.m_upd.assert_called_once_with("ez_bot_batch", "tb_pattern", {"ptrn_cd": "PT-1"},
+        self.assertEqual(r["source"], "ez_bot_batch.batch_mst_pattern")
+        self.m_upd.assert_called_once_with("ez_bot_batch", "batch_mst_pattern", {"ptrn_cd": "PT-1"},
                                            {"carb_temp_lo": "910", "carb_temp_hi": "945"}, "tester")
         sql, params = self.ex.call_args[0]
         self.assertIn("UPDATE ez_bot_mes.bot_mst_pattern SET ptrn_val_012 = :ptrn_val_012, ptrn_val_013 = :ptrn_val_013", sql)

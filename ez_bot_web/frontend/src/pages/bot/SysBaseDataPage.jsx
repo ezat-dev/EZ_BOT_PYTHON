@@ -27,7 +27,8 @@ import './SysBaseDataPage.css';
  *   왼쪽 : 스키마 고르기 + 표 목록(220px, 접을 수 있음)
  *   오른쪽: 한 줄 도구 띠(찾기·맞춤·컬럼 관리·경도 입력·추가·선택 삭제) + 표(서버 쪽수 나눔·정렬)
  *          컬럼 폭은 값 길이로 정하고 [컬럼 맞춤]이면 날짜·소수를 줄여 표 폭에 맞춘다(gridColumns.js).
- *   [경도 입력]: 표와 상관없이 LOT 을 골라 tb_hardness_inspect 에 한 줄 넣는다(HardnessEntryModal).
+ *   [경도 입력]: 표와 상관없이 LOT 을 골라 경도 검사 표(mesh_prc_hardness 등)에 한 줄 넣는다(HardnessEntryModal).
+ *   표 이름(2026-12-22): 메시벨트로 mesh_ · 배치로 batch_ · 공통연속로 comm_ + mst/prc/adm 대분류. 백업 표(_bak_)는 목록에서 숨김.
  *
  *   이름 검사·SQL 은 Python app/core/base_data.py 가 한다(값은 항상 바인드 변수).
  */
@@ -470,7 +471,7 @@ export default function SysBaseDataPage() {
                 </>
               )}
               <button type="button" className="ui-btn ui-btn-sm" onClick={() => setHardOpen(true)}
-                      title="LOT 을 골라 경도 검사값을 tb_hardness_inspect 에 저장">
+                      title="LOT 을 골라 경도 검사값을 경도 검사 표(*_prc_hardness)에 저장">
                 경도 입력
               </button>
               {selTable && !readOnly && (
@@ -548,7 +549,7 @@ export default function SysBaseDataPage() {
         onClose={() => setHardOpen(false)}
         onSaved={() => {
           loadTables();
-          if (selTable === 'tb_hardness_inspect' || selTable === 'vw_bot_hardness') loadRows();
+          if (/_(prc|vw)_hardness$/.test(selTable || '')) loadRows();
         }}
       />
 

@@ -9,9 +9,9 @@ import { useToast } from '../../common/Toast';
 /**
  * 경도 입력 (2026-12-07 사용자 요청 — "경도값을 추가할 때는 LOT 선택 후 선택한 로트에 경도값을 저장")
  *
- *   위: LOT 고르기 — 진행 중 LOT 먼저, 그다음 최근 시작 순(tb_work_order). 찾기는 LOT·작업지시·제품.
- *   아래: 고른 LOT 의 제품 경도 기준(tb_product) + 측정값 입력. 평균·판정은 입력하는 대로 보인다.
- *   저장 → Python insert_hardness 가 검사번호·평균·판정·설비/제품 코드를 채워 tb_hardness_inspect 에 한 줄 넣는다.
+ *   위: LOT 고르기 — 진행 중 LOT 먼저, 그다음 최근 시작 순(작업지시 *_prc_work_order). 찾기는 LOT·작업지시·제품.
+ *   아래: 고른 LOT 의 제품 경도 기준(*_mst_product) + 측정값 입력. 평균·판정은 입력하는 대로 보인다.
+ *   저장 → Python insert_hardness 가 검사번호·평균·판정·설비/제품 코드를 채워 경도 검사 표(*_prc_hardness)에 한 줄 넣는다.
  *   [지금 동기화] → 기존 동기화 실행(/bot/adm/sys/sync/execute/P_IU, bot_prc_spc, 최신순).
  */
 

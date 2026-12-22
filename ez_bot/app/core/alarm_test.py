@@ -326,7 +326,7 @@ def _plain(f):
 def range_save(fac_code, item, lo, hi, user=None, query=None, execute=None):
     """패턴알람 기준(하한·상한) 바꾸기 (2026-12-08 사용자 요청)
        생산 중 패턴 한 줄의 그 항목 하한·상한 칸을 고친다.
-       ① 원본: 매핑(bot_adm_mapping, tgt_table=bot_mst_pattern)이 가리키는 MES 표(예시 MES tb_pattern) — 기준데이터관리와 같은 함수
+       ① 원본: 매핑(bot_adm_mapping, tgt_table=bot_mst_pattern)이 가리키는 MES 표(예시 MES mesh_mst_pattern 등) — 기준데이터관리와 같은 함수
        ② 판정용: ez_bot_mes.bot_mst_pattern 같은 칸 — 다음 동기화를 기다리지 않고 바로 판정에 쓰이게
        화면 값은 배율(bot_mst_pattern_comment.scale_factor) 적용 후라 저장할 때 나눈다.
        → {item, ptrnCode, lo, hi, before:{lo, hi}, source}"""
@@ -537,12 +537,14 @@ def hardness_restore(fac_code, user=None):
     from app.core import base_data as bd
     schema = hardness_schema(fac_code)
     like = TEST_MEMO + "%"
+    from app.core import mes_tables as mt
+    H = mt.name(schema, "tb_hardness_inspect")
     with bd._engine(schema).begin() as c:
         nos = [r[0] for r in c.execute(text(
-            "SELECT insp_no FROM tb_hardness_inspect WHERE ng_reason LIKE :m AND insp_dt >= NOW() - INTERVAL 2 DAY"),
+            f"SELECT insp_no FROM {H} WHERE ng_reason LIKE :m AND insp_dt >= NOW() - INTERVAL 2 DAY"),
             {"m": like})]
         if nos:
-            c.execute(text("DELETE FROM tb_hardness_inspect WHERE insp_no IN :n").bindparams(
+            c.execute(text(f"DELETE FROM {H} WHERE insp_no IN :n").bindparams(
                 bindparam("n", expanding=True)), {"n": nos})
     spc = 0
     if nos:

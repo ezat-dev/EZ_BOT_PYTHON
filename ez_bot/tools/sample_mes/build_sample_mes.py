@@ -85,7 +85,8 @@ if str(EZ_BOT) not in sys.path:
 
 import app.core.db_query as dbq  # noqa: E402  (.env 를 읽고 ez_bot_mes engine 을 만든다)
 from app.core.bigdata_client import BigDataClient  # noqa: E402
-from sqlalchemy import create_engine, text  # noqa: E402
+from app.core import mes_tables as mt  # noqa: E402  (2026-12-22 표 이름 mesh_/batch_/comm_)
+from sqlalchemy import create_engine, event, text  # noqa: E402
 
 DDL_FILE = HERE / "sample_mes_ddl.sql"
 MES_HOST, MES_PORT = "192.168.1.101", 3306
@@ -418,8 +419,15 @@ def mes_engine(schema=None):
     if schema is not None and schema not in SCHEMAS:
         raise SystemExit(f"허용하지 않은 스키마: {schema}")
     db = schema or ""
-    return create_engine(f"mysql+pymysql://{quote_plus(user)}:{quote_plus(pw or '')}@{MES_HOST}:{MES_PORT}/{db}"
-                         f"?charset=utf8mb4", pool_pre_ping=True)
+    eng = create_engine(f"mysql+pymysql://{quote_plus(user)}:{quote_plus(pw or '')}@{MES_HOST}:{MES_PORT}/{db}"
+                        f"?charset=utf8mb4", pool_pre_ping=True)
+    if schema:
+        # 2026-12-22 표 이름 변경(tb_pattern → mesh_mst_pattern 등, app/core/mes_tables.py).
+        # 이 스크립트와 sample_mes_ddl.sql 은 예전 이름을 "논리 이름"으로 쓰고, 실행 직전에 이 스키마의 실제 이름으로 바꾼다.
+        @event.listens_for(eng, "before_cursor_execute", retval=True)
+        def _rename(conn, cursor, statement, parameters, context, executemany):  # noqa: ARG001
+            return mt.translate(schema, statement), parameters
+    return eng
 
 
 def ddl_statements():
@@ -1160,7 +1168,7 @@ def switch_sync_views(c_bot, schema):
     for name, (table, _) in SYNC_VIEWS.items():
         n += c_bot.execute(text("UPDATE ez_bot_mes.bot_adm_mapping SET src_table = :v, updated_by = :w "
                                 "WHERE src_db = :s AND src_table = :t"),
-                           {"v": name, "t": table, "s": schema, "w": WHO}).rowcount
+                           {"v": mt.name(schema, name), "t": mt.name(schema, table), "s": schema, "w": WHO}).rowcount
     return n
 
 
@@ -1218,7 +1226,7 @@ def register(schemas):
                         "INSERT INTO ez_bot_mes.bot_adm_mapping (map_group_nm, fac_code, src_db, src_table, src_column, "
                         " tgt_table, tgt_column, use_yn, created_at, created_by, updated_by) "
                         "VALUES (:g, :f, :s, :st, :sc, :tt, :tc, 'Y', NOW(), :w, :w)"),
-                        {"g": f"{tgt} 매핑", "f": fac_v, "s": schema, "st": src_table, "sc": src_col, "tt": tgt,
+                        {"g": f"{tgt} 매핑", "f": fac_v, "s": schema, "st": mt.name(schema, src_table), "sc": src_col, "tt": tgt,
                          "tc": tgt_col, "w": WHO})
                     n_map += 1
                 ex = c.execute(text("SELECT id FROM ez_bot_mes.bot_adm_sync_config WHERE tgt_table = :t AND src_db = :s "
@@ -2526,8 +2534,8 @@ def register_limits(schema):
             c.execute(text(
                 "INSERT INTO ez_bot_mes.bot_adm_mapping (map_group_nm, fac_code, src_db, src_table, src_column, "
                 " tgt_table, tgt_column, use_yn, created_at, created_by, updated_by) "
-                "VALUES ('bot_mst_pattern 매핑', :f, :s, 'tb_pattern', :sc, 'bot_mst_pattern', :tc, 'Y', NOW(), :w, :w)"),
-                {"f": fac, "s": schema, "sc": src_col, "tc": tgt_col, "w": WHO})
+                "VALUES ('bot_mst_pattern 매핑', :f, :s, :st, :sc, 'bot_mst_pattern', :tc, 'Y', NOW(), :w, :w)"),
+                {"f": fac, "s": schema, "st": mt.name(schema, "tb_pattern"), "sc": src_col, "tc": tgt_col, "w": WHO})
             c.execute(text("DELETE FROM ez_bot_mes.bot_mst_pattern_comment WHERE fac_code = :f AND col_name = :c"),
                       {"f": fac, "c": tgt_col})
             c.execute(text(

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import aiModelApi from '../../api/bot/aiModelApi';
 import { getErrorMessage } from '../../api/bot/botApi';
@@ -10,6 +11,7 @@ import { useToast } from '../../components/common/Toast';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import useStableCallback from '../../hooks/useStableCallback';
 import { ALGO_INFO, ALGO_USE, FEATURE_HELP, LABEL_HELP, RESULT_HELP, SCOPE_HELP, STOP_HELP } from './aiModelHelp';
+import AiFeatureDiagram, { DIAGRAMS } from './AiFeatureDiagram';
 import './AiModelPage.css';
 
 /**
@@ -166,6 +168,16 @@ export default function AiModelPage({ algo }) {
   const [originKey, setOriginKey] = useState(null);  // 수정 화면을 열 때의 B·C·D·D-2 값 — 바뀌면 "재학습 필요" 확인
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [dg, setDg] = useState({ code: null, pinned: false });  // 지표 설명 그림 — 올리면 보이고, 누르면 고정(2026-12-22)
+  useEffect(() => { setDg({ code: null, pinned: false }); }, [modal]);   // 창을 닫거나 다시 열면 그림도 닫는다
+  /** 그림 위치 — 표 칸이 넘침을 자르므로 화면 위 고정 층으로 띄운다(칸 바로 아래, 아래가 모자라면 위) */
+  const dgAt = (el, code, pinned) => {
+    const r = el.getBoundingClientRect();
+    const w = 446; const h = 300;
+    const x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    const y = r.bottom + h + 8 > window.innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 2;
+    return { code, pinned, x, y };
+  };
   const [testFor, setTestFor] = useState(null);  // 테스트할 모델 본문(저장 전 폼 값 또는 목록 행)
 
   const load = useStableCallback(async (p = page) => {
@@ -436,7 +448,18 @@ export default function AiModelPage({ algo }) {
                     <td className="c"><input type="checkbox" disabled={!f.collected} checked={form.features.includes(f.code)}
                       onClick={(e) => e.stopPropagation()} onChange={() => toggleIn('features', f.code)} /></td>
                     <td><b>{f.name}</b></td>
-                    <td>{FEATURE_HELP[f.code] || f.description || ''}</td>
+                    <td className="aim-fdesc"
+                      onMouseEnter={(e) => { const el = e.currentTarget; setDg((d) => (d.pinned || !DIAGRAMS[f.code] ? d : dgAt(el, f.code, false))); }}
+                      onMouseLeave={() => setDg((d) => (d.pinned ? d : { code: null, pinned: false }))}
+                      onClick={(e) => {
+                        if (!DIAGRAMS[f.code]) return;
+                        e.stopPropagation();
+                        const el = e.currentTarget;
+                        setDg((d) => (d.code === f.code && d.pinned ? { code: null, pinned: false } : dgAt(el, f.code, true)));
+                      }}>
+                      {DIAGRAMS[f.code] && <span className="aim-fdesc-hint">그림</span>}
+                      <span className={DIAGRAMS[f.code] ? 'aim-fdesc-t' : ''}>{FEATURE_HELP[f.code] || f.description || ''}</span>
+                    </td>
                     <td className="c">{f.collected ? '수집 중' : '미수집'}</td>
                     <td className="c">{f.aggWindowName || '-'}</td>
                     <td className="c">{f.aggMethodName || '-'}{f.decayHalfLifeHr ? ` (${f.decayHalfLifeHr}h)` : ''}</td>
@@ -445,6 +468,17 @@ export default function AiModelPage({ algo }) {
               </tbody>
             </table>
             {errors.features && <div className="ui-form-error">{errors.features}</div>}
+            {dg.code && createPortal(
+              <div className="aim-dg-pop" style={{ left: dg.x, top: dg.y }} onClick={(e) => e.stopPropagation()}>
+                <AiFeatureDiagram code={dg.code} name={features.find((x) => x.code === dg.code)?.name ?? dg.code} />
+                {dg.pinned && (
+                  <div className="aim-dg-close">
+                    <button type="button" className="ui-btn ui-btn-sm" onClick={() => setDg({ code: null, pinned: false })}>닫기</button>
+                  </div>
+                )}
+              </div>,
+              document.body,
+            )}
           </Block>
 
           <Block title="설정값" desc="알고리즘 계산 방법. 바꾸면 재학습이 필요합니다">

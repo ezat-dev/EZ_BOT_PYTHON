@@ -107,3 +107,25 @@
 .aim-legend .sw-alarm { width: 4px; background: #6b7178; }
 .aim-feat td { white-space: nowrap; }
 .aim-feat thead th { text-align: center; }
+
+/* 지표 설명 그림 (2026-12-22) — 설명에 올리면 보이고 누르면 고정. 그림자·그라데이션·애니메이션 없음 */
+.aim-fdesc { position: relative; cursor: default; overflow: clip; }
+.aim-fdesc-t { border-bottom: 1px dotted #8a8f94; cursor: pointer; }
+.aim-fdesc-hint { margin-right: 6px; font-size: 11px; color: #222; border: 1px solid #c9cdd2; border-radius: 2px; padding: 0 4px; background: #fff; cursor: pointer; }
+.aim-dg-pop { position: fixed; z-index: 3000; background: #fff; border: 1px solid #8a8f94; border-radius: 2px; padding: 10px 12px; width: 420px; cursor: default; text-align: left; font-weight: normal; }
+.aim-dg-title { font-weight: 700; font-size: 12px; margin-bottom: 6px; color: #222; }
+.aim-dg-row { display: flex; align-items: center; gap: 6px; }
+.aim-dg-cell { display: flex; flex-direction: column; align-items: center; }
+.aim-dg-head { font-size: 11px; font-weight: 700; margin-bottom: 3px; }
+.aim-dg-head.is-ok { color: #2c6e74; }
+.aim-dg-head.is-warn { color: #b42318; }
+.aim-dg-value { font-size: 12px; font-weight: 700; margin-top: 3px; color: #222; }
+.aim-dg-arrow { font-size: 16px; color: #555; padding: 0 2px; }
+.aim-dg-how { margin-top: 8px; font-size: 12px; color: #222; line-height: 1.5; white-space: normal; }
+.aim-dg-legend { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; color: #555; }
+.aim-dg-legend i { display: inline-block; width: 14px; height: 0; margin-right: 4px; vertical-align: middle; }
+.aim-dg-legend i.is-pv { border-top: 2px solid #2c6e74; }
+.aim-dg-legend i.is-sv { border-top: 2px dashed #6b7280; }
+.aim-dg-legend i.is-area { height: 8px; background: rgba(44,110,116,.14); }
+.aim-dg-note { margin-top: 4px; font-size: 11px; color: #777; }
+.aim-dg-close { display: flex; justify-content: flex-end; margin-top: 6px; }

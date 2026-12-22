@@ -21,6 +21,8 @@ import time
 
 from sqlalchemy import create_engine, text
 
+from app.core import mes_tables as mt
+
 SCHEMAS = {
     "ez_bot_batch": "배치로",
     "ez_bot_mesh": "메시벨트로",
@@ -87,7 +89,7 @@ def _q(name):
 
 # ─────────────────────────── 메타 정보 ───────────────────────────
 def list_tables(schema):
-    """[{name, type: TABLE|VIEW, comment, rows, readOnly}]"""
+    """[{name, type: TABLE|VIEW, comment, rows, readOnly}] — 백업 표는 빼고"""
     schema = _check_schema(schema)
     eng = _engine(schema)
     with eng.connect() as c:
@@ -97,6 +99,8 @@ def list_tables(schema):
         """), {"s": schema}).mappings().all()
         out = []
         for t in tabs:
+            if mt.is_backup(t["name"]):     # 12-08 백업 표(*_bak_20261208)는 목록에서만 숨김 (2026-12-22 사용자 요청)
+                continue
             is_view = t["ttype"] != "BASE TABLE"
             cnt = None
             if not is_view:
@@ -370,7 +374,8 @@ def delete_rows(schema, table, keys, user=None):
 
 # ─────────────────────────── 경도 입력 (2026-12-07 사용자 요청) ───────────────────────────
 # "경도값을 추가할 때는 LOT 선택 후 선택한 로트에 경도값을 저장" — 작업지시(LOT)를 고르고 측정값만 넣으면
-# 검사번호·평균·판정·설비/제품 코드는 여기서 채워 tb_hardness_inspect 에 한 줄 넣는다.
+# 검사번호·평균·판정·설비/제품 코드는 여기서 채워 경도 검사 표(예: mesh_prc_hardness)에 한 줄 넣는다.
+# 표 이름은 스키마마다 접두어가 다르다(app/core/mes_tables.py, 2026-12-22).
 # 세 스키마의 표 구조가 같다(tools/sample_mes/build_sample_mes.py). 판정 규칙도 그 스크립트와 같다:
 #   표면경도 평균이 제품 기준(surf_hrc_min~max) 밖이면 NG, 심부경도·유효경화깊이는 값과 기준이 있을 때만 본다.
 HARD_FAC = {"ez_bot_batch": "BATCH-01", "ez_bot_mesh": "MESH-01", "ez_bot_cm": "CONT-01"}
@@ -395,10 +400,16 @@ def _spec_out(r):
     }
 
 
+def _tables(schema):
+    """경도 입력에 쓰는 표 이름 — (경도, 작업지시, 제품, 사용자)"""
+    return tuple(mt.name(schema, o) for o in ("tb_hardness_inspect", "tb_work_order", "tb_product", "tb_user"))
+
+
 def _next_insp_no(c, schema, when):
     """지금 있는 검사번호 중 일련번호가 가장 큰 것 + 1. 형식은 Q{설비 글자}{YYMM}-{5자리} (YYMM 은 측정 시각)"""
+    H = _tables(schema)[0]
     last = c.execute(text(
-        "SELECT insp_no FROM tb_hardness_inspect WHERE insp_no LIKE 'Q%-%' "
+        f"SELECT insp_no FROM {H} WHERE insp_no LIKE 'Q%-%' "
         "ORDER BY CAST(SUBSTRING_INDEX(insp_no, '-', -1) AS UNSIGNED) DESC LIMIT 1")).scalar()
     m = _INSP_NO.match(last or "")
     prefix = m.group(1) if m else _INSP_PREFIX[schema]
@@ -407,9 +418,9 @@ def _next_insp_no(c, schema, when):
     return f"{prefix}{when:%y%m}-{seq + 1:0{width}d}"
 
 
-def _insp_types(c):
+def _insp_types(c, schema):
     have = [r[0] for r in c.execute(text(
-        "SELECT insp_type FROM tb_hardness_inspect GROUP BY insp_type ORDER BY COUNT(*) DESC")).all() if r[0]]
+        f"SELECT insp_type FROM {_tables(schema)[0]} GROUP BY insp_type ORDER BY COUNT(*) DESC")).all() if r[0]]
     return [t for t in INSP_TYPES if t in have or not have] + [t for t in have if t not in INSP_TYPES]
 
 
@@ -429,22 +440,23 @@ def hardness_lots(schema, q=None, limit=100):
         esc = qs.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         params["q"] = f"%{esc}%"
         where += " AND (w.lot_no LIKE :q OR w.wo_no LIKE :q OR w.prod_cd LIKE :q OR p.prod_nm LIKE :q)"
+    H, W, P, U = _tables(schema)
     with _engine(schema).connect() as c:
         now = c.execute(text("SELECT NOW()")).scalar()
         rows = c.execute(text(f"""
             SELECT w.wo_no, w.lot_no, w.prod_cd, w.equip_cd, w.start_dt, w.end_dt, w.work_status, w.judge AS wo_judge,
                    p.prod_nm, p.treat_type, p.surf_hrc_min, p.surf_hrc_max, p.core_hrc_min, p.core_hrc_max,
                    p.ecd_min_mm, p.ecd_max_mm, p.surf_spec_txt, p.core_spec_txt, p.ecd_spec_txt,
-                   (SELECT COUNT(*) FROM tb_hardness_inspect h WHERE h.wo_no = w.wo_no) AS insp_cnt,
-                   (SELECT MAX(h.insp_dt) FROM tb_hardness_inspect h WHERE h.wo_no = w.wo_no) AS last_insp
-            FROM tb_work_order w LEFT JOIN tb_product p ON p.prod_cd = w.prod_cd
+                   (SELECT COUNT(*) FROM {H} h WHERE h.wo_no = w.wo_no) AS insp_cnt,
+                   (SELECT MAX(h.insp_dt) FROM {H} h WHERE h.wo_no = w.wo_no) AS last_insp
+            FROM {W} w LEFT JOIN {P} p ON p.prod_cd = w.prod_cd
             WHERE {where}
             ORDER BY (w.end_dt IS NULL) DESC, w.start_dt DESC, w.wo_no DESC
             LIMIT :lim
         """), params).mappings().all()
         users = c.execute(text(
-            "SELECT user_id, user_nm, dept_nm FROM tb_user WHERE use_yn = 'Y' ORDER BY user_id")).mappings().all()
-        types = _insp_types(c)
+            f"SELECT user_id, user_nm, dept_nm FROM {U} WHERE use_yn = 'Y' ORDER BY user_id")).mappings().all()
+        types = _insp_types(c, schema)
         next_no = _next_insp_no(c, schema, now)
     lots = [{
         "woNo": r["wo_no"], "lotNo": r["lot_no"], "prodCd": r["prod_cd"], "prodNm": r["prod_nm"],
@@ -537,18 +549,19 @@ def insert_hardness(schema, body, user=None):
     from sqlalchemy.exc import IntegrityError
     for attempt in range(3):
         try:
+            H, W, P, U = _tables(schema)
             with _engine(schema).begin() as c:
                 now = c.execute(text("SELECT NOW()")).scalar()
                 when = (insp_dt or now).replace(second=0, microsecond=0)
                 if when > now + _dt.timedelta(minutes=1):
                     raise BaseDataError("측정 시각이 지금보다 뒤입니다.")
-                if insp_type not in _insp_types(c):
+                if insp_type not in _insp_types(c, schema):
                     raise BaseDataError("검사 종류를 목록에서 골라 주세요.")
-                wo = c.execute(text("""
+                wo = c.execute(text(f"""
                     SELECT w.wo_no, w.lot_no, w.prod_cd, w.equip_cd, w.start_dt,
                            p.treat_type, p.surf_hrc_min, p.surf_hrc_max, p.core_hrc_min, p.core_hrc_max,
                            p.ecd_min_mm, p.ecd_max_mm, p.surf_spec_txt, p.core_spec_txt, p.ecd_spec_txt
-                    FROM tb_work_order w LEFT JOIN tb_product p ON p.prod_cd = w.prod_cd
+                    FROM {W} w LEFT JOIN {P} p ON p.prod_cd = w.prod_cd
                     WHERE w.wo_no = :w
                 """), {"w": wo_no}).mappings().first()
                 if wo is None:
@@ -561,15 +574,15 @@ def insert_hardness(schema, body, user=None):
                 if when < wo["start_dt"].replace(second=0, microsecond=0):
                     raise BaseDataError(f"측정 시각이 작업 시작({wo['start_dt']:%Y-%m-%d %H:%M})보다 앞입니다.")
                 if wo["surf_hrc_min"] is None:
-                    raise BaseDataError(f"제품({wo['prod_cd']})의 경도 기준이 tb_product 에 없습니다.")
-                if inspector and not c.execute(text("SELECT 1 FROM tb_user WHERE user_id = :u"), {"u": inspector}).first():
+                    raise BaseDataError(f"제품({wo['prod_cd']})의 경도 기준이 제품 표({P})에 없습니다.")
+                if inspector and not c.execute(text(f"SELECT 1 FROM {U} WHERE user_id = :u"), {"u": inspector}).first():
                     raise BaseDataError(f"없는 검사자입니다: {inspector}")
                 judge, why = hardness_judge(_spec_out(wo), avg, core, ecd)
                 reason = memo or ("; ".join(why) if why else "")
                 reason = reason[:100] or None
                 insp_no = _next_insp_no(c, schema, when)
-                c.execute(text("""
-                    INSERT INTO tb_hardness_inspect
+                c.execute(text(f"""
+                    INSERT INTO {H}
                       (insp_no, wo_no, lot_no, prod_cd, equip_cd, insp_type, insp_dt,
                        surf_hrc_1, surf_hrc_2, surf_hrc_3, surf_hrc_avg, core_hrc, ecd_mm, judge, ng_reason, inspector_id)
                     VALUES (:no, :wo, :lot, :prod, :eq, :typ, :dt, :s1, :s2, :s3, :avg, :core, :ecd, :judge, :why, :insp)
