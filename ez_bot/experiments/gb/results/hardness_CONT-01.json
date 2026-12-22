@@ -213,5 +213,304 @@
     "test": 0.511
   },
   "pointStdMean": 0.273,
-  "ngInTest": 0
+  "ngInTest": 0,
+  "v2": {
+    "trainScope": {
+      "minTrainRows": 200,
+      "variants": [
+        {
+          "key": "all",
+          "label": "전체",
+          "note": "학습 65건 < 최소 200건 — 학습하지 않음",
+          "rows": 65,
+          "measured": 65,
+          "from": "2026-12-03 20:17",
+          "to": "2026-12-14 20:06",
+          "status": "평가 불가"
+        },
+        {
+          "key": "recent_7d",
+          "label": "최근 7일",
+          "note": "학습 42건 < 최소 200건 — 학습하지 않음",
+          "rows": 42,
+          "measured": 42,
+          "from": "2026-12-07 20:13",
+          "to": "2026-12-14 20:06",
+          "status": "평가 불가"
+        },
+        {
+          "key": "recent_14d",
+          "label": "최근 14일",
+          "note": "학습 구간이 약 11일이라 전체와 같음 / 학습 65건 < 최소 200건 — 학습하지 않음",
+          "rows": 65,
+          "measured": 65,
+          "from": "2026-12-03 20:17",
+          "to": "2026-12-14 20:06",
+          "status": "평가 불가"
+        },
+        {
+          "key": "recent_90d",
+          "label": "최근 90일",
+          "note": "학습 구간이 약 11일이라 전체와 같음 / 학습 65건 < 최소 200건 — 학습하지 않음",
+          "rows": 65,
+          "measured": 65,
+          "from": "2026-12-03 20:17",
+          "to": "2026-12-14 20:06",
+          "status": "평가 불가"
+        },
+        {
+          "key": "recent_180d",
+          "label": "최근 180일",
+          "note": "학습 구간이 약 11일이라 전체와 같음 / 학습 65건 < 최소 200건 — 학습하지 않음",
+          "rows": 65,
+          "measured": 65,
+          "from": "2026-12-03 20:17",
+          "to": "2026-12-14 20:06",
+          "status": "평가 불가"
+        },
+        {
+          "key": "since_date",
+          "label": "기준일 이후",
+          "note": "변경 이력 확인 불가 — 보전이력 0건, 학습 구간 안 기록 없음",
+          "status": "평가 불가"
+        },
+        {
+          "key": "weighted_30d",
+          "label": "최근 가중(반감기 30일)",
+          "note": "학습 65건 < 최소 200건 — 학습하지 않음",
+          "rows": 65,
+          "measured": 65,
+          "from": "2026-12-03 20:17",
+          "to": "2026-12-14 20:06",
+          "effectiveRows": 64.6,
+          "status": "평가 불가"
+        },
+        {
+          "key": "weighted_7d",
+          "label": "최근 가중(반감기 7일)",
+          "note": "학습 65건 < 최소 200건 — 학습하지 않음",
+          "rows": 65,
+          "measured": 65,
+          "from": "2026-12-03 20:17",
+          "to": "2026-12-14 20:06",
+          "effectiveRows": 59.0,
+          "status": "평가 불가"
+        }
+      ]
+    },
+    "outOfRange": {
+      "testRows": 16,
+      "newProductRows": 0,
+      "levels": [
+        {
+          "margin": 0.0,
+          "outRows": 0,
+          "outShare": 0.0,
+          "inMAE": 0.391,
+          "outMAE": null,
+          "ridgeInMAE": 0.412,
+          "ridgeOutMAE": null
+        },
+        {
+          "margin": 0.05,
+          "outRows": 0,
+          "outShare": 0.0,
+          "inMAE": 0.391,
+          "outMAE": null,
+          "ridgeInMAE": 0.412,
+          "ridgeOutMAE": null
+        },
+        {
+          "margin": 0.1,
+          "outRows": 0,
+          "outShare": 0.0,
+          "inMAE": 0.391,
+          "outMAE": null,
+          "ridgeInMAE": 0.412,
+          "ridgeOutMAE": null
+        }
+      ],
+      "topFeatures": [],
+      "isolation": {
+        "auc": null,
+        "note": "범위 밖 건이 없거나 전부라 계산 안 함"
+      },
+      "proposal": "범위 밖 건의 오차가 범위 안보다 뚜렷하게 크지 않거나 건수가 적어 표시 규칙을 제안하지 않음"
+    },
+    "contributions": {
+      "method": "shap.TreeExplainer",
+      "base": 54.808,
+      "unit": "HRC",
+      "examples": [
+        {
+          "no": 1,
+          "pred": 54.77,
+          "actual": 54.9,
+          "lo": 52.0,
+          "hi": 58.0,
+          "distToSpec": 2.77,
+          "judgeWrong": false,
+          "outOfRange": false,
+          "top": [
+            {
+              "feature": "avg_침탄존",
+              "value": -0.0212
+            },
+            {
+              "feature": "hold_침탄존",
+              "value": -0.0119
+            },
+            {
+              "feature": "hold_확산존",
+              "value": 0.0065
+            },
+            {
+              "feature": "weight",
+              "value": 0.0
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "pred": 54.77,
+          "actual": 54.8,
+          "lo": 52.0,
+          "hi": 58.0,
+          "distToSpec": 2.77,
+          "judgeWrong": false,
+          "outOfRange": false,
+          "top": [
+            {
+              "feature": "avg_침탄존",
+              "value": -0.0212
+            },
+            {
+              "feature": "hold_침탄존",
+              "value": -0.0119
+            },
+            {
+              "feature": "hold_확산존",
+              "value": 0.0065
+            },
+            {
+              "feature": "weight",
+              "value": 0.0
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "pred": 54.77,
+          "actual": 55.1,
+          "lo": 52.0,
+          "hi": 58.0,
+          "distToSpec": 2.77,
+          "judgeWrong": false,
+          "outOfRange": false,
+          "top": [
+            {
+              "feature": "avg_침탄존",
+              "value": -0.0212
+            },
+            {
+              "feature": "hold_침탄존",
+              "value": -0.0119
+            },
+            {
+              "feature": "hold_확산존",
+              "value": 0.0065
+            },
+            {
+              "feature": "weight",
+              "value": 0.0
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "pred": 54.77,
+          "actual": 56.1,
+          "lo": 52.0,
+          "hi": 58.0,
+          "distToSpec": 2.77,
+          "judgeWrong": false,
+          "outOfRange": false,
+          "top": [
+            {
+              "feature": "avg_침탄존",
+              "value": -0.0212
+            },
+            {
+              "feature": "hold_침탄존",
+              "value": -0.0119
+            },
+            {
+              "feature": "hold_확산존",
+              "value": 0.0065
+            },
+            {
+              "feature": "weight",
+              "value": 0.0
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "pred": 54.77,
+          "actual": 54.3,
+          "lo": 52.0,
+          "hi": 58.0,
+          "distToSpec": 2.77,
+          "judgeWrong": false,
+          "outOfRange": false,
+          "top": [
+            {
+              "feature": "avg_침탄존",
+              "value": -0.0212
+            },
+            {
+              "feature": "hold_침탄존",
+              "value": -0.0119
+            },
+            {
+              "feature": "hold_확산존",
+              "value": 0.0065
+            },
+            {
+              "feature": "weight",
+              "value": 0.0
+            }
+          ]
+        },
+        {
+          "no": 6,
+          "pred": 54.78,
+          "actual": 54.5,
+          "lo": 52.0,
+          "hi": 58.0,
+          "distToSpec": 2.78,
+          "judgeWrong": false,
+          "outOfRange": false,
+          "top": [
+            {
+              "feature": "avg_침탄존",
+              "value": -0.0212
+            },
+            {
+              "feature": "hold_침탄존",
+              "value": -0.0119
+            },
+            {
+              "feature": "hold_확산존",
+              "value": 0.0065
+            },
+            {
+              "feature": "weight",
+              "value": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  }
 }

@@ -6,7 +6,9 @@ ai_model_engine.py — 추론모델 테스트 실행 (2026-12-21 사용자 요�
   흐름
     ① 지표 만들기: 수집기 5분 이력(현재값 PV·설정값 SV, 옆 존 PV, 벨트 속도) + 챗봇 알람 이력 → 1시간 단위 지표
        DEV_MEAN 편차 평균 / DEV_STD 편차 변동폭 / DEV_SLOPE 편차 기울기(℃/시간) / ADJ_DIFF 옆 존과 차이 /
-       ALARM_7D 직전 7일 그 설비 알람 수 / BELT_SPEED 벨트 속도 평균
+       ALARM_1H·ALARM_24H·ALARM_7D 직전 1시간·24시간·7일 그 설비 알람 수 / ALARM_DECAY 알람 감쇠 합 /
+       SINCE_LAST_ALARM 마지막 알람 이후 경과 시간 / BELT_SPEED 벨트 속도 평균
+       (v2 2026-12-22: 같은 알람 지표를 구간별로 여러 개 + 감쇠 합. 모두 그 시간 이전 기록만 — 미래 정보 금지)
        비교 상태(유지/승온/강온)는 그 시간 동안 설정값이 얼마나 바뀌었는지로 가른다(±2℃ 이내 = 유지).
     ② 학습 기간으로 모델을 만들고 테스트 기간 각 시간에 점수(격리) 또는 확률(랜덤·부스팅)을 매긴다.
        격리: 정상만 보고 "얼마나 쉽게 따로 떨어지는지" → 격리 점수(0~1, 클수록 이상)
@@ -25,10 +27,15 @@ from typing import Optional
 from app.core import ai_model_store as store
 
 FEATURE_NAMES = {"DEV_MEAN": "편차 평균", "DEV_STD": "편차 변동폭", "DEV_SLOPE": "편차 기울기",
-                 "OUT_MEAN": "출력 평균(%)", "ADJ_DIFF": "인접 존 차이", "ALARM_7D": "최근 7일 알람 수",
+                 "OUT_MEAN": "출력 평균(%)", "ADJ_DIFF": "인접 존 차이",
+                 "ALARM_1H": "최근 1시간 알람 수", "ALARM_24H": "최근 24시간 알람 수", "ALARM_7D": "최근 7일 알람 수",
+                 "ALARM_DECAY": "알람 감쇠 합", "SINCE_LAST_ALARM": "마지막 알람 이후 경과 시간",
                  "BELT_SPEED": "벨트 속도", "DOOR_CLOSED": "문 닫힘 상태"}
-FEATURE_UNITS = {"DEV_MEAN": "℃", "DEV_STD": "℃", "DEV_SLOPE": "℃/h", "ADJ_DIFF": "℃", "ALARM_7D": "건",
+FEATURE_UNITS = {"DEV_MEAN": "℃", "DEV_STD": "℃", "DEV_SLOPE": "℃/h", "ADJ_DIFF": "℃",
+                 "ALARM_1H": "건", "ALARM_24H": "건", "ALARM_7D": "건", "ALARM_DECAY": "", "SINCE_LAST_ALARM": "h",
                  "BELT_SPEED": "", "OUT_MEAN": "%", "DOOR_CLOSED": ""}
+ALARM_DECAY_HALF_LIFE_H = 24  # 알람 감쇠 합 반감기 기본값 — 지표 마스터 decay_half_life_hr 가 있으면 그 값
+ALARM_LOOKBACK_H = 7 * 24     # 알람은 앞 7일까지 읽는다 → 그 안에 알람이 없으면 경과 시간 = 168시간(상한)
 STATE_DELTA = 2.0             # 한 시간 동안 설정값 변화가 이 안이면 '유지'
 MIN_POINTS_PER_HOUR = 3       # 5분 값이 이보다 적은 시간은 버림
 MIN_TRAIN_ROWS = 24
@@ -98,7 +105,7 @@ def _has_zero(pairs) -> bool:
 
 
 def build_hourly(pv, sv, adj=None, speed=None, alarms=None, start: Optional[datetime] = None,
-                 end: Optional[datetime] = None) -> list:
+                 end: Optional[datetime] = None, decay_half_life_h: float = ALARM_DECAY_HALF_LIFE_H) -> list:
     """5분 이력 → 시간 행 [{hour, state, DEV_MEAN, DEV_STD, DEV_SLOPE, ADJ_DIFF, ALARM_7D, BELT_SPEED, alarmCount}]
        pv·sv·adj·speed = [(epoch초, 값)], alarms = [datetime] (그 설비 알람 발생 시각)
        정지 시간은 state='STOP', 지표 없이 alarmCount 만 둔다(학습·판정에서 빠짐)."""
@@ -135,11 +142,26 @@ def build_hourly(pv, sv, adj=None, speed=None, alarms=None, start: Optional[date
         a = adjb.get(hour)
         row["ADJ_DIFF"] = (sum(v for _, v in p) / len(p) - sum(v for _, v in a) / len(a)) if a else None
         row["BELT_SPEED"] = (sum(v for _, v in sp) / len(sp)) if sp else None
-        lo, hi = hour - timedelta(days=7), hour
-        row["ALARM_7D"] = float(_count_between(alarms, lo, hi))
+        row.update(alarm_features(alarms, hour, decay_half_life_h))
         row["alarmCount"] = _count_between(alarms, hour, hour + timedelta(hours=1))
         rows.append(row)
     return rows
+
+
+def alarm_features(sorted_alarms, hour: datetime, half_life_h: float = ALARM_DECAY_HALF_LIFE_H) -> dict:
+    """그 시간(hour) 이전 알람만으로 — 구간별 건수, 감쇠 합(방금 1.0 · 반감기마다 절반), 마지막 알람 이후 경과 시간"""
+    import bisect
+    hi = bisect.bisect_left(sorted_alarms, hour)                  # hour 보다 앞선 알람 = [0, hi)
+    lo7 = bisect.bisect_left(sorted_alarms, hour - timedelta(hours=ALARM_LOOKBACK_H))
+    past = sorted_alarms[lo7:hi]
+    hl = float(half_life_h or ALARM_DECAY_HALF_LIFE_H)
+    decay = sum(0.5 ** ((hour - a).total_seconds() / 3600.0 / hl) for a in past)
+    since = (hour - past[-1]).total_seconds() / 3600.0 if past else float(ALARM_LOOKBACK_H)
+    return {"ALARM_1H": float(_count_between(sorted_alarms, hour - timedelta(hours=1), hour)),
+            "ALARM_24H": float(_count_between(sorted_alarms, hour - timedelta(hours=24), hour)),
+            "ALARM_7D": float(len(past)),
+            "ALARM_DECAY": decay,
+            "SINCE_LAST_ALARM": min(since, float(ALARM_LOOKBACK_H))}
 
 
 def mark_restart(rows: list, hours: int) -> None:
@@ -227,7 +249,8 @@ def _alarms(fac: str, frm: datetime, to: datetime) -> list:
     return [r["alarm_dt"] for r in rows if r.get("alarm_dt")]
 
 
-async def load_rows(target_id: str, frm: datetime, to: datetime) -> tuple:
+async def load_rows(target_id: str, frm: datetime, to: datetime,
+                    decay_half_life_h: float = ALARM_DECAY_HALF_LIFE_H) -> tuple:
     """→ (시간 행 목록, 대상 정보, 알람 시각 목록). 알람은 ALARM_7D 계산과 정답용으로 앞뒤를 넉넉히 읽는다."""
     t = await _target_points(target_id)
     me, adj, sp = t["point"], t["adj"], t["speed"]
@@ -251,7 +274,7 @@ async def load_rows(target_id: str, frm: datetime, to: datetime) -> tuple:
     alarms = await asyncio.to_thread(_alarms, t["fac"], frm - timedelta(days=7), to + timedelta(days=2))
     rows = build_hourly(get(me, me["pvAddress"]), get(me, me["svAddress"]),
                         get(adj, adj["pvAddress"]) if adj else None,
-                        get(sp, sp["pvAddress"]) if sp else None, alarms, frm, to)
+                        get(sp, sp["pvAddress"]) if sp else None, alarms, frm, to, decay_half_life_h)
     return rows, t, alarms
 
 
@@ -343,7 +366,9 @@ def _clean_test(body: dict) -> dict:
     errors.update(terr)
     feats = [str(x).upper() for x in (b.get("features") or []) if str(x).strip()]
     feats = list(dict.fromkeys(feats))
-    usable = {f["code"] for f in store.feature_master() if f["collected"]}
+    master = store.feature_master()
+    usable = {f["code"] for f in master if f["collected"]}
+    decay_hl = next((f.get("decayHalfLifeHr") for f in master if f["code"] == "ALARM_DECAY"), None) or ALARM_DECAY_HALF_LIFE_H
     if not feats:
         errors["features"] = "사용 지표를 1개 이상 선택하세요."
     elif any(f not in usable for f in feats):
@@ -378,7 +403,7 @@ def _clean_test(body: dict) -> dict:
     return {"restartHours": rh,
             "algo": algo, "params": params, "thresholds": ths, "features": feats, "state": state,
             "target": str(b.get("targetId") or ""), "trainFrom": tf, "trainTo": tt, "testFrom": sf, "testTo": st,
-            "labelHours": lh or LABEL_HOURS_DEFAULT, "minAlarms": ma}
+            "labelHours": lh or LABEL_HOURS_DEFAULT, "minAlarms": ma, "decayHalfLife": decay_hl}
 
 
 async def suggest_periods(target_id: str) -> dict:
@@ -550,7 +575,7 @@ async def run_test(body: dict) -> dict:
     if c["target"] not in tmap:
         raise EngineError(400, "validation", "등록되지 않은 대상입니다.", {"targetId": "등록되지 않은 대상입니다."})
     started = time.monotonic()
-    rows, _t, alarms = await load_rows(c["target"], c["trainFrom"], c["testTo"])
+    rows, _t, alarms = await load_rows(c["target"], c["trainFrom"], c["testTo"], c["decayHalfLife"])
     out = await asyncio.to_thread(run_on_rows, c, rows, alarms)
     out["elapsedMs"] = int((time.monotonic() - started) * 1000)
     out["period"] = {k: c[k].strftime("%Y-%m-%d %H:%M") for k in ("trainFrom", "trainTo", "testFrom", "testTo")}

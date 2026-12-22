@@ -144,3 +144,44 @@ async def test(request: Request):
     async def f():
         return {"result": await engine.run_test(await _body(request))}
     return await _run(request, f)
+
+
+# =============================================
+# 알람별 판단 지표 주소 (2026-12-22) — app/core/ai_alarm_feature.py
+#   GET  /api/ai-models/alarm-features/plcs                      수집기 PLC + 집계 방식·구간 목록
+#   GET  /api/ai-models/alarm-features/alarms?plcCode=           알람 신호 + 지정 수
+#   GET  /api/ai-models/alarm-features/tags?plcCode=&q=&kind=    고를 수 있는 주소(수집기 태그)
+#   GET  /api/ai-models/alarm-features/detail?plcCode=&alarmTag= 지정한 주소 + 변경 이력
+#   POST /api/ai-models/alarm-features/save  {plcCode, alarmTag, items:[...]}  통째로 저장
+# =============================================
+from app.core import ai_alarm_feature as alarm_feat  # noqa: E402
+
+
+@router.get("/ai-models/alarm-features/plcs")
+async def af_plcs(request: Request):
+    async def f():
+        import asyncio
+        return await asyncio.to_thread(alarm_feat.plcs)
+    return await _run(request, f)
+
+
+@router.get("/ai-models/alarm-features/alarms")
+async def af_alarms(request: Request, plcCode: str = ""):
+    return await _run(request, lambda: alarm_feat.alarms(plcCode))
+
+
+@router.get("/ai-models/alarm-features/tags")
+async def af_tags(request: Request, plcCode: str = "", q: Optional[str] = None, kind: Optional[str] = None):
+    return await _run(request, lambda: alarm_feat.tags(plcCode, q, kind))
+
+
+@router.get("/ai-models/alarm-features/detail")
+async def af_detail(request: Request, plcCode: str = "", alarmTag: str = ""):
+    return await _run(request, lambda: alarm_feat.detail(plcCode, alarmTag))
+
+
+@router.post("/ai-models/alarm-features/save")
+async def af_save(request: Request):
+    async def f():
+        return await alarm_feat.save(await _body(request), _user(request))
+    return await _run(request, f)

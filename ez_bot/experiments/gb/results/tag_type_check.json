@@ -1,0 +1,605 @@
+{
+  "BATCH-01": [
+    {
+      "col": "temp_val_001",
+      "name": "침탄 현재값",
+      "min": 922.4,
+      "max": 937.6,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_002",
+      "name": "침탄 설정값",
+      "min": 930.0,
+      "max": 930.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_003",
+      "name": "확산 현재값",
+      "min": 868.22,
+      "max": 887.68,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_004",
+      "name": "확산 설정값",
+      "min": 880.0,
+      "max": 880.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_005",
+      "name": "CP 현재값",
+      "min": 1.01,
+      "max": 400.86,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_006",
+      "name": "CP 설정값",
+      "min": 1.05,
+      "max": 407.86,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_007",
+      "name": "소입유조 현재값",
+      "min": 17.32,
+      "max": 157.98,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_008",
+      "name": "소입유조 설정값",
+      "min": 70.0,
+      "max": 164.98,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_009",
+      "name": "템퍼링 현재값",
+      "min": 169.3,
+      "max": 463.08,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_010",
+      "name": "템퍼링 설정값",
+      "min": 175.0,
+      "max": 470.1,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_011",
+      "name": "가열실 현재값",
+      "min": 135.4,
+      "max": 869.61,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_012",
+      "name": "가열실 설정값",
+      "min": 114.72,
+      "max": 855.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_013",
+      "name": "발생기 현재값",
+      "min": 256.12,
+      "max": 1059.59,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_014",
+      "name": "발생기 설정값",
+      "min": 1045.0,
+      "max": 1045.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_015",
+      "name": "RC-FAN 회전속도 현재값",
+      "min": 78.85,
+      "max": 1199.56,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_016",
+      "name": "RC-FAN 회전속도 설정값",
+      "min": 1150.0,
+      "max": 1150.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    }
+  ],
+  "CONT-01": [
+    {
+      "col": "temp_val_001",
+      "name": "가열존 현재값",
+      "min": 891.83,
+      "max": 908.17,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_002",
+      "name": "가열존 설정값",
+      "min": 900.0,
+      "max": 900.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_003",
+      "name": "침탄존 현재값",
+      "min": 921.67,
+      "max": 938.33,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_004",
+      "name": "침탄존 설정값",
+      "min": 930.0,
+      "max": 930.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_005",
+      "name": "확산존 현재값",
+      "min": 872.13,
+      "max": 887.85,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_006",
+      "name": "확산존 설정값",
+      "min": 880.0,
+      "max": 880.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_007",
+      "name": "CP 현재값",
+      "min": 1.01,
+      "max": 1.09,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_008",
+      "name": "CP 설정값",
+      "min": 1.05,
+      "max": 1.05,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_009",
+      "name": "세정조 현재값",
+      "min": 56.77,
+      "max": 73.23,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_010",
+      "name": "세정조 설정값",
+      "min": 65.0,
+      "max": 65.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_011",
+      "name": "침탄존 인버터 현재값",
+      "min": 30.0,
+      "max": 40.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_012",
+      "name": "침탄존 인버터 설정값",
+      "min": 35.0,
+      "max": 35.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_013",
+      "name": "확산존 인버터 현재값",
+      "min": 30.0,
+      "max": 40.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_014",
+      "name": "확산존 인버터 설정값",
+      "min": 35.0,
+      "max": 35.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_015",
+      "name": "교반기 현재값",
+      "min": 700.92,
+      "max": 899.57,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_016",
+      "name": "교반기 설정값",
+      "min": 800.0,
+      "max": 800.0,
+      "integerOnly": true,
+      "scale": 1.0,
+      "suspect": []
+    }
+  ],
+  "MESH-01": [
+    {
+      "col": "temp_val_001",
+      "name": "소입1존 현재값",
+      "min": 217.0,
+      "max": 853.15,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_002",
+      "name": "소입1존 설정값",
+      "min": 35.12,
+      "max": 850.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_003",
+      "name": "소입2존 현재값",
+      "min": 173.7,
+      "max": 874.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_004",
+      "name": "소입2존 설정값",
+      "min": 200.13,
+      "max": 865.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_005",
+      "name": "소입3존 현재값",
+      "min": 41.36,
+      "max": 878.33,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_006",
+      "name": "소입3존 설정값",
+      "min": 45.0,
+      "max": 875.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_007",
+      "name": "소입4존 현재값",
+      "min": 407.75,
+      "max": 887.83,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_008",
+      "name": "소입4존 설정값",
+      "min": 131.0,
+      "max": 885.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_009",
+      "name": "소입5존 현재값",
+      "min": 34.0,
+      "max": 888.71,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_010",
+      "name": "소입5존 설정값",
+      "min": 4.53,
+      "max": 885.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_011",
+      "name": "소려1존 현재값",
+      "min": 51.0,
+      "max": 431.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_012",
+      "name": "소려1존 설정값",
+      "min": 110.21,
+      "max": 459.5,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_013",
+      "name": "소려2존 현재값",
+      "min": 174.0,
+      "max": 446.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_014",
+      "name": "소려2존 설정값",
+      "min": -20.22,
+      "max": 445.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_015",
+      "name": "소려3존 현재값",
+      "min": 230.0,
+      "max": 17310.1,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "값이 한 번에 1000 넘게 튐"
+      ]
+    },
+    {
+      "col": "temp_val_016",
+      "name": "소려3존 설정값",
+      "min": -2386.77,
+      "max": 6324.21,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "큰 음수(부호 넘침 의심)",
+        "값이 한 번에 1000 넘게 튐"
+      ]
+    },
+    {
+      "col": "temp_val_017",
+      "name": "소려4존 현재값",
+      "min": -4.07,
+      "max": 461.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_018",
+      "name": "소려4존 설정값",
+      "min": -18.0,
+      "max": 460.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_019",
+      "name": "소려5존 현재값",
+      "min": 439.3,
+      "max": 17141.05,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "값이 한 번에 1000 넘게 튐"
+      ]
+    },
+    {
+      "col": "temp_val_020",
+      "name": "소려5존 설정값",
+      "min": -11507.07,
+      "max": 7918.93,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "큰 음수(부호 넘침 의심)",
+        "값이 한 번에 1000 넘게 튐"
+      ]
+    },
+    {
+      "col": "temp_val_021",
+      "name": "CP 현재값",
+      "min": -2934.32,
+      "max": 2073.2,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "큰 음수(부호 넘침 의심)"
+      ]
+    },
+    {
+      "col": "temp_val_022",
+      "name": "CP 설정값",
+      "min": -1355.52,
+      "max": 2034.36,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "큰 음수(부호 넘침 의심)"
+      ]
+    },
+    {
+      "col": "temp_val_023",
+      "name": "소입속도 현재값",
+      "min": -18755.57,
+      "max": 4669.47,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "큰 음수(부호 넘침 의심)",
+        "값이 한 번에 1000 넘게 튐"
+      ]
+    },
+    {
+      "col": "temp_val_024",
+      "name": "소입속도 설정값",
+      "min": 10.0,
+      "max": 17379.2,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "값이 한 번에 1000 넘게 튐"
+      ]
+    },
+    {
+      "col": "temp_val_025",
+      "name": "소려속도 현재값",
+      "min": 29.0,
+      "max": 204.22,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_026",
+      "name": "소려속도 설정값",
+      "min": 30.0,
+      "max": 245.14,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_027",
+      "name": "교반기 현재값",
+      "min": -4541.32,
+      "max": 5433.58,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": [
+        "큰 음수(부호 넘침 의심)"
+      ]
+    },
+    {
+      "col": "temp_val_028",
+      "name": "교반기 설정값",
+      "min": 50.0,
+      "max": 17320.5,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_029",
+      "name": "소입유조 현재값",
+      "min": 36.0,
+      "max": 187.33,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_030",
+      "name": "소입유조 설정값",
+      "min": 70.0,
+      "max": 412.88,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_031",
+      "name": "중간세정 현재값",
+      "min": 19.52,
+      "max": 114.0,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    },
+    {
+      "col": "temp_val_032",
+      "name": "중간세정 설정값",
+      "min": 60.0,
+      "max": 287.47,
+      "integerOnly": false,
+      "scale": 1.0,
+      "suspect": []
+    }
+  ]
+}

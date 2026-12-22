@@ -19,7 +19,9 @@ from sklearn.metrics import average_precision_score, precision_score, recall_sco
 
 from experiments.gb import gbx
 
-NUM = ["dev_mean", "dev_std", "dev_slope", "lo_margin", "hi_margin", "adj_diff", "recent_alarms"]
+# v2(2026-12-22): recent_alarms(24시간 하나) → 1시간·24시간·7일 사건 수 + 감쇠 합 + 마지막 사건 이후 경과 시간
+NUM = ["dev_mean", "dev_std", "dev_slope", "lo_margin", "hi_margin", "adj_diff",
+       "alarm_1h", "alarm_24h", "alarm_168h", "alarm_decay", "since_last_alarm_h"]
 
 
 def _X(d, zones):
@@ -167,6 +169,8 @@ def run_fac(fac, R, E, cfg):
                        "boosting": _alert_eval(dz[mk], pt[mk] >= 0.5, H, one, weeks),
                        "rule": _alert_eval(dz[mk], ra[mk], H, one, weeks)})
         h["zones"] = zr
+        # v2 공통 실험 항목(5-A-3·4·5) — 같은 시험 구간
+        h["v2"] = temp_v2(fac, d, X, y, trva, te, cat, cw, lr, iters, gb, pt, ev, H, test_onsets, weeks, cfg)
         res["horizons"][f"{H}h"] = h
         joblib.dump(gb, gbx.MODELS / f"temp_{fac}_{H}h.joblib")
         gbx.write_json({"facility": fac, "horizonH": H, "kind": "HistGradientBoostingClassifier", "fitOn": "train+valid",
@@ -176,6 +180,120 @@ def run_fac(fac, R, E, cfg):
         print(fac, f"{H}h", "test 사건", n_test_ev, "AP gb", methods["부스팅"]["ap"], "rule", methods["기준2 기존 추세 규칙"]["ap"],
               "base", methods["기준1 항상 정상"]["ap"])
     return res
+
+
+def _err_rates(y, a):
+    """알림 a, 정답 y → 오경보(정답 0인 행 중 알림) / 놓침(정답 1인 행 중 알림 없음) 비율(%)"""
+    n0, n1 = int((y == 0).sum()), int((y == 1).sum())
+    return {"rows": int(len(y)), "eventRows": n1,
+            "falseAlarmRate": gbx.r((a & (y == 0)).sum() / n0 * 100, 1) if n0 else None,
+            "missRate": gbx.r((~a & (y == 1)).sum() / n1 * 100, 1) if n1 else None}
+
+
+def temp_v2(fac, d, X, y, trva, te, cat, cw, lr, iters, gb, pt, ev, H, test_onsets, weeks, cfg):
+    """v2 — 학습 데이터 범위 비교(5-A-3), 학습 범위 밖 분석(5-A-4), 건별 기여도(5-A-5)"""
+    from experiments.gb import gbv2
+    bc, rs = cfg["boosting"], cfg["random_state"]
+    min_rows, min_ev = cfg["min_train_rows"]["temp"], cfg["min_events"]
+    yt = y[te]
+    out = {}
+    # 5-A-3 — 부스팅 설정은 본 실험에서 고른 값 고정, 학습 행만 바꾼다. 사건 수 = 그 범위 기간에 시작한 서로 다른 사건
+    sc = []
+    for v in gbv2.scope_variants(d.t, trva, cfg, fac):
+        row = {"key": v["key"], "label": v["label"], "note": v["note"]}
+        if v["mask"] is None:
+            row["status"] = "평가 불가"
+            sc.append(row)
+            continue
+        m = v["mask"]
+        t0, t1 = d.t[m].min(), d.t_end[m].max()
+        n_ev = int(((ev.onset >= t0) & (ev.onset < t1)).sum()) if len(ev) else 0
+        row.update({"rows": int(m.sum()), "eventRows": int(y[m].sum()), "distinctEvents": n_ev, "from": t0, "to": t1})
+        if v["weight"] is not None:
+            w = v["weight"][m]
+            row["effectiveRows"] = gbx.r(w.sum() ** 2 / (w ** 2).sum(), 1)
+        why = []
+        if m.sum() < min_rows:
+            why.append(f"학습 {int(m.sum())}행 < 최소 {min_rows}행")
+        if n_ev < min_ev:
+            why.append(f"사건 {n_ev}건 < 최소 {min_ev}건")
+        if y[m].min() == y[m].max():
+            why.append("정답이 한쪽뿐")
+        if why:
+            row["status"] = "평가 불가"
+            row["note"] = ((row["note"] + " / ") if row["note"] else "") + ", ".join(why) + " — 학습하지 않음"
+            sc.append(row)
+            continue
+        g = HistGradientBoostingClassifier(learning_rate=lr, max_iter=iters, max_depth=bc["max_depth"], early_stopping=False,
+                                           class_weight=cw, categorical_features=cat, random_state=rs)
+        g.fit(X[m], y[m], sample_weight=None if v["weight"] is None else v["weight"][m])
+        p = g.predict_proba(X[te])[:, 1]
+        row.update({"status": "평가", "testAP": _ap(yt, p), **_row_metrics(yt, p >= 0.5),
+                    **_alert_eval(d[te], p >= 0.5, H, test_onsets, weeks)})
+        sc.append(row)
+    out["trainScope"] = {"minTrainRows": min_rows, "minEvents": min_ev, "variants": sc}
+    # 5-A-4 — 범위 안/밖 오경보·놓침(확률 0.5 기준)
+    rng = gbv2.range_table(X[trva], NUM)
+    Xte = X[te].reset_index(drop=True)
+    alert = pt >= 0.5
+    levels = []
+    for mg in cfg["out_of_range"]["margins"]:
+        f, _w = gbv2.out_of_range_flags(Xte, rng, mg)
+        levels.append({"margin": mg, "outRows": int(f.sum()), "outShare": gbx.r(f.mean() * 100, 1),
+                       "in": _err_rates(yt[~f], alert[~f]), "out": _err_rates(yt[f], alert[f])})
+    f0, which0 = gbv2.out_of_range_flags(Xte, rng, 0.0)
+    cnt = pd.Series([c for w in which0 for c in w], dtype=object).value_counts().head(8)
+    out["outOfRange"] = {"testRows": int(te.sum()), "levels": levels,
+                         "topFeatures": [{"feature": k, "rows": int(v)} for k, v in cnt.items()],
+                         "isolation": gbv2.iso_catch(X[trva], Xte, f0, NUM, rs),
+                         "proposal": _range_proposal(levels, cfg)}
+    # 5-A-5 — 확률이 가장 높은 건 + 알림 경계(0.5)에 가까운 건, 틀린 건 먼저
+    k = cfg["contrib"]["examples"]
+    wrong = np.where(alert != (yt == 1))[0]
+    near = np.argsort(np.abs(pt - 0.5))
+    top = np.argsort(-pt)
+    idx = []
+    for i in list(wrong[np.argsort(np.abs(pt[wrong] - 0.5))][: k // 2]) + list(top) + list(near):
+        if i not in idx:
+            idx.append(int(i))
+        if len(idx) >= k:
+            break
+    method, contrib, base = gbv2.contributions(gb, X[trva], Xte.iloc[idx], lambda Z: gb.predict_proba(Z)[:, 1], cat_cols=("zone",))
+    dte = d[te].reset_index(drop=True)
+    ex, rows_csv = [], []
+    for n, (i, cdict) in enumerate(zip(idx, contrib), 1):
+        ex.append({"no": n, "t": dte.t[i], "zone": dte.zone[i], "prob": gbx.r(pt[i], 3), "label": int(yt[i]),
+                   "alert": bool(alert[i]), "wrong": bool(alert[i] != (yt[i] == 1)), "outOfRange": bool(f0[i]),
+                   "top": gbv2.top_contrib(cdict)})
+        rows_csv.append({"no": n, "t": dte.t[i], "zone": dte.zone[i], "prob": pt[i], "label": int(yt[i]),
+                         **{f"c_{c}": val for c, val in cdict.items()}})
+    pd.DataFrame(rows_csv).to_csv(gbx.RESULTS / f"contributions_temp_{fac}_{H}h.csv", index=False, encoding="utf-8-sig")
+    out["contributions"] = {"method": method, "base": gbx.r(base, 3) if base is not None else None,
+                            "unit": "로그 오즈" if method.startswith("shap") else "확률", "examples": ex}
+    return out
+
+
+def _range_proposal(levels, cfg):
+    oc = cfg["out_of_range"]
+    for lv in levels:
+        i, o = lv["in"], lv["out"]
+        if lv["outRows"] < oc["min_out_rows"]:
+            continue
+        worse = []
+        for key, name in (("falseAlarmRate", "오경보율"), ("missRate", "놓침률")):
+            if i.get(key) is not None and o.get(key) is not None and o[key] >= max(i[key], 1.0) * oc["error_ratio"]:
+                worse.append(f"{name} {o[key]}% (범위 안 {i[key]}%)")
+        if worse:
+            return (f"지표 하나라도 학습 최소~최대 폭의 {int(lv['margin'] * 100)}%를 넘게 벗어나면 '학습 범위 밖(참고용)'으로 표시 — "
+                    "범위 밖 " + ", ".join(worse))
+    return "범위 밖 건의 오경보·놓침이 범위 안보다 뚜렷하게 크지 않거나 건수가 적어 표시 규칙을 제안하지 않음"
+
+
+def tag_check_all():
+    """5-A-1 — 설비별 온도 칸 태그 타입 점검"""
+    from experiments.gb import gbv2
+    com = gbx.load("temp_comment")
+    return {fac: gbv2.tag_type_check(gbx.load(f"temp_{fac}"), com, fac) for fac in gbx.FACS}
 
 
 def rolling_reference(fac, R, E, cfg, n_splits=4):
@@ -227,6 +345,7 @@ def main():
         res = run_fac(fac, R, E, cfg)
         res["rollingReference"] = rolling_reference(fac, R, E, cfg)
         gbx.write_json(res, gbx.RESULTS / f"temp_{fac}.json")
+    gbx.write_json(tag_check_all(), gbx.RESULTS / "tag_type_check.json")
 
 
 if __name__ == "__main__":

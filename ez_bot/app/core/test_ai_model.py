@@ -98,6 +98,88 @@ class ValidateTest(unittest.TestCase):
                 self.assertNotIn("나무", p["label"] + p["help"])
 
 
+class TrainScopeTest(unittest.TestCase):
+    """학습 데이터 범위(영역 D-2, 요청서 v2 6번 11·시험 15~18)"""
+
+    def test_defaults(self):
+        clean, err = check(body())
+        self.assertEqual(err, {})
+        self.assertEqual(clean["trainScope"], {"train_window_type": "all", "train_window_days": None,
+                                               "train_since_date": None, "min_train_rows": 200, "min_events": 5,
+                                               "recency_weight": False, "recency_half_life_days": None,
+                                               "out_of_range_flag": True})
+        iso, err = check(body(algoType="ISOLATION", eventTypes=[], horizonDays=None))
+        self.assertEqual(err, {})
+        self.assertEqual(set(iso["trainScope"]), {"train_window_type", "train_window_days", "train_since_date",
+                                                  "min_train_rows"})
+
+    def test_15_recent_days_required(self):
+        _, err = check(body(trainScope={"train_window_type": "recent_days"}))
+        self.assertIn("trainScope.train_window_days", err)
+        _, err = check(body(trainScope={"train_window_type": "recent_days", "train_window_days": 6}))
+        self.assertIn("trainScope.train_window_days", err)
+        clean, err = check(body(trainScope={"train_window_type": "recent_days", "train_window_days": 90}))
+        self.assertEqual(err, {})
+        self.assertEqual(clean["trainScope"]["train_window_days"], 90)
+
+    def test_16_value_must_match_type(self):
+        _, err = check(body(trainScope={"train_window_type": "all", "train_since_date": "2026-12-01"}))
+        self.assertIn("trainScope.train_since_date", err)
+        _, err = check(body(trainScope={"train_window_type": "since_date", "train_window_days": 30,
+                                        "train_since_date": "2026-12-01"}))
+        self.assertIn("trainScope.train_window_days", err)
+
+    def test_since_date_rules(self):
+        from datetime import date
+        self.assertIn("trainScope.train_since_date", st.clean_scope("RANDOM", {"train_window_type": "since_date"})[1])
+        _, err = st.clean_scope("RANDOM", {"train_window_type": "since_date", "train_since_date": "2026-12-23"},
+                                today=date(2026, 12, 22))
+        self.assertIn("trainScope.train_since_date", err)                         # 미래 날짜
+        out, err = st.clean_scope("RANDOM", {"train_window_type": "since_date", "train_since_date": "2026-12-22"},
+                                  today=date(2026, 12, 22))
+        self.assertEqual(err, {})
+        self.assertEqual(out["train_since_date"], "2026-12-22")
+
+    def test_17_isolation_rejects_classifier_items(self):
+        for k, v in (("min_events", 5), ("recency_weight", True), ("out_of_range_flag", False),
+                     ("recency_half_life_days", 30)):
+            _, err = check(body(algoType="ISOLATION", eventTypes=[], horizonDays=None, trainScope={k: v}))
+            self.assertIn(f"trainScope.{k}", err, k)
+        _, err = check(body(trainScope={"nope": 1}))
+        self.assertIn("trainScope.nope", err)
+
+    def test_half_life_only_with_weight(self):
+        _, err = check(body(trainScope={"recency_weight": True}))
+        self.assertIn("trainScope.recency_half_life_days", err)                   # 사용이면 필수
+        _, err = check(body(trainScope={"recency_weight": False, "recency_half_life_days": 30}))
+        self.assertIn("trainScope.recency_half_life_days", err)                   # 미사용인데 값
+        clean, err = check(body(trainScope={"recency_weight": True, "recency_half_life_days": 60}))
+        self.assertEqual(err, {})
+        self.assertEqual(clean["trainScope"]["recency_half_life_days"], 60)
+
+    def test_min_rows_range(self):
+        self.assertIn("trainScope.min_train_rows", check(body(trainScope={"min_train_rows": 0}))[1])
+        self.assertIn("trainScope.min_train_rows", check(body(trainScope={"min_train_rows": 1000001}))[1])
+        self.assertIn("trainScope.min_events", check(body(trainScope={"min_events": "x"}))[1])
+
+    def test_18_scope_change_needs_retrain(self):
+        a, _ = check(body())
+        b, _ = check(body(trainScope={"train_window_type": "recent_days", "train_window_days": 180}))
+        self.assertTrue(st.needs_retrain(a, b))
+        self.assertFalse(st.needs_retrain(a, dict(a)))
+
+    def test_split_roundtrip(self):
+        """저장(params_json 에 합침) → 불러오기(나눔) 뒤 같은 값이면 재학습 필요가 아니다"""
+        a, _ = check(body(trainScope={"recency_weight": True, "recency_half_life_days": 45}))
+        stored = {**a["params"], **a["trainScope"]}
+        params, scope = st.split_params("RANDOM", stored)
+        self.assertEqual(params, a["params"])
+        self.assertEqual(scope, a["trainScope"])
+        old_params, old_scope = st.split_params("RANDOM", dict(a["params"]))     # v1 때 저장된 모델(범위 키 없음)
+        base, _ = check(body())
+        self.assertEqual(old_scope, base["trainScope"])
+
+
 class EngineTest(unittest.TestCase):
     def _series(self, hours=72, seed=1):
         rnd = random.Random(seed)
@@ -121,6 +203,19 @@ class EngineTest(unittest.TestCase):
         self.assertAlmostEqual(rows[0]["ADJ_DIFF"], -15, delta=1)
         self.assertGreater(rows[9]["DEV_STD"], rows[0]["DEV_STD"] * 3)
         self.assertEqual(rows[10]["alarmCount"], 1)
+
+    def test_alarm_features_past_only(self):
+        h = datetime(2026, 12, 14, 12)
+        al = sorted([h - timedelta(minutes=30), h - timedelta(hours=24), h - timedelta(hours=30),
+                     h + timedelta(minutes=5)])                                    # 마지막은 미래 → 빼야 함
+        f = eng.alarm_features(al, h, 24)
+        self.assertEqual(f["ALARM_1H"], 1)
+        self.assertEqual(f["ALARM_24H"], 2)                                        # 30분 전 + 정확히 24시간 전
+        self.assertEqual(f["ALARM_7D"], 3)
+        self.assertAlmostEqual(f["ALARM_DECAY"], 0.5 ** (0.5 / 24) + 0.5 + 0.5 ** (30 / 24), places=6)
+        self.assertAlmostEqual(f["SINCE_LAST_ALARM"], 0.5)
+        none = eng.alarm_features([], h)
+        self.assertEqual((none["ALARM_DECAY"], none["SINCE_LAST_ALARM"]), (0, 168.0))
 
     def test_state_and_slope(self):
         t0 = datetime(2026, 12, 14).timestamp()

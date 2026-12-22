@@ -143,6 +143,58 @@ public class BotAdmAiModelController {
         return relay(() -> plcPythonClient.postJson(BASE + "/test", req, loginId));
     }
 
+    // ===== 알람별 판단 지표 주소 (2026-12-22) — Python app/core/ai_alarm_feature.py. 저장은 update 권한 =====
+
+    @GetMapping("/alarmAddr/plcs/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> alarmAddrPlcs(HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/alarm-features/plcs", null));
+    }
+
+    @GetMapping("/alarmAddr/alarms/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> alarmAddrAlarms(@RequestParam String plcCode, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/alarm-features/alarms", Map.of("plcCode", plcCode)));
+    }
+
+    @GetMapping("/alarmAddr/tags/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> alarmAddrTags(@RequestParam String plcCode,
+                                                                          @RequestParam(required = false) String q,
+                                                                          @RequestParam(required = false) String kind,
+                                                                          HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        Map<String, Object> query = new HashMap<>();
+        query.put("plcCode", plcCode);
+        query.put("q", blank(q));
+        query.put("kind", blank(kind));
+        return relay(() -> plcPythonClient.getJson(BASE + "/alarm-features/tags", query));
+    }
+
+    @GetMapping("/alarmAddr/detail/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> alarmAddrDetail(@RequestParam String plcCode,
+                                                                            @RequestParam String alarmTag,
+                                                                            HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/alarm-features/detail",
+                Map.of("plcCode", plcCode, "alarmTag", alarmTag)));
+    }
+
+    @PostMapping("/alarmAddr/save/Q_U")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> alarmAddrSave(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "update");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>();
+        req.put("plcCode", body.get("plcCode"));
+        req.put("alarmTag", body.get("alarmTag"));
+        req.put("items", body.get("items"));
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/alarm-features/save", req, loginId));
+    }
+
     private static String blank(String v) {
         return v == null || v.isBlank() ? null : v;
     }

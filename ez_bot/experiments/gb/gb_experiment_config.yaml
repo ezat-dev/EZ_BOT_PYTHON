@@ -14,6 +14,27 @@ boosting:
 
 split: [0.6, 0.2, 0.2]      # 시간순 학습 / 검증 / 테스트 (무작위 분할 안 씀)
 
+# ===== v2 (2026-12-22) 요청서 v2 6번 — 키 이름은 추론모델관리 "학습 데이터 범위"(params_json)와 같게 =====
+train_window_type: all            # 본 실험은 전체. 5-A-3 에서 all / recent_days / since_date / weighted 를 비교
+train_window_days: [90, 180]      # recent_days 비교 (요청서)
+train_window_days_extra: [7, 14]  # 학습 구간이 3주 남짓이라 90·180일은 전체와 같다 → 짧은 구간을 더 본다
+train_since_date: null            # 보전이력(data/maintenance.parquet)에서 학습 구간 안 마지막 기록 — 없으면 "변경 이력 확인 불가"
+min_train_rows:
+  hardness: 200                   # 경도 배치
+  temp: 1000                      # 【알람 모델 최소 행 수】 — 10분 행 1000개 ≈ 존 하나 7일. 현장 확인 전 가정값
+min_events: 5                     # 서로 다른 알람(사건) 건수 — 학습 범위 안
+recency_weight: false             # 본 실험은 미사용. 5-A-3 weighted 비교에서만
+recency_half_life_days: 30
+recency_half_life_days_extra: [7] # 3주 데이터에서는 30일 반감기 가중이 거의 차이가 없어 7일도 본다
+alarm_decay_half_life_hours: 24   # 알람 감쇠 합 반감기
+out_of_range_check: true
+out_of_range:
+  margins: [0.0, 0.05, 0.10]      # 학습 최소~최대 폭의 몇 %를 넘게 벗어나면 "범위 밖"으로 볼지 — 단계별로 오차 비교
+  error_ratio: 1.5                # 범위 밖 오차가 범위 안의 1.5배 이상이고
+  min_out_rows: 5                 # 범위 밖 건이 이 이상일 때 "표시 규칙" 제안
+contrib:
+  examples: 6                     # 건별 기여도 예시 수 (요청서: 5건 이상)
+
 hardness:
   target: surf_hrc_avg      # 최종검사 표면경도 평균(HRC) — 측정은 모두 HRC
   insp_type: 최종
@@ -34,7 +55,8 @@ temp_alarm:
   min_events_zone: 3        # 존별 결과는 이보다 적으면 "참고 불가"
   episode_gap_min: 10       # 기준 이탈 분이 이 간격 안이면 같은 사건으로 묶는다
   recovery_h: 2             # 사건이 끝난 뒤 이 시간은 학습·평가에서 뺀다(복구 구간)
-  alarm_lookback_h: 24      # "최근 알람 수" = 직전 이 시간의 사건 시작 수
+  alarm_lookback_h: 24      # (v1) "최근 알람 수" = 직전 이 시간의 사건 시작 수 — v2 에서는 alarm_windows_h 로 여러 개
+  alarm_windows_h: [1, 24, 168]   # v2 5-A-2: 최근 1시간·24시간·7일 사건 수
   state_delta: 2.0          # 10분 안 설정값 변화가 이 안이면 유지
   disturb_slope: 3.0        # 설정값이 그대로인데 현재값 기울기(℃/10분)가 이보다 크면 "외란" 표시
   zero_eps: 0.5             # 정지 판정(현재값·설정값 0)

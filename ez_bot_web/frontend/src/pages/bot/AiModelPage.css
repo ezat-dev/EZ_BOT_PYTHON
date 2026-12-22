@@ -40,6 +40,15 @@
 .aim-ptable-in { width: 170px; }
 .aim-ptable-in input, .aim-ptable-in select { width: 100%; }
 
+/* v2 (2026-12-22): 지표 표(집계 구간·방식 읽기 전용), 학습 데이터 범위, 정답/판정 기준 안내 */
+.aim-ftable td { vertical-align: middle; color: #1f2328; }
+.aim-ftable td.c { text-align: center; white-space: nowrap; }
+.aim-ftable tbody tr { cursor: pointer; }
+.aim-ftable tbody tr.is-off { cursor: not-allowed; }
+.aim-ftable tbody tr.is-off td { color: #8a8f94; background: #f6f7f8; }
+.aim-ptable tr.is-off th, .aim-ptable tr.is-off td { color: #8a8f94; }
+.aim-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #1f2328; border-left: 3px solid #3f4a52; padding: 2px 0 2px 8px; }
+
 .aim-empty { font-size: 12px; color: #333; padding: 4px 0; }
 .aim-table { width: 100%; font-size: 12px; }
 .aim-table thead th, .aim-table tbody th { background: var(--hd, #3f4a52); color: var(--hd-t, #fff); border-color: var(--hd-line, #3f4a52); }

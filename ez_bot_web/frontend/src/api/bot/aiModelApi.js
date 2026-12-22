@@ -21,6 +21,18 @@ const aiModelApi = {
   remove: (modelId) => botPost(`${BASE}/delete/Q_D`, { modelId }),
   /** 테스트 실행(저장 안 함) → { result } */
   test: (body) => botPost(`${BASE}/test/Q_S`, body, { timeout: 60000 }),
+
+  // 알람별 지표 주소 (2026-12-22) — 알람 하나에 주소 목록 1벌(격리·랜덤·부스팅 공통)
+  /** → { items: [{ plcCode, plcName, facName, alarmsSet }], methods: { WORD, BIT }, windows, maxItems, defaultMethod, defaultWindow } */
+  alarmAddrPlcs: () => botGet(`${BASE}/alarmAddr/plcs/Q_S`),
+  /** → { items: [{ device, comment, label, count, missing? }], setCount } */
+  alarmAddrAlarms: (plcCode) => botGet(`${BASE}/alarmAddr/alarms/Q_S`, { plcCode }),
+  /** → { items: [{ address, kind, comment, description, dataType, isAlarm }], total, truncated } */
+  alarmAddrTags: (plcCode, { q, kind } = {}) => botGet(`${BASE}/alarmAddr/tags/Q_S`, { plcCode, q, kind }),
+  /** → { items: [{ address, kind, aggMethod, aggWindow, note, comment }], updatedBy, updatedAt, audits } */
+  alarmAddrDetail: (plcCode, alarmTag) => botGet(`${BASE}/alarmAddr/detail/Q_S`, { plcCode, alarmTag }),
+  /** 알람의 목록을 통째로 저장 → detail 과 같은 모양 + summary */
+  alarmAddrSave: (body) => botPost(`${BASE}/alarmAddr/save/Q_U`, body),
 };
 
 export default aiModelApi;

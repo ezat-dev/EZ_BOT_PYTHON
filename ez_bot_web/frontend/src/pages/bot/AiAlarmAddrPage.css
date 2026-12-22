@@ -1,0 +1,54 @@
+/* 추론모델관리 › 알람별 지표 주소 (2026-12-22) — 그라데이션·그림자·애니메이션 없음(요청서 8번). 표 머리글은 공통 --hd(차콜)+흰 글씨.
+   선택 행은 연한 배경 + 굵게, 오류는 연한 빨강 */
+.aa-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.aa-bar > label { font-size: 13px; font-weight: bold; }
+.aa-count { margin-left: auto; font-size: 12px; color: var(--sub, #666); }
+
+.aa-body { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 10px; }
+@media (max-width: 1000px) { .aa-body { grid-template-columns: 1fr; } }
+
+.aa-card { background: #fff; border: 1px solid var(--line, #d6d9de); border-radius: 2px; }
+.aa-card-h { padding: 9px 12px; border-bottom: 1px solid var(--line, #d6d9de); font-weight: bold; font-size: 13px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.aa-sub { font-weight: normal; color: var(--sub, #666); font-size: 12px; }
+.aa-dirty { margin-left: auto; font-size: 11px; font-weight: bold; color: #222; border: 1px solid var(--line, #d6d9de); padding: 1px 6px; border-radius: 2px; background: #fff; }
+.aa-pad { padding: 10px 12px; }
+.aa-scroll { max-height: calc(100vh - 270px); overflow: auto; }
+
+.aa-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: inherit; }
+.aa-table th, .aa-table td { border: 1px solid var(--line, #d6d9de); padding: 5px 8px; text-align: left; vertical-align: middle; }
+.aa-table thead th { background: var(--hd, #3f4a52); color: var(--hd-t, #fff); border-color: var(--hd-line, #3f4a52);
+  font-weight: bold; position: sticky; top: 0; z-index: 1; text-align: center; }
+.aa-list .aa-table tbody tr { cursor: pointer; }
+.aa-list .aa-table tbody tr:hover { background: #f7f8f9; }
+.aa-table tbody tr.is-sel { background: var(--sel, #e7f1f1); font-weight: bold; }
+.aa-table tbody tr.is-missing td { color: #999; }
+.aa-table tbody tr.is-err { background: #fdecea; }
+.aa-table tbody tr.is-off td { color: #aaa; }
+.aa-c { text-align: center !important; }
+.aa-addr { font-family: Consolas, monospace; text-align: center !important; white-space: nowrap; }
+.aa-name { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.aa-ell { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-empty { color: #999; text-align: center !important; padding: 14px 8px !important; font-size: 12px; }
+
+.aa-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.aa-edit select, .aa-edit input { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 12px; padding: 3px 5px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; color: #222; background: #fff; }
+.aa-edit select:focus, .aa-edit input:focus { outline: none; border-color: var(--point, #2c6e74); }
+.aa-rowbtn { white-space: nowrap; }
+.aa-rowbtn .ui-btn + .ui-btn { margin-left: 3px; }
+.aa-err { color: #b42318; font-size: 11px; margin-top: 3px; white-space: normal; }
+.aa-note { margin-bottom: 8px; font-size: 12px; color: #a86b00; }
+
+.aa-actions { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+.aa-spacer { flex: 1; }
+.aa-sec { margin: 16px 0 6px; font-weight: bold; font-size: 13px; color: var(--grp-t, #1d5257); }
+
+.aa-pick-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.aa-pick-scroll { max-height: 52vh; overflow: auto; border: 1px solid var(--line, #d6d9de); }
+.aa-pick-scroll .aa-table tbody tr { cursor: pointer; }
+.aa-pick-scroll .aa-table tbody tr.is-off { cursor: not-allowed; }
+.aa-pick-note { margin-top: 6px; }
+/* 편집 표 — 칸 너비를 지키고 이름만 늘고 줄어든다(긴 이름은 말줄임) */
+.aa-edit { table-layout: fixed; }
+.aa-edit th { white-space: nowrap; }
+.aa-edit .aa-name { display: block; max-width: none; }

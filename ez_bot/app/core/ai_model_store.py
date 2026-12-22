@@ -5,8 +5,9 @@ ai_model_store.py — 추론모델관리: 모델 정의 저장·검증·변경 �
 
   · 알고리즘: ISOLATION(격리, Isolation Forest) / RANDOM(랜덤, Random Forest) / BOOSTING(부스팅, Gradient Boosting)
   · 대상: 수집기 설비 파라미터(temp_point)의 온도 존 — target_id = "설비코드:존코드" (예 MESH-01:Q1)
-  · 서버 검증(요청서 6번 1~10)은 전부 여기 validate() — 화면 검증과 별도로 반드시 거친다.
-  · 상태: 신규 DEFINED. 사건 정의·예측 기간(B)·지표(C)·설정값(D)을 바꾸면 RETRAIN_NEEDED.
+  · 서버 검증(요청서 6번 1~11)은 전부 여기 validate() — 화면 검증과 별도로 반드시 거친다.
+  · v2(2026-12-22): 학습 데이터 범위(영역 D-2, trainScope) — params_json 에 같은 이름 키로 저장, 이번에는 저장·검증까지.
+  · 상태: 신규 DEFINED. 사건 정의·예측 기간(B)·지표(C)·설정값(D)·학습 데이터 범위(D-2)를 바꾸면 RETRAIN_NEEDED.
           알림 기준(E)·사용 여부·설명·비교 상태만 바꾸면 상태 그대로(즉시 적용).
   · 삭제는 소프트 삭제(del_yn='Y', del_token=model_id — 삭제한 이름을 다시 쓸 수 있게). 운영 버전(ACTIVE)이 있으면 거부.
   · 모든 쓰기는 bot_ai_model_audit 에 남긴다.
@@ -58,6 +59,31 @@ PARAMS = {
 }
 
 
+# 학습 데이터 범위(영역 D-2, 요청서 v2) — 알고리즘 설정값이 아니라 "학습에 쓸 기록을 고르는 규칙".
+#   params_json 에 같은 이름 키로 함께 저장한다. 이번에는 저장·검증까지(실제로 자르고 가중하는 건 학습 실행 2차).
+#   (코드명, 화면 이름, 종류, 초기값, 최소, 최대, 한 줄 설명, 격리에도 있는지[, 고를 수 있는 값])
+WINDOW_TYPES = (("all", "전체"), ("recent_days", "최근 N일"), ("since_date", "기준일 이후"))
+SCOPE = [
+    ("train_window_type", "학습 기간 방식", "choice", "all", None, None,
+     "학습에 쓸 기록의 기간을 고르는 방법입니다.", True, tuple(c for c, _ in WINDOW_TYPES)),
+    ("train_window_days", "최근 일수", "int", None, 7, 3650,
+     "방식이 '최근 N일'일 때 최근 며칠 기록만 씁니다.", True),
+    ("train_since_date", "기준일", "date", None, None, None,
+     "방식이 '기준일 이후'일 때 이 날짜 이후 기록만 씁니다. 정비·부품 교체·공정 변경 시점 등.", True),
+    ("min_train_rows", "최소 학습 건수", "int", 200, 1, 1000000,
+     "학습 기록이 이보다 적으면 학습하지 않고 사유를 보여 줍니다.", True),
+    ("min_events", "최소 사건 수", "int", 5, 1, 100000,
+     "서로 다른 사건(알람) 건수가 이보다 적으면 학습하지 않습니다.", False),
+    ("recency_weight", "최근 기록 가중", "bool", False, None, None,
+     "최근 기록에 더 큰 무게를 줍니다.", False),
+    ("recency_half_life_days", "가중 반감기(일)", "int", 30, 1, 3650,
+     "가중을 쓸 때, 며칠 지나면 무게가 절반이 되는지.", False),
+    ("out_of_range_flag", "학습 범위 밖 표시", "bool", True, None, None,
+     "운영 예측 때 학습한 범위를 벗어난 조건이면 '참고용'으로 표시합니다(표시는 2차).", False),
+]
+SCOPE_KEYS = {s[0] for s in SCOPE}
+
+
 class AiModelError(Exception):
     def __init__(self, status: int, kind: str, message: str, fields: Optional[dict] = None):
         super().__init__(message)
@@ -80,6 +106,33 @@ def param_spec(algo: str) -> list:
     return out
 
 
+def scope_items(algo: str) -> list:
+    return [s for s in SCOPE if s[7] or algo != "ISOLATION"]
+
+
+def scope_spec(algo: str) -> list:
+    out = []
+    for s in scope_items(algo):
+        code, label, kind, default, lo, hi, help_ = s[:7]
+        item = {"code": code, "label": label, "type": kind, "default": default, "min": lo, "max": hi, "help": help_}
+        if kind == "choice":
+            item["choices"] = [{"code": c, "name": n} for c, n in WINDOW_TYPES]
+        out.append(item)
+    return out
+
+
+def scope_defaults(algo: str) -> dict:
+    return {s[0]: s[3] for s in scope_items(algo)}
+
+
+def split_params(algo: str, stored: dict) -> tuple:
+    """params_json → (알고리즘 설정값, 학습 데이터 범위). 범위 키가 없던 예전 모델은 초기값으로 채운다."""
+    stored = stored if isinstance(stored, dict) else {}
+    allowed = {s[0] for s in scope_items(algo)}
+    scope, _err = clean_scope(algo, {k: v for k, v in stored.items() if k in allowed})   # 저장 때와 같은 모양으로
+    return {k: v for k, v in stored.items() if k not in SCOPE_KEYS}, scope
+
+
 def defaults(algo: str) -> dict:
     algo = str(algo or "").upper()
     if algo not in ALGOS:
@@ -87,6 +140,7 @@ def defaults(algo: str) -> dict:
     return {
         "algo": algo, "algoName": ALGOS[algo],
         "params": param_spec(algo),
+        "trainScope": scope_spec(algo),
         "needsEvents": algo != "ISOLATION",
         "thresholdColumn": "score" if algo == "ISOLATION" else "prob",
         "thresholdExample": [0.55, 0.59, 0.63] if algo == "ISOLATION" else [10, 25, 50],
@@ -166,6 +220,102 @@ def clean_params(algo: str, raw) -> tuple:
                 errors[key] = f"{label}은(는) {' / '.join(p[7])} 중 하나여야 합니다."
             else:
                 out[code] = str(v)
+    return out, errors
+
+
+def _blank(v) -> bool:
+    return v is None or str(v).strip() == ""
+
+
+def _to_bool(v):
+    if isinstance(v, bool):
+        return v
+    s = str(v).strip().upper()
+    return True if s in ("Y", "TRUE", "1") else (False if s in ("N", "FALSE", "0") else None)
+
+
+def clean_scope(algo: str, raw, today=None) -> tuple:
+    """학습 데이터 범위 → (값 dict, 오류 {"trainScope.코드": 문구}) (요청서 v2 6번 11)
+       · 방식과 맞는 값만 받는다: 최근 일수는 '최근 N일', 기준일은 '기준일 이후'일 때만(그 외에 보내면 거부)
+       · 반감기는 가중 '사용'일 때만. 격리 모델은 최소 사건 수·가중·반감기·범위 밖 표시를 받지 않는다."""
+    from datetime import date
+    errors = {}
+    raw = raw if isinstance(raw, dict) else {}
+    allowed = {s[0] for s in scope_items(algo)}
+    for k, v in raw.items():
+        if k in allowed:
+            continue
+        if k in SCOPE_KEYS:
+            if not _blank(v):
+                errors[f"trainScope.{k}"] = "격리 모델에는 없는 항목입니다."
+        else:
+            errors[f"trainScope.{k}"] = f"학습 데이터 범위에 없는 항목입니다: {k}"
+    out = {}
+    # 학습 기간 방식과 그에 딸린 값
+    wt = raw.get("train_window_type")
+    wt = "all" if _blank(wt) else str(wt).strip().lower()
+    if wt not in dict(WINDOW_TYPES):
+        errors["trainScope.train_window_type"] = "학습 기간 방식은 전체 / 최근 N일 / 기준일 이후 중 하나여야 합니다."
+    out["train_window_type"] = wt
+    days, since = raw.get("train_window_days"), raw.get("train_since_date")
+    out["train_window_days"] = out["train_since_date"] = None
+    if wt == "recent_days":
+        n = _to_int(days) if not _blank(days) else None
+        if _blank(days):
+            errors["trainScope.train_window_days"] = "최근 일수를 입력하세요."
+        elif n is None or not (7 <= n <= 3650):
+            errors["trainScope.train_window_days"] = "최근 일수는 7~3650 사이의 정수여야 합니다."
+        else:
+            out["train_window_days"] = n
+    elif not _blank(days):
+        errors["trainScope.train_window_days"] = "최근 일수는 방식이 '최근 N일'일 때만 입력합니다."
+    if wt == "since_date":
+        if _blank(since):
+            errors["trainScope.train_since_date"] = "기준일을 입력하세요."
+        else:
+            try:
+                d = datetime.strptime(str(since).strip()[:10], "%Y-%m-%d").date()
+            except ValueError:
+                d = None
+            if d is None:
+                errors["trainScope.train_since_date"] = "기준일은 2026-12-01 형식으로 입력하세요."
+            elif d > (today or date.today()):
+                errors["trainScope.train_since_date"] = "기준일은 미래 날짜일 수 없습니다."
+            else:
+                out["train_since_date"] = d.strftime("%Y-%m-%d")
+    elif not _blank(since):
+        errors["trainScope.train_since_date"] = "기준일은 방식이 '기준일 이후'일 때만 입력합니다."
+    # 최소 건수
+    specs = {s[0]: s for s in SCOPE}
+    for code in ("min_train_rows",) + (() if algo == "ISOLATION" else ("min_events",)):
+        _c, label, _k, default, lo, hi = specs[code][:6]
+        v = raw.get(code)
+        n = default if _blank(v) else _to_int(v)
+        if n is None or not (lo <= n <= hi):
+            errors[f"trainScope.{code}"] = f"{label}은(는) {lo}~{hi} 사이의 정수여야 합니다."
+        else:
+            out[code] = n
+    if algo == "ISOLATION":
+        return out, errors
+    # 최근 기록 가중·반감기·범위 밖 표시 (랜덤·부스팅)
+    for code in ("recency_weight", "out_of_range_flag"):
+        v = raw.get(code)
+        b = specs[code][3] if _blank(v) else _to_bool(v)
+        if b is None:
+            errors[f"trainScope.{code}"] = f"{specs[code][1]}은(는) 사용 / 미사용 중 하나여야 합니다."
+        out[code] = bool(b)
+    hl = raw.get("recency_half_life_days")
+    out["recency_half_life_days"] = None
+    if out["recency_weight"]:
+        n = None if _blank(hl) else _to_int(hl)
+        if _blank(hl):
+            errors["trainScope.recency_half_life_days"] = "가중 반감기를 입력하세요."
+        elif n is None or not (1 <= n <= 3650):
+            errors["trainScope.recency_half_life_days"] = "가중 반감기는 1~3650 사이의 정수여야 합니다."
+        else:
+            out["recency_half_life_days"] = n
+    elif not _blank(hl):
+        errors["trainScope.recency_half_life_days"] = "가중 반감기는 최근 기록 가중이 '사용'일 때만 입력합니다."
     return out, errors
 
 
@@ -291,6 +441,10 @@ def validate(body: dict, *, mode: str, existing: Optional[dict], features: dict,
     params, perr = clean_params(algo, b.get("params"))
     errors.update(perr)
     clean["params"] = params
+    # 11) 학습 데이터 범위 (영역 D-2)
+    scope, serr = clean_scope(algo, b.get("trainScope"))
+    errors.update(serr)
+    clean["trainScope"] = scope
     # 7) 알림 기준
     th, terr = clean_thresholds(algo, b.get("thresholds"))
     errors.update(terr)
@@ -299,11 +453,12 @@ def validate(body: dict, *, mode: str, existing: Optional[dict], features: dict,
 
 
 def needs_retrain(before: dict, after: dict) -> bool:
-    """영역 B(사건 정의·예측 기간)·C(지표)·D(설정값)가 바뀌었는지 — 바뀌면 재학습 필요"""
+    """영역 B(사건 정의·예측 기간)·C(지표)·D(설정값)·D-2(학습 데이터 범위)가 바뀌었는지 — 바뀌면 재학습 필요"""
     return (list(before.get("eventTypes") or []) != list(after.get("eventTypes") or [])
             or before.get("horizonDays") != after.get("horizonDays")
             or sorted(before.get("features") or []) != sorted(after.get("features") or [])
-            or (before.get("params") or {}) != (after.get("params") or {}))
+            or (before.get("params") or {}) != (after.get("params") or {})
+            or (before.get("trainScope") or {}) != (after.get("trainScope") or {}))
 
 
 def change_summary(before: Optional[dict], after: Optional[dict]) -> str:
@@ -320,7 +475,7 @@ def change_summary(before: Optional[dict], after: Optional[dict]) -> str:
 
 def _summary_view(m: dict) -> dict:
     out = {k: m.get(k) for k in ("modelName", "targetId", "stateCond", "horizonDays", "eventTypes", "features",
-                                 "params", "thresholds", "description", "useYn", "status")}
+                                 "params", "trainScope", "thresholds", "description", "useYn", "status")}
     out["thresholds"] = [{"level": t.get("level"), "score": t.get("score"), "prob": t.get("prob")}
                          for t in (m.get("thresholds") or [])]
     return out
@@ -366,11 +521,30 @@ async def targets(force: bool = False) -> list:
     return items
 
 
+AGG_WINDOW_NAMES = {"1H": "1시간", "24H": "24시간", "7D": "7일", "BATCH": "배치"}
+AGG_METHOD_NAMES = {"MEAN": "평균", "STD": "변동폭", "SLOPE": "기울기", "ON_RATIO": "ON 비율", "CHANGE_COUNT": "변화 횟수",
+                    "COUNT": "건수", "DECAY_SUM": "감쇠 합", "DIFF": "차이", "ELAPSED": "경과 시간", "STATE": "상태"}
+
+
 def feature_master() -> list:
-    rows = _q("""SELECT feature_code, feature_name, description, collected_yn, sort_no
-                 FROM ez_bot_mes.bot_ai_feature_master ORDER BY sort_no, feature_code""")
-    return [{"code": r["feature_code"], "name": r["feature_name"], "description": r.get("description"),
-             "collected": r.get("collected_yn") == "Y"} for r in rows]
+    """지표 마스터 — 집계 구간·방식·감쇠는 DB 스크립트로 관리하고 화면은 읽기 전용(요청서 v2)"""
+    try:
+        rows = _q("""SELECT feature_code, feature_name, description, collected_yn, sort_no,
+                            source_type, agg_method, agg_window, decay_half_life_hr
+                     FROM ez_bot_mes.bot_ai_feature_master ORDER BY sort_no, feature_code""")
+    except Exception:  # noqa: BLE001 — v2 컬럼을 아직 추가하지 않은 DB
+        rows = _q("""SELECT feature_code, feature_name, description, collected_yn, sort_no
+                     FROM ez_bot_mes.bot_ai_feature_master ORDER BY sort_no, feature_code""")
+    out = []
+    for r in rows:
+        win, meth = r.get("agg_window"), r.get("agg_method")
+        out.append({"code": r["feature_code"], "name": r["feature_name"], "description": r.get("description"),
+                    "collected": r.get("collected_yn") == "Y",
+                    "sourceType": r.get("source_type"),
+                    "aggWindow": win, "aggWindowName": AGG_WINDOW_NAMES.get(win, win),
+                    "aggMethod": meth, "aggMethodName": AGG_METHOD_NAMES.get(meth, meth),
+                    "decayHalfLifeHr": r.get("decay_half_life_hr")})
+    return out
 
 
 def _name_taken(name, exclude_id=None) -> bool:
@@ -403,9 +577,10 @@ def get_model(model_id) -> Optional[dict]:
                     "source": t.get("source")})
     ths.sort(key=lambda x: [k for k, _ in LEVELS].index(x["level"]) if x["level"] in dict(LEVELS) else 9)
     try:
-        params = json.loads(r.get("params_json") or "{}")
+        stored = json.loads(r.get("params_json") or "{}")
     except ValueError:
-        params = {}
+        stored = {}
+    params, scope = split_params(r["algo_type"], stored)
     active = _q("SELECT version_no FROM ez_bot_mes.bot_ai_model_version WHERE model_id = :id AND status = 'ACTIVE' "
                 "ORDER BY version_no DESC LIMIT 1", {"id": mid})
     return {
@@ -414,7 +589,7 @@ def get_model(model_id) -> Optional[dict]:
         "targetId": r["target_id"], "stateCond": r["state_cond"], "stateName": STATES.get(r["state_cond"], r["state_cond"]),
         "horizonDays": r.get("horizon_days"),
         "eventTypes": [e for e in (r.get("event_types") or "").split(",") if e],
-        "params": params, "description": r.get("description"),
+        "params": params, "trainScope": scope, "description": r.get("description"),
         "status": r["status"], "statusName": STATUS.get(r["status"], r["status"]),
         "useYn": r["use_yn"], "features": feats, "thresholds": ths,
         "activeVersion": active[0]["version_no"] if active else None,
@@ -503,7 +678,8 @@ def _audit(conn, mid, action, summary, user):
 def _row_values(clean):
     return {"name": clean["modelName"], "target": clean["targetId"], "state": clean["stateCond"],
             "horizon": clean.get("horizonDays"), "events": ",".join(clean.get("eventTypes") or []) or None,
-            "params": json.dumps(clean["params"], ensure_ascii=False), "desc": clean.get("description"),
+            "params": json.dumps({**clean["params"], **(clean.get("trainScope") or {})}, ensure_ascii=False),
+            "desc": clean.get("description"),
             "use": clean["useYn"]}
 
 
@@ -562,6 +738,7 @@ def audits(model_id, limit=50) -> list:
              "changedAt": _fmt_dt(r.get("changed_at"))} for r in rows]
 
 
-__all__ = ["ALGOS", "AiModelError", "defaults", "validate", "clean_params", "clean_thresholds", "needs_retrain",
+__all__ = ["ALGOS", "AiModelError", "defaults", "validate", "clean_params", "clean_scope", "clean_thresholds",
+           "split_params", "needs_retrain",
            "targets", "feature_master", "get_model", "list_models", "versions", "create_model", "update_model",
            "delete_model", "audits"]

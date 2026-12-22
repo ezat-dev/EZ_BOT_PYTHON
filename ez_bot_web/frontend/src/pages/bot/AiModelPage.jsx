@@ -9,7 +9,7 @@ import { Page, PageHeader, Panel } from '../../components/common/PageLayout';
 import { useToast } from '../../components/common/Toast';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import useStableCallback from '../../hooks/useStableCallback';
-import { ALGO_INFO, ALGO_USE, FEATURE_HELP, RESULT_HELP, STOP_HELP } from './aiModelHelp';
+import { ALGO_INFO, ALGO_USE, FEATURE_HELP, LABEL_HELP, RESULT_HELP, SCOPE_HELP, STOP_HELP } from './aiModelHelp';
 import './AiModelPage.css';
 
 /**
@@ -27,6 +27,12 @@ const LEVEL_NAME = { OBSERVE: '관찰', CAUTION: '주의', WARNING: '경고' };
 const LEVEL_LINE = { OBSERVE: '#8a8f94', CAUTION: '#b7791f', WARNING: '#b42318' };
 const LEVELS = ['OBSERVE', 'CAUTION', 'WARNING'];
 
+function emptyScope(defs) {
+  const s = {};
+  (defs?.trainScope ?? []).forEach((p) => { s[p.code] = p.default ?? ''; });
+  return s;
+}
+
 function emptyForm(algo, defs) {
   const params = {};
   (defs?.params ?? []).forEach((p) => { params[p.code] = p.default ?? ''; });
@@ -34,10 +40,33 @@ function emptyForm(algo, defs) {
     modelId: null, modelName: '', algoType: algo, targetId: '', stateCond: 'HOLD',
     horizonDays: algo === 'ISOLATION' ? '' : (defs?.horizonDefault ?? 7),
     eventTypes: algo === 'ISOLATION' ? [] : ['PLC_ALARM'],
-    features: ['DEV_MEAN', 'DEV_STD', 'DEV_SLOPE'], params,
+    features: ['DEV_MEAN', 'DEV_STD', 'DEV_SLOPE'], params, trainScope: emptyScope(defs),
     thresholds: { OBSERVE: '', CAUTION: '', WARNING: '' },
     description: '', useYn: 'Y',
   };
+}
+
+/** 학습 데이터 범위 — 방식에 맞는 값만 보낸다(서버는 맞지 않는 값을 거부). 비활성 칸은 보내지 않는다. */
+function scopeBody(scope, algo) {
+  const s = scope ?? {};
+  const out = { train_window_type: s.train_window_type || 'all', min_train_rows: s.min_train_rows };
+  if (out.train_window_type === 'recent_days') out.train_window_days = s.train_window_days;
+  if (out.train_window_type === 'since_date') out.train_since_date = s.train_since_date;
+  if (algo !== 'ISOLATION') {
+    out.min_events = s.min_events;
+    out.recency_weight = !!s.recency_weight;
+    out.out_of_range_flag = !!s.out_of_range_flag;
+    if (out.recency_weight) out.recency_half_life_days = s.recency_half_life_days;
+  }
+  return out;
+}
+
+/** 재학습이 필요한 영역(B 사건·C 지표·D 설정값·D-2 학습 범위)이 바뀌었는지 — 저장 전 확인 문구용 */
+function retrainKey(form, algo) {
+  const b = toBody(form, algo);
+  return JSON.stringify([b.eventTypes, String(b.horizonDays ?? ''), [...b.features].sort(),
+    Object.entries(b.params).map(([k, v]) => [k, String(v ?? '')]).sort(),
+    Object.entries(b.trainScope).map(([k, v]) => [k, String(v ?? '')]).sort()]);
 }
 
 function toForm(m, algo, defs) {
@@ -51,6 +80,8 @@ function toForm(m, algo, defs) {
     ...f, modelId: m.modelId, modelName: m.modelName, targetId: m.targetId, stateCond: m.stateCond,
     horizonDays: m.horizonDays ?? '', eventTypes: m.eventTypes ?? [], features: m.features ?? [],
     params: { ...f.params, ...(m.params ?? {}) }, thresholds: th,
+    trainScope: Object.fromEntries(Object.entries({ ...f.trainScope, ...(m.trainScope ?? {}) })
+      .map(([k, v]) => [k, v == null && f.trainScope[k] != null ? f.trainScope[k] : (v ?? '')])),
     description: m.description ?? '', useYn: m.useYn ?? 'Y',
   };
 }
@@ -63,6 +94,7 @@ function toBody(form, algo) {
     modelId: form.modelId, modelName: form.modelName.trim(), algoType: algo, targetId: form.targetId,
     stateCond: form.stateCond, horizonDays: algo === 'ISOLATION' ? null : form.horizonDays,
     eventTypes: algo === 'ISOLATION' ? [] : form.eventTypes, features: form.features, params,
+    trainScope: scopeBody(form.trainScope, algo),
     thresholds: LEVELS.map((lv) => ({ level: lv, [col]: form.thresholds[lv] === '' ? null : form.thresholds[lv] })),
     description: form.description, useYn: form.useYn,
   };
@@ -80,6 +112,19 @@ function checkForm(form, algo) {
     const h = Number(form.horizonDays);
     if (!Number.isInteger(h) || h < 1 || h > 30) e.horizonDays = '예측 기간은 1~30일 사이의 정수여야 합니다.';
   }
+  const s = form.trainScope ?? {};
+  if (s.train_window_type === 'recent_days') {
+    const d = Number(s.train_window_days);
+    if (s.train_window_days === '' || s.train_window_days == null) e['trainScope.train_window_days'] = '최근 일수를 입력하세요.';
+    else if (!Number.isInteger(d) || d < 7 || d > 3650) e['trainScope.train_window_days'] = '최근 일수는 7~3650 사이의 정수여야 합니다.';
+  }
+  if (s.train_window_type === 'since_date') {
+    if (!s.train_since_date) e['trainScope.train_since_date'] = '기준일을 입력하세요.';
+    else if (s.train_since_date > localToday()) e['trainScope.train_since_date'] = '기준일은 미래 날짜일 수 없습니다.';
+  }
+  if (algo !== 'ISOLATION' && s.recency_weight && (s.recency_half_life_days === '' || s.recency_half_life_days == null)) {
+    e['trainScope.recency_half_life_days'] = '가중 반감기를 입력하세요.';
+  }
   let prev = null;
   LEVELS.forEach((lv) => {
     const v = form.thresholds[lv];
@@ -91,6 +136,11 @@ function checkForm(form, algo) {
     prev = n;
   });
   return e;
+}
+
+function localToday() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 const fmtDtLocal = (s) => (s ? s.replace(' ', 'T').slice(0, 16) : '');
@@ -113,6 +163,7 @@ export default function AiModelPage({ algo }) {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [extra, setExtra] = useState({ versions: [], audits: [], status: null });
+  const [originKey, setOriginKey] = useState(null);  // 수정 화면을 열 때의 B·C·D·D-2 값 — 바뀌면 "재학습 필요" 확인
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [testFor, setTestFor] = useState(null);  // 테스트할 모델 본문(저장 전 폼 값 또는 목록 행)
@@ -143,13 +194,16 @@ export default function AiModelPage({ algo }) {
     setForm(emptyForm(algo, defs));
     setErrors({});
     setExtra({ versions: [], audits: [], status: null });
+    setOriginKey(null);
     setModal('add');
   };
 
   const openEdit = useStableCallback(async (row) => {
     try {
       const [d, v] = await Promise.all([aiModelApi.detail(row.modelId), aiModelApi.versions(row.modelId)]);
-      setForm(toForm(d.model, algo, defs));
+      const f = toForm(d.model, algo, defs);
+      setForm(f);
+      setOriginKey(retrainKey(f, algo));
       setExtra({ versions: v?.items ?? [], audits: d.audits ?? [], status: d.model.statusName });
       setErrors({});
       setModal('edit');
@@ -166,6 +220,10 @@ export default function AiModelPage({ algo }) {
     setForm((f) => ({ ...f, params: { ...f.params, [code]: value } }));
     setErrors((e) => ({ ...e, [`params.${code}`]: undefined }));
   };
+  const setScope = (code, value) => {
+    setForm((f) => ({ ...f, trainScope: { ...f.trainScope, [code]: value } }));
+    setErrors((e) => ({ ...e, [`trainScope.${code}`]: undefined }));
+  };
   const setTh = (lv, value) => {
     setForm((f) => ({ ...f, thresholds: { ...f.thresholds, [lv]: value } }));
     setErrors((e) => ({ ...e, [`thresholds.${lv}.score`]: undefined, [`thresholds.${lv}.prob`]: undefined }));
@@ -179,11 +237,14 @@ export default function AiModelPage({ algo }) {
     const e = checkForm(form, algo);
     setErrors(e);
     if (Object.keys(e).length) { toast.error('입력값을 확인하세요.'); return; }
-    if (!(await confirm(modal === 'add' ? `[${form.modelName.trim()}] 모델을 등록하시겠습니까?` : `[${form.modelName.trim()}] 모델을 저장하시겠습니까?`))) return;
+    const retrain = modal === 'edit' && originKey !== null && retrainKey(form, algo) !== originKey;
+    const msg = modal === 'add' ? `[${form.modelName.trim()}] 모델을 등록하시겠습니까?`
+      : (retrain ? '설정을 바꾸면 재학습이 필요합니다. 저장할까요?' : `[${form.modelName.trim()}] 모델을 저장하시겠습니까?`);
+    if (!(await confirm(msg))) return;
     setSaving(true);
     try {
       const r = await aiModelApi.save(toBody(form, algo));
-      toast.success(r.created ? '등록되었습니다.' : (r.model?.retrained ? '저장되었습니다. 지표·설정값이 바뀌어 상태가 "재학습 필요"로 바뀌었습니다.' : '저장되었습니다.'));
+      toast.success(r.created ? '등록되었습니다.' : (r.model?.retrained ? '저장되었습니다. 지표·설정값·학습 범위가 바뀌어 상태가 "재학습 필요"로 바뀌었습니다.' : '저장되었습니다.'));
       setModal(null);
       load(r.created ? 1 : page);
     } catch (err) {
@@ -362,18 +423,27 @@ export default function AiModelPage({ algo }) {
                   <input type="number" min={1} max={30} value={form.horizonDays} onChange={(e) => setField('horizonDays', e.target.value)} />
                 </FormField>
               </div>
+              <div className="aim-note">{LABEL_HELP} 랜덤과 부스팅은 확정된 사건 기록이 충분히 쌓인 뒤에 학습할 수 있습니다.</div>
             </Block>
           )}
 
-          <Block title="사용 지표" desc="한 시간 단위로 계산해 모델에 넣는 값">
-            <div className="aim-feats">
-              {features.map((f) => (
-                <label key={f.code} className={f.collected ? '' : 'is-off'}>
-                  <input type="checkbox" disabled={!f.collected} checked={form.features.includes(f.code)} onChange={() => toggleIn('features', f.code)} />
-                  <span><b>{f.name}{!f.collected && ' (수집 안 함)'}</b><em>{FEATURE_HELP[f.code] || f.description || ''}</em></span>
-                </label>
-              ))}
-            </div>
+          <Block title="사용 지표" desc="한 시간마다 계산해 모델에 넣는 값. 집계 구간·방식은 지표 정의에서 정합니다(읽기 전용). 모두 그 시간 이전 기록만 씁니다">
+            <table className="ui-grid-table aim-table aim-ftable">
+              <thead><tr><th style={{ width: 44 }}>사용</th><th style={{ width: 170 }}>지표</th><th>설명</th><th style={{ width: 72 }}>수집 상태</th><th style={{ width: 72 }}>집계 구간</th><th style={{ width: 108 }}>집계 방식</th></tr></thead>
+              <tbody>
+                {features.map((f) => (
+                  <tr key={f.code} className={f.collected ? '' : 'is-off'} onClick={() => f.collected && toggleIn('features', f.code)}>
+                    <td className="c"><input type="checkbox" disabled={!f.collected} checked={form.features.includes(f.code)}
+                      onClick={(e) => e.stopPropagation()} onChange={() => toggleIn('features', f.code)} /></td>
+                    <td><b>{f.name}</b></td>
+                    <td>{FEATURE_HELP[f.code] || f.description || ''}</td>
+                    <td className="c">{f.collected ? '수집 중' : '미수집'}</td>
+                    <td className="c">{f.aggWindowName || '-'}</td>
+                    <td className="c">{f.aggMethodName || '-'}{f.decayHalfLifeHr ? ` (${f.decayHalfLifeHr}h)` : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             {errors.features && <div className="ui-form-error">{errors.features}</div>}
           </Block>
 
@@ -402,6 +472,44 @@ export default function AiModelPage({ algo }) {
                     <td>{p.help}{p.min != null ? ` (${p.min}~${p.max})` : ''}</td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </Block>
+
+          <Block title="학습 데이터 범위" desc={SCOPE_HELP}>
+            <table className="aim-ptable">
+              <tbody>
+                {(defs?.trainScope ?? []).map((p) => {
+                  const s = form.trainScope ?? {};
+                  const off = (p.code === 'train_window_days' && s.train_window_type !== 'recent_days')
+                    || (p.code === 'train_since_date' && s.train_window_type !== 'since_date')
+                    || (p.code === 'recency_half_life_days' && !s.recency_weight);
+                  const err = errors[`trainScope.${p.code}`];
+                  return (
+                    <tr key={p.code} className={(err ? 'has-error ' : '') + (off ? 'is-off' : '')}>
+                      <th>{p.label}</th>
+                      <td className="aim-ptable-in">
+                        {p.type === 'bool' ? (
+                          <select value={s[p.code] ? 'Y' : 'N'} onChange={(e) => setScope(p.code, e.target.value === 'Y')}>
+                            <option value="Y">사용</option><option value="N">미사용</option>
+                          </select>
+                        ) : p.type === 'choice' ? (
+                          <select value={s[p.code] || 'all'} onChange={(e) => setScope(p.code, e.target.value)}>
+                            {(p.choices ?? []).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                          </select>
+                        ) : p.type === 'date' ? (
+                          <input type="date" disabled={off} max={localToday()} value={off ? '' : (s[p.code] ?? '')}
+                            onChange={(e) => setScope(p.code, e.target.value)} />
+                        ) : (
+                          <input type="number" step={1} disabled={off} value={off ? '' : (s[p.code] ?? '')}
+                            onChange={(e) => setScope(p.code, e.target.value)} />
+                        )}
+                        {err && <div className="ui-form-error">{err}</div>}
+                      </td>
+                      <td>{p.help}{p.min != null ? ` (${p.min}~${p.max})` : ''}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </Block>

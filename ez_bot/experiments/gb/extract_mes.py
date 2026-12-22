@@ -9,7 +9,8 @@ ez_bot_mes(테스트 데이터)에서 SELECT 만 해서 data/*.parquet 로 저�
   product.parquet       제품 이름·재질
   spec.parquet          설비×패턴×항목 기준 범위 — 기존 알람(notice.range_specs)과 같은 함수로 만든다
   extract_meta.json     추출 시각·건수·기존 규칙 상수
-실행: ez_bot 폴더에서  ..\\venv\\Scripts\\python -X utf8 -m experiments.gb.extract_mes
+  maintenance.parquet   (v2) 보전이력 설비·발생일시·유형 — 학습 범위 "기준일 이후" 비교용
+실행: ez_bot 폴더에서  ..\\venv\\Scripts\\python -X utf8 -m experiments.gb.extract_mes  [--maintenance-only]
 """
 from datetime import datetime
 
@@ -75,8 +76,23 @@ def main():
     meta["rule"] = {"points": notice.TREND_POINTS, "min_points": notice.TREND_MIN_POINTS, "min_move": notice.TREND_MIN_MOVE,
                     "within_min": st.get("withinMin"), "test_only": notice.TREND_TEST_ONLY}
     gbx.write_json(meta, gbx.DATA / "extract_meta.json")
+    extract_maintenance()
     print("추출 완료:", {k: (v["rows"] if isinstance(v, dict) else v) for k, v in meta["counts"].items()})
 
 
+def extract_maintenance():
+    """v2(2026-12-22) 5-A-3 '기준일 이후' 비교용 — 보전이력에서 설비·발생일시·유형만(제목·내용은 읽지 않는다)"""
+    mh = gbx.select_df(f"""SELECT fac_code, history_type, mh_val_001 AS occurred_at
+                           FROM {SCHEMA}.bot_adm_maintenance_history
+                           WHERE use_yn = 'Y' AND mh_val_001 IS NOT NULL""")
+    gbx.save(mh, "maintenance")
+    print("보전이력:", len(mh), "건")
+    return mh
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--maintenance-only" in sys.argv:
+        extract_maintenance()          # v2: 12-21 추출 데이터는 그대로 두고 보전이력만 더한다
+    else:
+        main()

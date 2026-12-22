@@ -119,6 +119,8 @@ const BOT_MENU_GROUPS = [
       { key: 'ai_isolation', label: '격리 모델', path: '/bot/adm/ai/isolation', perm: 'sidebar.ai_model', icon: IconChartDots },
       { key: 'ai_random', label: '랜덤 모델', path: '/bot/adm/ai/random', perm: 'sidebar.ai_model', icon: IconChartBar },
       { key: 'ai_boosting', label: '부스팅 모델', path: '/bot/adm/ai/boosting', perm: 'sidebar.ai_model', icon: IconChartLine },
+      // 2026-12-22 알람별 판단 지표 주소 — 세 모델 공통(지정·저장만, 모델 연결은 다음 단계)
+      { key: 'ai_alarm_addr', label: '알람별 지표 주소', path: '/bot/adm/ai/alarmAddr', perm: 'sidebar.ai_model', icon: IconTags },
     ],
   },
 ];

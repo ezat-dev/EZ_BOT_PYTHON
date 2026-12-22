@@ -1,3 +1,4 @@
 data/
 models/
 results/*_scatter_*.csv
+results/contributions_*.csv

@@ -9,7 +9,10 @@ build_features_temp.py — 온도 알람 실험 지표 (존별 10분 요약 행,
   dev_mean, dev_std, dev_slope(℃/10분)   현재값-설정값
   lo_margin, hi_margin                   현재값과 하한·상한의 거리(요청서 표에는 없지만 기존 추세 규칙이 보는 값이라 추가)
   adj_diff                               이 존 평균 - 다음 존(없으면 앞 존) 평균
-  recent_alarms                          직전 alarm_lookback_h 시간 이 존의 사건 시작 수
+  recent_alarms                          (v1) 직전 alarm_lookback_h 시간 이 존의 사건 시작 수
+  alarm_1h·alarm_24h·alarm_168h          (v2) 최근 1시간·24시간·7일 사건 수 — 어느 구간이 유효한지는 모델이 고른다
+  alarm_decay                            (v2) 사건 감쇠 합(반감기 alarm_decay_half_life_hours)
+  since_last_alarm_h                     (v2) 마지막 사건 이후 경과 시간(없으면 NaN)
   zone                                   존(범주형)
 상태(유지만 학습·평가) — 제외 사유별 행 수를 meta 에 남긴다
   NOPROD 생산 중 아님/기준 없음 · STOP 현재값·설정값 0 · RESTART 정지 뒤 restart_hours · RAMP 설정값 변화 > state_delta
@@ -134,6 +137,7 @@ def build_fac(fac, cfg, meta_rule):
                 "recent_alarms": int(((on > np.datetime64(bend - timedelta(hours=tc["alarm_lookback_h"])))
                                       & (on <= np.datetime64(bend))).sum()),
             })
+            row.update(_alarm_feats(on, bend, tc["alarm_windows_h"], cfg["alarm_decay_half_life_hours"]))
             if row["state"] == "HOLD" and slope10 is not None and not np.isnan(slope10) and \
                     abs(_slope_per_min(ts, p) * 10) > tc["disturb_slope"] and (np.isnan(s).all() or np.nanmax(s) - np.nanmin(s) == 0):
                 row["disturb"] = True
@@ -146,6 +150,20 @@ def build_fac(fac, cfg, meta_rule):
             row["rule_alert"] = _rule(df, bend, tc["rule"], within)
             rows.append(row)
     return rows, events
+
+
+def _alarm_feats(on, bend, windows_h, half_life_h):
+    """v2 5-A-2 — 행 끝 시각 이전(같거나 앞선) 사건 시작만으로
+       alarm_<W>h  최근 W시간 사건 수 (여러 구간)
+       alarm_decay 감쇠 합: 방금 1.0, 반감기(half_life_h)마다 절반 — 오래된 사건일수록 작게
+       since_last_alarm_h 마지막 사건 이후 경과 시간(없으면 결측 NaN — HistGradientBoosting 은 결측을 그대로 다룬다)"""
+    be = np.datetime64(bend)
+    past = on[on <= be]
+    out = {f"alarm_{w}h": int((past > be - np.timedelta64(int(w * 60), "m")).sum()) for w in windows_h}
+    age_h = (be - past) / np.timedelta64(1, "h") if len(past) else np.array([])
+    out["alarm_decay"] = float(np.sum(0.5 ** (age_h / float(half_life_h)))) if len(past) else 0.0
+    out["since_last_alarm_h"] = float(age_h.min()) if len(past) else np.nan
+    return out
 
 
 def _rule(df, bend, rc, within):

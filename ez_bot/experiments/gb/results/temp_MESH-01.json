@@ -44,10 +44,10 @@
       "note": "테스트 구간 서로 다른 사건 2건 < 기준 5건 — 평가 불가, 참고용",
       "boosting": {
         "class_weight": "balanced",
-        "learning_rate": 0.05,
-        "iterations": 557,
-        "validAP": 0.7613,
-        "trainAP": 0.9216,
+        "learning_rate": 0.1,
+        "iterations": 22,
+        "validAP": 0.7356,
+        "trainAP": 0.9048,
         "testAP": null
       },
       "boostingByThreshold": [
@@ -55,9 +55,9 @@
           "threshold": 0.1,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3693,
-          "alertGroups": 23,
-          "falseAlarmsPerWeek": 40.2,
+          "alertRows": 3712,
+          "alertGroups": 24,
+          "falseAlarmsPerWeek": 42.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -66,9 +66,9 @@
           "threshold": 0.2,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3676,
-          "alertGroups": 25,
-          "falseAlarmsPerWeek": 43.8,
+          "alertRows": 3712,
+          "alertGroups": 24,
+          "falseAlarmsPerWeek": 42.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -77,9 +77,9 @@
           "threshold": 0.3,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3634,
-          "alertGroups": 37,
-          "falseAlarmsPerWeek": 64.8,
+          "alertRows": 3657,
+          "alertGroups": 20,
+          "falseAlarmsPerWeek": 35.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -89,8 +89,8 @@
           "precision": 0.0,
           "recall": 0.0,
           "alertRows": 3612,
-          "alertGroups": 22,
-          "falseAlarmsPerWeek": 38.5,
+          "alertGroups": 20,
+          "falseAlarmsPerWeek": 35.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -99,9 +99,9 @@
           "threshold": 0.7,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3606,
-          "alertGroups": 21,
-          "falseAlarmsPerWeek": 36.8,
+          "alertRows": 3600,
+          "alertGroups": 19,
+          "falseAlarmsPerWeek": 33.2,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -134,9 +134,9 @@
           "ap": null,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 0,
-          "alertGroups": 0,
-          "falseAlarmsPerWeek": 0.0,
+          "alertRows": 2,
+          "alertGroups": 2,
+          "falseAlarmsPerWeek": 3.5,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null,
@@ -147,8 +147,8 @@
           "precision": 0.0,
           "recall": 0.0,
           "alertRows": 3612,
-          "alertGroups": 22,
-          "falseAlarmsPerWeek": 38.5,
+          "alertGroups": 20,
+          "falseAlarmsPerWeek": 35.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null,
@@ -278,8 +278,8 @@
           "eventRows": 0,
           "boostingAP": null,
           "boosting": {
-            "alertGroups": 4,
-            "falseAlarmsPerWeek": 7.0,
+            "alertGroups": 2,
+            "falseAlarmsPerWeek": 3.5,
             "missedEvents": 0,
             "detectedEvents": 0,
             "leadHoursMedian": null
@@ -380,7 +380,414 @@
             "leadHoursMedian": null
           }
         }
-      ]
+      ],
+      "v2": {
+        "trainScope": {
+          "minTrainRows": 1000,
+          "minEvents": 5,
+          "variants": [
+            {
+              "key": "all",
+              "label": "전체",
+              "note": null,
+              "rows": 6523,
+              "eventRows": 3254,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3612,
+              "alertGroups": 20,
+              "falseAlarmsPerWeek": 35.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_7d",
+              "label": "최근 7일",
+              "note": null,
+              "rows": 3977,
+              "eventRows": 1565,
+              "distinctEvents": 1055,
+              "from": "2026-12-10 23:50",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3642,
+              "alertGroups": 20,
+              "falseAlarmsPerWeek": 35.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_14d",
+              "label": "최근 14일",
+              "note": null,
+              "rows": 6423,
+              "eventRows": 3207,
+              "distinctEvents": 2528,
+              "from": "2026-12-03 23:50",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3618,
+              "alertGroups": 20,
+              "falseAlarmsPerWeek": 35.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_90d",
+              "label": "최근 90일",
+              "note": "학습 구간이 약 14일이라 전체와 같음",
+              "rows": 6523,
+              "eventRows": 3254,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3612,
+              "alertGroups": 20,
+              "falseAlarmsPerWeek": 35.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_180d",
+              "label": "최근 180일",
+              "note": "학습 구간이 약 14일이라 전체와 같음",
+              "rows": 6523,
+              "eventRows": 3254,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3612,
+              "alertGroups": 20,
+              "falseAlarmsPerWeek": 35.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "since_date",
+              "label": "기준일 이후",
+              "note": "변경 이력 확인 불가 — 보전이력 0건, 학습 구간 안 기록 없음",
+              "status": "평가 불가"
+            },
+            {
+              "key": "weighted_30d",
+              "label": "최근 가중(반감기 30일)",
+              "note": null,
+              "rows": 6523,
+              "eventRows": 3254,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "effectiveRows": 6459.9,
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3612,
+              "alertGroups": 20,
+              "falseAlarmsPerWeek": 35.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "weighted_7d",
+              "label": "최근 가중(반감기 7일)",
+              "note": null,
+              "rows": 6523,
+              "eventRows": 3254,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "effectiveRows": 5655.4,
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3620,
+              "alertGroups": 21,
+              "falseAlarmsPerWeek": 36.8,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            }
+          ]
+        },
+        "outOfRange": {
+          "testRows": 3712,
+          "levels": [
+            {
+              "margin": 0.0,
+              "outRows": 1011,
+              "outShare": 27.2,
+              "in": {
+                "rows": 2701,
+                "eventRows": 0,
+                "falseAlarmRate": 96.3,
+                "missRate": null
+              },
+              "out": {
+                "rows": 1011,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              }
+            },
+            {
+              "margin": 0.05,
+              "outRows": 837,
+              "outShare": 22.5,
+              "in": {
+                "rows": 2875,
+                "eventRows": 0,
+                "falseAlarmRate": 96.5,
+                "missRate": null
+              },
+              "out": {
+                "rows": 837,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              }
+            },
+            {
+              "margin": 0.1,
+              "outRows": 662,
+              "outShare": 17.8,
+              "in": {
+                "rows": 3050,
+                "eventRows": 0,
+                "falseAlarmRate": 96.7,
+                "missRate": null
+              },
+              "out": {
+                "rows": 662,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              }
+            }
+          ],
+          "topFeatures": [
+            {
+              "feature": "since_last_alarm_h",
+              "rows": 1009
+            },
+            {
+              "feature": "alarm_decay",
+              "rows": 7
+            },
+            {
+              "feature": "dev_std",
+              "rows": 2
+            }
+          ],
+          "isolation": {
+            "auc": 0.851,
+            "top5Recall": 0.1,
+            "top5Rows": 2
+          },
+          "proposal": "범위 밖 건의 오경보·놓침이 범위 안보다 뚜렷하게 크지 않거나 건수가 적어 표시 규칙을 제안하지 않음"
+        },
+        "contributions": {
+          "method": "shap.TreeExplainer",
+          "base": 0.04,
+          "unit": "로그 오즈",
+          "examples": [
+            {
+              "no": 1,
+              "t": "2026-12-18 00:00",
+              "zone": "소려1존",
+              "prob": 0.555,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "dev_mean",
+                  "value": 1.5987
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.9456
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": 0.2815
+                },
+                {
+                  "feature": "alarm_168h",
+                  "value": -0.0595
+                }
+              ]
+            },
+            {
+              "no": 2,
+              "t": "2026-12-18 00:10",
+              "zone": "소려1존",
+              "prob": 0.555,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "dev_slope",
+                  "value": 1.0435
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.8059
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.2642
+                },
+                {
+                  "feature": "dev_mean",
+                  "value": -0.2303
+                }
+              ]
+            },
+            {
+              "no": 3,
+              "t": "2026-12-18 00:20",
+              "zone": "소려1존",
+              "prob": 0.555,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "dev_mean",
+                  "value": 1.3165
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.8596
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": 0.742
+                },
+                {
+                  "feature": "alarm_168h",
+                  "value": -0.0615
+                }
+              ]
+            },
+            {
+              "no": 4,
+              "t": "2026-12-21 03:20",
+              "zone": "소려4존",
+              "prob": 0.913,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": true,
+              "top": [
+                {
+                  "feature": "dev_mean",
+                  "value": 1.3006
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": 0.7244
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.5429
+                },
+                {
+                  "feature": "since_last_alarm_h",
+                  "value": 0.1061
+                }
+              ]
+            },
+            {
+              "no": 5,
+              "t": "2026-12-21 03:50",
+              "zone": "소려4존",
+              "prob": 0.913,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": true,
+              "top": [
+                {
+                  "feature": "dev_mean",
+                  "value": 1.3006
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": 0.7244
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.5429
+                },
+                {
+                  "feature": "since_last_alarm_h",
+                  "value": 0.1061
+                }
+              ]
+            },
+            {
+              "no": 6,
+              "t": "2026-12-21 03:30",
+              "zone": "소려4존",
+              "prob": 0.913,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": true,
+              "top": [
+                {
+                  "feature": "dev_slope",
+                  "value": 1.0293
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.5133
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.2352
+                },
+                {
+                  "feature": "dev_mean",
+                  "value": -0.2275
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     "24h": {
       "counts": {
@@ -405,9 +812,9 @@
       "boosting": {
         "class_weight": "none",
         "learning_rate": 0.1,
-        "iterations": 44,
-        "validAP": 0.8893,
-        "trainAP": 0.991,
+        "iterations": 36,
+        "validAP": 0.9358,
+        "trainAP": 0.9993,
         "testAP": null
       },
       "boostingByThreshold": [
@@ -448,9 +855,9 @@
           "threshold": 0.5,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3709,
-          "alertGroups": 23,
-          "falseAlarmsPerWeek": 40.2,
+          "alertRows": 3711,
+          "alertGroups": 24,
+          "falseAlarmsPerWeek": 42.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -459,9 +866,9 @@
           "threshold": 0.7,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3706,
-          "alertGroups": 22,
-          "falseAlarmsPerWeek": 38.5,
+          "alertRows": 3711,
+          "alertGroups": 24,
+          "falseAlarmsPerWeek": 42.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null
@@ -494,9 +901,9 @@
           "ap": null,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 0,
-          "alertGroups": 0,
-          "falseAlarmsPerWeek": 0.0,
+          "alertRows": 2,
+          "alertGroups": 2,
+          "falseAlarmsPerWeek": 3.5,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null,
@@ -506,9 +913,9 @@
           "ap": null,
           "precision": 0.0,
           "recall": 0.0,
-          "alertRows": 3709,
-          "alertGroups": 23,
-          "falseAlarmsPerWeek": 40.2,
+          "alertRows": 3711,
+          "alertGroups": 24,
+          "falseAlarmsPerWeek": 42.0,
           "missedEvents": 0,
           "detectedEvents": 0,
           "leadHoursMedian": null,
@@ -682,8 +1089,8 @@
           "eventRows": 0,
           "boostingAP": null,
           "boosting": {
-            "alertGroups": 2,
-            "falseAlarmsPerWeek": 3.5,
+            "alertGroups": 3,
+            "falseAlarmsPerWeek": 5.2,
             "missedEvents": 0,
             "detectedEvents": 0,
             "leadHoursMedian": null
@@ -740,7 +1147,414 @@
             "leadHoursMedian": null
           }
         }
-      ]
+      ],
+      "v2": {
+        "trainScope": {
+          "minTrainRows": 1000,
+          "minEvents": 5,
+          "variants": [
+            {
+              "key": "all",
+              "label": "전체",
+              "note": null,
+              "rows": 6523,
+              "eventRows": 6053,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3711,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_7d",
+              "label": "최근 7일",
+              "note": null,
+              "rows": 3977,
+              "eventRows": 3507,
+              "distinctEvents": 1055,
+              "from": "2026-12-10 23:50",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3712,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_14d",
+              "label": "최근 14일",
+              "note": null,
+              "rows": 6423,
+              "eventRows": 5953,
+              "distinctEvents": 2528,
+              "from": "2026-12-03 23:50",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3711,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_90d",
+              "label": "최근 90일",
+              "note": "학습 구간이 약 14일이라 전체와 같음",
+              "rows": 6523,
+              "eventRows": 6053,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3711,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "recent_180d",
+              "label": "최근 180일",
+              "note": "학습 구간이 약 14일이라 전체와 같음",
+              "rows": 6523,
+              "eventRows": 6053,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3711,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "since_date",
+              "label": "기준일 이후",
+              "note": "변경 이력 확인 불가 — 보전이력 0건, 학습 구간 안 기록 없음",
+              "status": "평가 불가"
+            },
+            {
+              "key": "weighted_30d",
+              "label": "최근 가중(반감기 30일)",
+              "note": null,
+              "rows": 6523,
+              "eventRows": 6053,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "effectiveRows": 6459.9,
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3711,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            },
+            {
+              "key": "weighted_7d",
+              "label": "최근 가중(반감기 7일)",
+              "note": null,
+              "rows": 6523,
+              "eventRows": 6053,
+              "distinctEvents": 2563,
+              "from": "2026-12-03 20:30",
+              "to": "2026-12-18 00:00",
+              "effectiveRows": 5655.4,
+              "status": "평가",
+              "testAP": null,
+              "precision": 0.0,
+              "recall": 0.0,
+              "alertRows": 3711,
+              "alertGroups": 24,
+              "falseAlarmsPerWeek": 42.0,
+              "missedEvents": 0,
+              "detectedEvents": 0,
+              "leadHoursMedian": null
+            }
+          ]
+        },
+        "outOfRange": {
+          "testRows": 3712,
+          "levels": [
+            {
+              "margin": 0.0,
+              "outRows": 1011,
+              "outShare": 27.2,
+              "in": {
+                "rows": 2701,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              },
+              "out": {
+                "rows": 1011,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              }
+            },
+            {
+              "margin": 0.05,
+              "outRows": 837,
+              "outShare": 22.5,
+              "in": {
+                "rows": 2875,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              },
+              "out": {
+                "rows": 837,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              }
+            },
+            {
+              "margin": 0.1,
+              "outRows": 662,
+              "outShare": 17.8,
+              "in": {
+                "rows": 3050,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              },
+              "out": {
+                "rows": 662,
+                "eventRows": 0,
+                "falseAlarmRate": 100.0,
+                "missRate": null
+              }
+            }
+          ],
+          "topFeatures": [
+            {
+              "feature": "since_last_alarm_h",
+              "rows": 1009
+            },
+            {
+              "feature": "alarm_decay",
+              "rows": 7
+            },
+            {
+              "feature": "dev_std",
+              "rows": 2
+            }
+          ],
+          "isolation": {
+            "auc": 0.851,
+            "top5Recall": 0.1,
+            "top5Rows": 2
+          },
+          "proposal": "범위 밖 건의 오경보·놓침이 범위 안보다 뚜렷하게 크지 않거나 건수가 적어 표시 규칙을 제안하지 않음"
+        },
+        "contributions": {
+          "method": "shap.TreeExplainer",
+          "base": 3.911,
+          "unit": "로그 오즈",
+          "examples": [
+            {
+              "no": 1,
+              "t": "2026-12-18 00:10",
+              "zone": "소입2존",
+              "prob": 0.751,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "zone",
+                  "value": -0.9424
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": -0.7158
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.7148
+                },
+                {
+                  "feature": "adj_diff",
+                  "value": 0.5922
+                }
+              ]
+            },
+            {
+              "no": 2,
+              "t": "2026-12-18 00:00",
+              "zone": "소입3존",
+              "prob": 0.767,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "zone",
+                  "value": -0.927
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": -0.9263
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.7148
+                },
+                {
+                  "feature": "adj_diff",
+                  "value": 0.6306
+                }
+              ]
+            },
+            {
+              "no": 3,
+              "t": "2026-12-18 00:00",
+              "zone": "소려2존",
+              "prob": 0.834,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "zone",
+                  "value": -1.9327
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.8085
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": -0.6681
+                },
+                {
+                  "feature": "alarm_168h",
+                  "value": -0.3746
+                }
+              ]
+            },
+            {
+              "no": 4,
+              "t": "2026-12-20 07:40",
+              "zone": "소입3존",
+              "prob": 0.997,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.7701
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": -0.7177
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.7101
+                },
+                {
+                  "feature": "since_last_alarm_h",
+                  "value": 0.5165
+                }
+              ]
+            },
+            {
+              "no": 5,
+              "t": "2026-12-20 07:50",
+              "zone": "소입3존",
+              "prob": 0.997,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "dev_slope",
+                  "value": -0.9263
+                },
+                {
+                  "feature": "zone",
+                  "value": -0.7224
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.6752
+                },
+                {
+                  "feature": "since_last_alarm_h",
+                  "value": 0.6194
+                }
+              ]
+            },
+            {
+              "no": 6,
+              "t": "2026-12-20 08:30",
+              "zone": "소려3존",
+              "prob": 0.996,
+              "label": 0,
+              "alert": true,
+              "wrong": true,
+              "outOfRange": false,
+              "top": [
+                {
+                  "feature": "zone",
+                  "value": -1.8072
+                },
+                {
+                  "feature": "alarm_decay",
+                  "value": -0.8762
+                },
+                {
+                  "feature": "dev_slope",
+                  "value": -0.6697
+                },
+                {
+                  "feature": "since_last_alarm_h",
+                  "value": 0.4927
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     "72h": {
       "counts": {
@@ -792,13 +1606,13 @@
           "testRows": 1184,
           "eventRate": 54.7,
           "distinctEvents": 616,
-          "boostingAP": 0.6774,
+          "boostingAP": 0.711,
           "ruleAP": 0.5439,
           "baseAP": 0.5473,
           "boosting@0.5": {
-            "precision": 57.5,
-            "recall": 62.0,
-            "alertRows": 699
+            "precision": 64.2,
+            "recall": 66.0,
+            "alertRows": 667
           },
           "rule": {
             "precision": 23.3,
@@ -812,13 +1626,13 @@
           "testRows": 1487,
           "eventRate": 24.7,
           "distinctEvents": 506,
-          "boostingAP": 0.7311,
+          "boostingAP": 0.2123,
           "ruleAP": 0.2468,
           "baseAP": 0.2468,
           "boosting@0.5": {
-            "precision": 57.4,
-            "recall": 86.9,
-            "alertRows": 556
+            "precision": 26.4,
+            "recall": 83.7,
+            "alertRows": 1162
           },
           "rule": {
             "precision": 0.0,
@@ -832,13 +1646,13 @@
           "testRows": 2367,
           "eventRate": 30.4,
           "distinctEvents": 136,
-          "boostingAP": 0.3538,
+          "boostingAP": 0.4473,
           "ruleAP": 0.3056,
           "baseAP": 0.3038,
           "boosting@0.5": {
-            "precision": 31.8,
-            "recall": 96.4,
-            "alertRows": 2181
+            "precision": 39.8,
+            "recall": 83.7,
+            "alertRows": 1514
           },
           "rule": {
             "precision": 75.0,
@@ -878,13 +1692,13 @@
           "testRows": 2367,
           "eventRate": 55.9,
           "distinctEvents": 136,
-          "boostingAP": 0.5547,
+          "boostingAP": 0.5602,
           "ruleAP": 0.5589,
           "baseAP": 0.5585,
           "boosting@0.5": {
-            "precision": 56.4,
-            "recall": 97.8,
-            "alertRows": 2291
+            "precision": 57.2,
+            "recall": 100.0,
+            "alertRows": 2313
           },
           "rule": {
             "precision": 75.0,
