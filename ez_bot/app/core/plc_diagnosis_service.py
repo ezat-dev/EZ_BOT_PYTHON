@@ -25,11 +25,13 @@ MAX_LLM_PER_REQUEST = 3     # 한 번의 진단에서 LLM을 새로 부르는 �
 
 
 async def diagnose_device(plc_code, device, *, user=None, session_id=None, gateway=None, db=None, store=None,
-                          io_store=None, llm=None, part_store=None, part_llm=None, max_depth=2, max_devices=8, max_llm=MAX_LLM_PER_REQUEST):
+                          io_store=None, llm=None, part_store=None, part_llm=None, max_depth=2, max_devices=8, max_llm=MAX_LLM_PER_REQUEST,
+                          history=None):
     """→ dict {ok, error?, message?, plcCode, device, answer, explanations[], pendingExplain, readOk, readAt, plcState,
                warnings, ladder, values, result}
        max_llm=0 이면 LLM을 부르지 않고 DB에 있는 설명만 쓴다 — 판정을 먼저 보여주고 설명은 나중에 붙일 때(계약서 §6).
-       pendingExplain: DB에 설명이 없어서 LLM으로 만들 수 있는 출력이 남았는지"""
+       pendingExplain: DB에 설명이 없어서 LLM으로 만들 수 있는 출력이 남았는지
+       history: [이력] 칸 함수(테스트용 주입). None 이면 plc_problem_history.safe_lookup, False 면 붙이지 않는다"""
     if gateway is None:
         from app.core.plc_gateway import get_gateway
         gateway = get_gateway()
@@ -89,6 +91,14 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
         print(f"[PLC_IO] I/O 정보 붙이기 실패(래더만 답변): {e}")
         io = {"items": [], "hints": [], "sample": False}
     parts = plc_io_master.compose_parts(res, ladder_text, io, roots, signals_text)
+    # ✅ 2026-12-22: 결론 바로 아래 [이력] — 언제부터 이 상태인지 · 과거 같은 신호로 같은 상태였던 때 (수집기 이력)
+    #    수집기에 없는 PLC·조회 실패면 None — 기존 답변은 그대로 나간다
+    if history is None:
+        from app.core.plc_problem_history import safe_lookup as history
+    hist = await history(plc_code, res, signals, values) if history else None
+    if hist:
+        parts = {"conclusion": parts.get("conclusion"), "history": hist,
+                 **{k: v for k, v in parts.items() if k != "conclusion"}}
     # ✅ 2026-12-08: 이 PLC에 I/O도면을 올렸으면 막힌 X/Y가 나오는 도면 줄을 붙인다 (없으면 래더만)
     try:
         from app.core import plc_io_doc

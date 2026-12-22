@@ -21,6 +21,8 @@ export function plcSummaryText(d) {
   const lines = []
   if (d?.parts?.notice) lines.push(d.parts.notice, '')
   lines.push(d?.parts?.conclusion || String(d?.answer || '').split('\n')[0])
+  // 2026-12-22: 언제부터 이 상태인지 · 과거 같은 신호로 같은 상태였던 때 (수집기 이력이 있을 때만 서버가 준다)
+  if (d?.parts?.history) lines.push('', d.parts.history)
 
   // 2026-12-16: [이상 조건] 칸은 뺐다 — 결론에 이상 조건이 ON/OFF로 이미 나온다 (사용자 요청)
   const hints = d?.io?.hints || []

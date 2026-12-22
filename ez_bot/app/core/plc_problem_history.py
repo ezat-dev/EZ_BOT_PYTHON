@@ -1,0 +1,346 @@
+"""
+plc_problem_history.py
+=======================
+PLC 진단 답변에 붙이는 [이력] 칸 (2026-12-22 사용자 요청)
+
+  ① 언제부터 — 대상 주소가 지금 상태(ON/OFF)로 바뀐 시각, 지금 막고 있는 신호가 지금 값으로 바뀐 시각
+  ② 과거 같은 문제 — 최근 30일 동안 대상이 지금과 같은 상태였던 구간 중,
+     지금 막고 있는 신호 중 하나 이상이 그때도 같은 값이었던 구간(= 같은 신호로 막힘)만. 최근 3건 + 횟수.
+     그 구간에서 "그때 문제였던 신호"(필요값과 달랐던 조건 신호)를 함께 보여 준다.
+
+  "막고 있는 신호"
+    - 대상이 OFF : 진단이 막힘으로 표시한 신호 중 지금 값이 필요값과 다른 것
+    - 대상이 ON  : 대상 줄의 조건 중 지금 값이 필요값과 같은 것(켜 두고 있는 조건 — 알람 코일 등)
+
+  출처: EZ BigData 수집기 /history — 비트는 ON_CHANGE(바뀔 때마다)·ALARM(1 발생, 2 해제, 3 시작 시 켜짐)으로 저장된다.
+  수집하지 않는 신호·워드(비교) 신호는 빠진다. 수집기에 닿지 못하면 칸 전체를 빼고 기존 답변은 그대로 나간다.
+⚠️ 읽기 전용. 판정은 코드가 한다(LLM 없음). 시각은 서버 지역 시각으로 표시한다.
+"""
+from __future__ import annotations
+
+import asyncio
+import time
+from datetime import datetime
+
+from app.core.ladder_eval import name_of
+
+WINDOWS = ("-30d", "-7d", "-1d")    # 수집기 한도(31일·10만 점)에 걸리면 짧게 다시 조회
+WINDOW_LABEL = {"-30d": "최근 30일", "-7d": "최근 7일", "-1d": "최근 1일"}
+MAX_EPISODES = 3                    # 보여 줄 과거 건수
+MAX_SIGNALS_PER_EPISODE = 4
+MAX_ADDRESSES = 30                  # 조회할 주소 수 상한 (대상 + 신호)
+CHUNK = 8                           # 한 번에 조회할 주소 수 — 자주 바뀌는 신호가 몰리면 10만 점 한도에 걸린다
+SETTLE_SEC = 3                      # 구간 시작 직후 이 시간 안에 같이 바뀐 신호도 그 시각 값으로 본다(수집 순서 차이)
+TIMEOUT_SEC = 8
+CACHE_SEC = 60                      # /diagnose 뒤 /explain 이 같은 진단을 다시 부를 때 수집기를 또 부르지 않게
+_cache: dict = {}
+
+ALARM_ON, ALARM_OFF, ALARM_ACTIVE_AT_START = 1, 2, 3
+
+
+# =============================================
+# 순수 함수
+# =============================================
+def bit_points(points, store_mode=None):
+    """수집기 점 → [(epoch초, bool)] 시간순. ALARM 은 1·3 → ON, 2 → OFF."""
+    out = []
+    for p in points or []:
+        if not p or p[0] is None or p[1] is None:
+            continue
+        try:
+            v = int(float(p[1]))
+        except (TypeError, ValueError):
+            continue
+        if store_mode == "ALARM":
+            if v in (ALARM_ON, ALARM_ACTIVE_AT_START):
+                out.append((float(p[0]), True))
+            elif v == ALARM_OFF:
+                out.append((float(p[0]), False))
+        else:
+            out.append((float(p[0]), v != 0))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def state_at(pts, t):
+    """t 시각(포함)의 값 — t 이전 점이 없으면 첫 점의 반대(ON_CHANGE 는 바뀔 때만 저장), 점이 없으면 None"""
+    if not pts:
+        return None
+    last = None
+    for ts, v in pts:
+        if ts > t:
+            break
+        last = v
+    if last is None:
+        return not pts[0][1]
+    return last
+
+
+def last_change_before(pts, t):
+    """t 시각(포함) 이전 마지막으로 값이 바뀐 시각 (없으면 None)"""
+    prev, at = None, None
+    for ts, v in pts:
+        if ts > t:
+            break
+        if prev is None or v != prev:
+            at = ts
+        prev = v
+    return at
+
+
+def intervals(pts, state):
+    """[(epoch, bool)] → state 였던 구간 [(시작, 끝 또는 None)] 시간순. 같은 값이 이어지면 하나로 본다."""
+    out, open_at = [], None
+    for ts, v in pts:
+        if v == state and open_at is None:
+            open_at = ts
+        elif v != state and open_at is not None:
+            out.append((open_at, ts))
+            open_at = None
+    if open_at is not None:
+        out.append((open_at, None))
+    return out
+
+
+def since(pts, state, now):
+    """지금 state 라면 그 상태가 시작된 시각, 조회 기간 내내 그 상태면 "before", 아니면 None"""
+    if not pts:
+        return "before"
+    if pts[-1][1] != state:
+        return None
+    iv = intervals(pts, state)
+    return iv[-1][0] if iv else "before"
+
+
+def problem_signals(target_on, signals, values):
+    """→ [{device, comment, need, bad}] — 지금 막고 있는 신호(모듈 설명 참고). bad = 지금 값(문제 상태의 값)
+       대상 OFF: 진단이 막힘으로 표시한 신호 중 필요값과 다른 것. 막힘 표시가 하나도 없으면(값을 다시 읽는 사이 바뀜 등)
+                 필요값과 다른 신호 전부."""
+    cand = []
+    for s in signals or []:
+        if s.get("target") or s.get("need") not in ("on", "off"):
+            continue
+        v = (values or {}).get(s["device"]) or {}
+        cur = v.get("on") if v.get("ok") else None
+        if not isinstance(cur, bool):
+            continue
+        meets = cur == (s["need"] == "on")
+        cand.append((s, cur, meets))
+    pick = lambda s, cur: {"device": s["device"], "comment": s.get("comment"), "need": s["need"], "bad": cur}
+    if target_on is False:
+        bad = [(s, cur) for s, cur, meets in cand if not meets]
+        flagged = [(s, cur) for s, cur in bad if s.get("blocked")]
+        return [pick(s, cur) for s, cur in (flagged or bad)]
+    if target_on is True:
+        return [pick(s, cur) for s, cur, meets in cand if meets and s.get("via") is None]
+    return []
+
+
+def target_state(res, values):
+    """대상의 지금 ON/OFF — 관문 값(on) 우선, 없으면 진단 값(0/1·bool)"""
+    v = (values or {}).get(str(res.get("device") or "").upper()) or {}
+    if v.get("ok") and isinstance(v.get("on"), bool):
+        return v["on"]
+    r = res.get("value")
+    if isinstance(r, bool):
+        return r
+    if r in (0, 1):
+        return bool(r)
+    return None
+
+
+def analyze(target, target_on, signals, problems, series, now, window="-30d", max_episodes=MAX_EPISODES):
+    """→ {targetSince, problemSince[], episodes[], count, window, targetCollected, compared}
+       series: {주소: [(epoch, bool)]} — 수집하지 않는 주소는 키가 없다."""
+    tpts = series.get(target)
+    out = {"window": window, "targetOn": target_on, "targetCollected": tpts is not None, "targetSince": None,
+           "problemSince": [], "episodes": [], "count": 0, "compared": 0}
+    if tpts is not None and isinstance(target_on, bool):
+        out["targetSince"] = since(tpts, target_on, now)
+    for p in problems:
+        pts = series.get(p["device"])
+        if pts is None:
+            continue
+        out["problemSince"].append({**p, "since": since(pts, p["bad"], now)})
+
+    tracked = [p for p in problems if p["device"] in series]
+    out["compared"] = len(tracked)
+    if tpts is None or not isinstance(target_on, bool) or not tracked:
+        return out
+    cur = intervals(tpts, target_on)
+    current_start = cur[-1][0] if cur and cur[-1][1] is None else None
+    others = [s for s in signals or [] if not s.get("target") and s.get("need") in ("on", "off") and s["device"] in series]
+    found = []
+    for start, end in cur:
+        if end is None or (current_start is not None and start >= current_start):
+            continue
+        t = start + SETTLE_SEC
+        matched = [p for p in tracked if state_at(series[p["device"]], t) == p["bad"]]
+        if not matched:
+            continue
+        # 그때 문제였던 신호 — 지금과 같은 막힘 신호 먼저, 그다음 그때 필요값과 달랐던(대상 OFF)·맞았던(대상 ON) 다른 조건
+        bad = [{"device": p["device"], "comment": p.get("comment"), "value": p["bad"], "same": True} for p in matched]
+        seen = {b["device"] for b in bad}
+        for s in others:
+            if s["device"] in seen:
+                continue
+            v = state_at(series[s["device"]], t)
+            if v is None:
+                continue
+            meets = v == (s["need"] == "on")
+            if (target_on is False and not meets) or (target_on is True and meets and s.get("via") is None):
+                bad.append({"device": s["device"], "comment": s.get("comment"), "value": v, "same": False})
+                seen.add(s["device"])
+        for b in bad:
+            ch = last_change_before(series[b["device"]], t)
+            b["changedBefore"] = (start - ch) if ch is not None and 0 <= start - ch <= 1800 else None
+        # 시작 직전에 바뀐 신호(원인일 가능성이 큰 것)를 앞으로
+        bad.sort(key=lambda b: (not b["same"], b["changedBefore"] is None, b["changedBefore"] or 0))
+        found.append({"start": start, "end": end, "signals": bad[:MAX_SIGNALS_PER_EPISODE],
+                      "more": max(0, len(bad) - MAX_SIGNALS_PER_EPISODE)})
+    out["count"] = len(found)
+    out["episodes"] = list(reversed(found))[:max_episodes]
+    return out
+
+
+def _ts(t):
+    return datetime.fromtimestamp(t).strftime("%m-%d %H:%M")
+
+
+def _ts_end(start, end):
+    """끝 시각 — 시작과 같은 날이면 시:분만"""
+    same = datetime.fromtimestamp(start).date() == datetime.fromtimestamp(end).date()
+    return datetime.fromtimestamp(end).strftime("%H:%M" if same else "%m-%d %H:%M")
+
+
+def _dur(sec):
+    sec = max(0, int(sec))
+    d, rem = divmod(sec, 86400)
+    h, rem = divmod(rem, 3600)
+    m = rem // 60
+    if d:
+        return f"{d}일 {h}시간"
+    if h:
+        return f"{h}시간 {m}분"
+    if m:
+        return f"{m}분"
+    return f"{sec}초"
+
+
+def _onoff(v):
+    return "ON" if v else "OFF"
+
+
+def render(res, a, now):
+    """analyze 결과 → [이력] 칸 텍스트 (보일 것이 없으면 None)"""
+    if not a:
+        return None
+    win = WINDOW_LABEL.get(a.get("window"), "조회 기간")
+    target, on = res.get("device"), a.get("targetOn")
+    lines = ["[이력 — 언제부터 · 과거 같은 문제]"]
+    ts = a.get("targetSince")
+    label = name_of(target, res.get("comment"))
+    if isinstance(on, bool) and ts == "before":
+        lines.append(f"  {label} {_onoff(on)} — {win} 동안 바뀐 적이 없습니다({win.replace('최근 ', '')} 넘게 이 상태).")
+    elif isinstance(on, bool) and isinstance(ts, (int, float)):
+        lines.append(f"  {label} {_onoff(on)} — {_ts(ts)}부터 ({_dur(now - ts)}째)")
+    elif not a.get("targetCollected"):
+        lines.append(f"  {label}은(는) 수집기에서 이력을 모으지 않는 주소라 시작 시각을 알 수 없습니다.")
+    ps = [p for p in a.get("problemSince") or [] if p.get("since") is not None]
+    if ps:
+        lines.append("  막고 있는 신호가 지금 값으로 바뀐 때:")
+        for p in ps[:MAX_SIGNALS_PER_EPISODE]:
+            when = f"{win} 내내" if p["since"] == "before" else f"{_ts(p['since'])}부터"
+            lines.append(f"    - {name_of(p['device'], p.get('comment'))} {_onoff(p['bad'])} — {when}")
+    if a.get("compared"):
+        eps = a.get("episodes") or []
+        if eps:
+            lines.append(f"  과거 같은 문제: {win} {a['count']}회" + (f" (최근 {len(eps)}건)" if a["count"] > len(eps) else ""))
+            for e in eps:
+                sigs = []
+                for s in e["signals"]:
+                    t = f"{name_of(s['device'], s.get('comment'))} {_onoff(s['value'])}"
+                    if s.get("changedBefore") is not None:
+                        t += f"(시작 {_dur(s['changedBefore'])} 전 바뀜)"
+                    sigs.append(t)
+                more = f" 외 {e['more']}개" if e.get("more") else ""
+                lines.append(f"    - {_ts(e['start'])} ~ {_ts_end(e['start'], e['end'])} ({_dur(e['end'] - e['start'])}) — 그때 문제 신호: "
+                             + ", ".join(sigs) + more)
+        else:
+            lines.append(f"  과거 같은 문제: {win} 동안 같은 신호로 같은 상태가 된 적은 없습니다.")
+    elif a.get("targetCollected"):
+        lines.append("  과거 같은 문제: 막고 있는 신호를 수집기에서 모으지 않아 비교하지 못했습니다.")
+    if len(lines) == 1:
+        return None
+    lines.append("  ※ 수집기 이력 기준입니다. 수집하지 않는 신호·값(워드) 비교 조건은 빠집니다.")
+    return "\n".join(lines)
+
+
+# =============================================
+# 수집기 조회
+# =============================================
+async def _fetch(client, equip_id, addrs):
+    """→ ({주소: 원본 점}, 실제 조회 기간) — 10만 점 한도에 걸리면 기간을 줄여 다시. 모든 주소를 같은 기간으로 맞춘다."""
+    from app.core.bigdata_client import BigDataError
+    last = None
+    for win in WINDOWS:
+        try:
+            chunks = [addrs[i:i + CHUNK] for i in range(0, len(addrs), CHUNK)]
+            hs = await asyncio.gather(*(client.history(equip_id, c, win, "now") for c in chunks))
+            series = {}
+            for h in hs:
+                series.update(h["series"])
+            return series, win
+        except BigDataError as e:
+            last = e
+            if e.kind != "bad_request":
+                raise
+    raise last
+
+
+async def lookup(plc_code, res, signals, values, *, client=None, now=None):
+    """진단 결과 → [이력] 칸 텍스트 또는 None (수집기에 없는 PLC·조회 실패도 None — 답변은 그대로 나간다)"""
+    target = str(res.get("device") or "").upper()
+    on = target_state(res, values)
+    problems = problem_signals(on, signals, values)
+    key = (plc_code, target, on, tuple(sorted((p["device"], p["bad"]) for p in problems)))
+    hit = _cache.get(key)
+    if hit and time.time() - hit[0] < CACHE_SEC:
+        return hit[1]
+    if client is None:
+        from app.core.bigdata_client import get_bigdata_client
+        client = get_bigdata_client()
+    plc = await client.find_plc(plc_code)
+    if not plc:
+        return None
+    want = [target] + [p["device"] for p in problems] + [s["device"] for s in signals or []
+                                                         if not s.get("target") and s.get("need") in ("on", "off")]
+    addrs = list(dict.fromkeys(a for a in want if a))[:MAX_ADDRESSES]
+    tags = await client.tags(plc["equipId"], addresses=addrs)
+    mode = {str(t.get("address") or "").upper(): t.get("storeMode") for t in tags
+            if str(t.get("dataType") or "").upper() in ("BOOL", "BIT")}
+    collected = [a for a in addrs if a in mode]
+    if not collected:
+        return None
+    raw, win = await _fetch(client, plc["equipId"], collected)
+    series = {a: bit_points((raw.get(a) or {}).get("points"), mode[a]) for a in collected}
+    now = now or time.time()
+    a = analyze(target, on, signals, problems, series, now, window=win)
+    text = render(res, a, now)
+    _cache[key] = (time.time(), text)
+    if len(_cache) > 200:
+        for k in sorted(_cache, key=lambda k: _cache[k][0])[:100]:
+            _cache.pop(k, None)
+    return text
+
+
+async def safe_lookup(plc_code, res, signals, values, **kw):
+    """lookup + 시간 제한 + 예외 삼킴 — 진단 답변을 막지 않는다"""
+    try:
+        return await asyncio.wait_for(lookup(plc_code, res, signals, values, **kw), TIMEOUT_SEC)
+    except Exception as e:
+        print(f"[PLC_HIST] 이력 붙이기 생략: {type(e).__name__}")
+        return None
+
+
+__all__ = ["bit_points", "state_at", "intervals", "since", "problem_signals", "target_state", "analyze", "render", "lookup", "safe_lookup"]

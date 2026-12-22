@@ -289,7 +289,7 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
   // 판정 결과 칸 — 결론 + 판정 근거(래더 조건) 텍스트. 관련 신호 목록은 대화창에 먼저 나오므로 여기서는 뺀다.
   const parts = diag?.parts
   const answerText = parts
-    ? [parts.notice, parts.conclusion, parts.ladder, parts.ioDoc, parts.partManual].filter(Boolean).join('\n\n')
+    ? [parts.notice, parts.conclusion, parts.history, parts.ladder, parts.ioDoc, parts.partManual].filter(Boolean).join('\n\n')
     : (ioShown ? String(diag.answer || '').split(IO_MARK)[0] : diag.answer)
   return (
     <div className="ez-plc" style={st.wrap}>
