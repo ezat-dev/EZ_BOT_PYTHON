@@ -24,6 +24,10 @@ const admSysApi = {
   insertSource: (body) => botPost(`${BASE}/mapping/sources/Q_I`, body),
   updateSource: (body) => botPost(`${BASE}/mapping/sources/Q_U`, body),
   deleteSource: (srcDb) => botPost(`${BASE}/mapping/sources/Q_D`, form({ srcDb })),
+  /** 출처 키 상태 { useYn: 'Y' | 'N'(삭제됨 — 복구 가능) | null } (2026-12-22) */
+  sourceStatus: (srcDb) => botGet(`${BASE}/mapping/sources/status/Q_S`, { srcDb }),
+  /** 삭제했던 출처를 예전 설정 그대로 복구 */
+  restoreSource: (srcDb) => botPost(`${BASE}/mapping/sources/restore/Q_U`, form({ srcDb })),
   /** 소스 + 접속정보(비밀번호 제외) [{ …, dbHost, dbPort, dbName, dbType, dbUsername }] */
   sourceConnList: () => botGet(`${BASE}/source/conn/list/Q_S`),
   saveSourceConn: (body) => botPost(`${BASE}/source/conn/save/Q_U`, body),

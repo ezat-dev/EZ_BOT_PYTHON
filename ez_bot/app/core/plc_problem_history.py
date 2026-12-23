@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.core.ladder_eval import name_of
 
@@ -36,6 +36,12 @@ CACHE_SEC = 60                      # /diagnose 뒤 /explain 이 같은 진단�
 _cache: dict = {}
 
 ALARM_ON, ALARM_OFF, ALARM_ACTIVE_AT_START = 1, 2, 3
+_EPOCH_LOCAL = datetime.fromtimestamp(86400) - timedelta(days=1)
+
+
+def _dt(t):
+    """epoch → 지역 시각. Windows 의 fromtimestamp 는 음수·아주 작은 값에서 OSError 라 기준점 + 경과로 계산한다"""
+    return _EPOCH_LOCAL + timedelta(seconds=float(t))
 
 
 # =============================================
@@ -112,6 +118,32 @@ def since(pts, state, now):
     return iv[-1][0] if iv else "before"
 
 
+def window_seconds(window):
+    """"-30d" → 30일(초). 모르는 값이면 30일"""
+    try:
+        w = str(window or "").strip().lstrip("-")
+        n, unit = float(w[:-1]), w[-1]
+        return n * {"d": 86400, "h": 3600, "m": 60}[unit]
+    except (ValueError, KeyError, IndexError):
+        return 30 * 86400
+
+
+def timeline_spans(pts, state, now, window="-30d"):
+    """✅ 2026-12-22 시간 막대 — 조회 기간 안에서 대상이 지금과 같은 상태였던 구간 전부
+       → {from, to, spans[{start, end, current, match, before}]} (match 는 analyze 가 채운다: 같은 신호로 막혔던 구간)
+       첫 점이 반대 값이면 그 전(기간 시작~첫 점)은 이 상태였다(ON_CHANGE 는 바뀔 때만 저장)."""
+    frm = now - window_seconds(window)
+    spans = []
+    if not pts:
+        spans.append({"start": frm, "end": now, "current": True, "match": False, "before": True})
+    else:
+        if pts[0][1] != state and pts[0][0] > frm:
+            spans.append({"start": frm, "end": pts[0][0], "current": False, "match": False, "before": True})
+        for a, b in intervals(pts, state):      # 시작은 원래 시각 그대로(analyze 의 과거 구간과 맞춰 보려고) — 화면에서 자른다
+            spans.append({"start": a, "end": b if b is not None else now, "current": b is None, "match": False, "before": False})
+    return {"from": frm, "to": now, "spans": [sp for sp in spans if sp["end"] > frm]}
+
+
 def problem_signals(target_on, signals, values):
     """→ [{device, comment, need, bad}] — 지금 막고 있는 신호(모듈 설명 참고). bad = 지금 값(문제 상태의 값)
        대상 OFF: 진단이 막힘으로 표시한 신호 중 필요값과 다른 것. 막힘 표시가 하나도 없으면(값을 다시 읽는 사이 바뀜 등)
@@ -154,7 +186,7 @@ def analyze(target, target_on, signals, problems, series, now, window="-30d", ma
        series: {주소: [(epoch, bool)]} — 수집하지 않는 주소는 키가 없다."""
     tpts = series.get(target)
     out = {"window": window, "targetOn": target_on, "targetCollected": tpts is not None, "targetSince": None,
-           "problemSince": [], "episodes": [], "count": 0, "compared": 0}
+           "problemSince": [], "episodes": [], "count": 0, "compared": 0, "problems": len(problems)}
     if tpts is not None and isinstance(target_on, bool):
         out["targetSince"] = since(tpts, target_on, now)
     for p in problems:
@@ -165,6 +197,8 @@ def analyze(target, target_on, signals, problems, series, now, window="-30d", ma
 
     tracked = [p for p in problems if p["device"] in series]
     out["compared"] = len(tracked)
+    if tpts is not None and isinstance(target_on, bool):
+        out["timeline"] = timeline_spans(tpts, target_on, now, window)
     if tpts is None or not isinstance(target_on, bool) or not tracked:
         return out
     cur = intervals(tpts, target_on)
@@ -200,17 +234,20 @@ def analyze(target, target_on, signals, problems, series, now, window="-30d", ma
                       "more": max(0, len(bad) - MAX_SIGNALS_PER_EPISODE)})
     out["count"] = len(found)
     out["episodes"] = list(reversed(found))[:max_episodes]
+    starts = {e["start"] for e in found}
+    for sp in (out.get("timeline") or {}).get("spans") or []:
+        sp["match"] = sp["start"] in starts
     return out
 
 
 def _ts(t):
-    return datetime.fromtimestamp(t).strftime("%m-%d %H:%M")
+    return _dt(t).strftime("%m-%d %H:%M")
 
 
 def _ts_end(start, end):
     """끝 시각 — 시작과 같은 날이면 시:분만"""
-    same = datetime.fromtimestamp(start).date() == datetime.fromtimestamp(end).date()
-    return datetime.fromtimestamp(end).strftime("%H:%M" if same else "%m-%d %H:%M")
+    same = _dt(start).date() == _dt(end).date()
+    return _dt(end).strftime("%H:%M" if same else "%m-%d %H:%M")
 
 
 def _dur(sec):
@@ -268,12 +305,98 @@ def render(res, a, now):
                              + ", ".join(sigs) + more)
         else:
             lines.append(f"  과거 같은 문제: {win} 동안 같은 신호로 같은 상태가 된 적은 없습니다.")
+    elif a.get("targetCollected") and not a.get("problems"):
+        lines.append("  과거 같은 문제: 지금 막고 있는 신호가 없어(래더 조건은 맞음) 과거와 비교할 신호가 없습니다.")
     elif a.get("targetCollected"):
         lines.append("  과거 같은 문제: 막고 있는 신호를 수집기에서 모으지 않아 비교하지 못했습니다.")
     if len(lines) == 1:
         return None
     lines.append("  ※ 수집기 이력 기준입니다. 수집하지 않는 신호·값(워드) 비교 조건은 빠집니다.")
     return "\n".join(lines)
+
+
+def structure(res, a, now):
+    """analyze 결과 → 화면(모달 오른쪽 칸)용 항목 데이터 — 시각·기간은 문자열로 만들어 준다 (2026-12-22)
+       {window, target{label, state, since, duration, note}, problems[{label, state, since}],
+        compared, count, episodes[{start, end, duration, signals[{label, state, before, same}], more}], note}"""
+    if not a:
+        return None
+    win = WINDOW_LABEL.get(a.get("window"), "조회 기간")
+    on = a.get("targetOn")
+    ts = a.get("targetSince")
+    target = {"label": name_of(res.get("device"), res.get("comment")),
+              "state": _onoff(on) if isinstance(on, bool) else None, "since": None, "duration": None, "note": None}
+    if isinstance(on, bool) and ts == "before":
+        target["note"] = f"{win} 동안 바뀐 적이 없습니다 ({win.replace('최근 ', '')} 넘게 이 상태)"
+    elif isinstance(on, bool) and isinstance(ts, (int, float)):
+        target["since"], target["duration"] = _ts(ts), _dur(now - ts)
+    elif not a.get("targetCollected"):
+        target["note"] = "수집기에서 이력을 모으지 않는 주소라 시작 시각을 알 수 없습니다"
+    problems = [{"label": name_of(p["device"], p.get("comment")), "state": _onoff(p["bad"]),
+                 "since": f"{win} 내내" if p["since"] == "before" else f"{_ts(p['since'])}부터"}
+                for p in (a.get("problemSince") or []) if p.get("since") is not None][:MAX_SIGNALS_PER_EPISODE]
+    episodes = [{"start": _ts(e["start"]), "end": _ts_end(e["start"], e["end"]), "duration": _dur(e["end"] - e["start"]),
+                 "signals": [{"label": name_of(s["device"], s.get("comment")), "state": _onoff(s["value"]), "same": s.get("same"),
+                              "before": _dur(s["changedBefore"]) + " 전 바뀜" if s.get("changedBefore") is not None else None}
+                             for s in e["signals"]],
+                 "more": e.get("more") or 0} for e in a.get("episodes") or []]
+    note = None
+    if not a.get("compared") and a.get("targetCollected") and not a.get("problems"):
+        note = "지금 막고 있는 신호가 없어(래더 조건은 맞음) 과거와 비교할 신호가 없습니다."
+    elif not a.get("compared"):
+        note = "막고 있는 신호를 수집기에서 모으지 않아 과거와 비교하지 못했습니다." if a.get("targetCollected") else None
+    elif not episodes:
+        note = f"{win} 동안 같은 신호로 같은 상태가 된 적은 없습니다."
+    return {"window": win, "target": target, "problems": problems, "compared": bool(a.get("compared")),
+            "count": a.get("count") or 0, "episodes": episodes, "note": note,
+            "timeline": timeline_view(a.get("timeline"), a.get("targetOn"))}
+
+
+MAX_TIMELINE_SPANS = 400
+
+
+def timeline_view(tl, on):
+    """시간 막대 화면용 — 위치·폭(%), 날짜 눈금, 구간 설명 문자열. 구간이 아주 많으면 짧은 것부터 합쳐 그린다."""
+    if not tl or not tl.get("spans"):
+        return None
+    frm, to = tl["from"], tl["to"]
+    total = max(1.0, to - frm)
+    spans = sorted(tl["spans"], key=lambda x: x["start"])
+    if len(spans) > MAX_TIMELINE_SPANS:     # 너무 잘게 바뀌면 화면 폭 1/400 단위로 묶는다
+        step, merged = total / MAX_TIMELINE_SPANS, []
+        for sp in spans:
+            if merged and sp["start"] - merged[-1]["end"] < step:
+                m = merged[-1]
+                m["end"] = max(m["end"], sp["end"])
+                m["match"] = m["match"] or sp["match"]
+                m["current"] = m["current"] or sp["current"]
+                m["n"] = m.get("n", 1) + 1
+            else:
+                merged.append(dict(sp))
+        spans = merged
+    out = []
+    for sp in spans:
+        a, b = max(sp["start"], frm), min(sp["end"], to)
+        start_txt = "조회 기간 시작 전" if sp.get("before") else _ts(sp["start"])
+        end_txt = "지금" if sp["current"] else _ts_end(sp["start"], sp["end"]) if not sp.get("before") else _ts(sp["end"])
+        tip = f"{_onoff(on)} {start_txt} ~ {end_txt} ({_dur(sp['end'] - sp['start'])})"
+        if sp.get("n", 1) > 1:
+            tip += f" · 짧은 구간 {sp['n']}개 묶음"
+        if sp["match"]:
+            tip += " · 지금과 같은 신호로 막힘"
+        out.append({"left": round((a - frm) / total * 100, 3), "width": round(max(0.0, b - a) / total * 100, 3),
+                    "match": bool(sp["match"]), "current": bool(sp["current"]), "tip": tip})
+    ticks = []
+    d0 = _dt(frm).replace(hour=0, minute=0, second=0, microsecond=0)
+    days = int(total // 86400) + 1
+    every = 7 if days > 14 else 1 if days <= 3 else 2
+    for i in range(1, days + 1, 1):
+        t = (d0 - _EPOCH_LOCAL).total_seconds() + i * 86400
+        if t >= to:
+            break
+        if i % every == 0:
+            ticks.append({"left": round((t - frm) / total * 100, 3), "label": _dt(t).strftime("%m-%d")})
+    return {"from": _ts(frm), "to": "지금", "state": _onoff(on), "spans": out, "ticks": ticks}
 
 
 # =============================================
@@ -299,7 +422,8 @@ async def _fetch(client, equip_id, addrs):
 
 
 async def lookup(plc_code, res, signals, values, *, client=None, now=None):
-    """진단 결과 → [이력] 칸 텍스트 또는 None (수집기에 없는 PLC·조회 실패도 None — 답변은 그대로 나간다)"""
+    """진단 결과 → {"text": [이력] 칸 텍스트, "data": 화면용 항목(structure)} 또는 None
+       (수집기에 없는 PLC·조회 실패도 None — 답변은 그대로 나간다)"""
     target = str(res.get("device") or "").upper()
     on = target_state(res, values)
     problems = problem_signals(on, signals, values)
@@ -327,11 +451,12 @@ async def lookup(plc_code, res, signals, values, *, client=None, now=None):
     now = now or time.time()
     a = analyze(target, on, signals, problems, series, now, window=win)
     text = render(res, a, now)
-    _cache[key] = (time.time(), text)
+    out = {"text": text, "data": structure(res, a, now)} if text else None
+    _cache[key] = (time.time(), out)
     if len(_cache) > 200:
         for k in sorted(_cache, key=lambda k: _cache[k][0])[:100]:
             _cache.pop(k, None)
-    return text
+    return out
 
 
 async def safe_lookup(plc_code, res, signals, values, **kw):
@@ -343,4 +468,5 @@ async def safe_lookup(plc_code, res, signals, values, **kw):
         return None
 
 
-__all__ = ["bit_points", "state_at", "intervals", "since", "problem_signals", "target_state", "analyze", "render", "lookup", "safe_lookup"]
+__all__ = ["bit_points", "state_at", "intervals", "since", "problem_signals", "target_state", "analyze", "render", "structure",
+           "lookup", "safe_lookup"]

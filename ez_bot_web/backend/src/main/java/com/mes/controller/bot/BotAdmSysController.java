@@ -92,6 +92,21 @@ public class BotAdmSysController {
         return ApiResponse.success("소스가 수정되었습니다.");
     }
 
+    /* ══ 출처 키 상태 — 다시 등록할 때 삭제된 출처 복구 안내 (2026-12-22) ══ */
+    @GetMapping("/mapping/sources/status/Q_S")
+    public ApiResponse<Map<String, Object>> sourceStatus(@RequestParam String srcDb) {
+        Map<String, Object> m = new java.util.HashMap<>();
+        m.put("useYn", botAdmSysService.getSourceUseYn(srcDb));
+        return ApiResponse.success(m);
+    }
+
+    /* ══ 삭제했던 출처 복구 ══ */
+    @PostMapping("/mapping/sources/restore/Q_U")
+    public ApiResponse<String> restoreSource(@RequestParam String srcDb) {
+        botAdmSysService.restoreSource(srcDb);
+        return ApiResponse.success("이전에 등록했던 출처를 복구했습니다.");
+    }
+
     /* ══ MES 소스 삭제 ══ */
     @PostMapping("/mapping/sources/Q_D")
     public ApiResponse<String> deleteSource(@RequestParam String srcDb) {

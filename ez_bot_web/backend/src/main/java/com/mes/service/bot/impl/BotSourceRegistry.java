@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import com.mes.common.config.SecretEnv;
+import com.mes.common.config.SourceSecret;
 import com.mes.dao.bot.BotAdmSysDao;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -54,6 +55,9 @@ public class BotSourceRegistry {
     @Autowired
     private SecretEnv secretEnv;
 
+    @Autowired
+    private SourceSecret sourceSecret;
+
     private final Map<String, Map<String, Object>> infoCache = new ConcurrentHashMap<>();
     private final Map<String, HikariDataSource> dsCache = new ConcurrentHashMap<>();
     private final Map<String, JdbcTemplate> jtCache = new ConcurrentHashMap<>();
@@ -69,6 +73,7 @@ public class BotSourceRegistry {
             if (row == null) return Map.of();
             Map<String, Object> copy = new HashMap<>(row);
             copy.remove("dbPassword");
+            copy.remove("dbUsername");
             return copy;
         });
     }
@@ -136,12 +141,24 @@ public class BotSourceRegistry {
         return legacyMesJdbcTemplate != null ? legacyMesJdbcTemplate : botJdbcTemplate;
     }
 
-    /** 계정 — {user, password} (값은 로그에 쓰지 않는다) */
+    /**
+     * 계정 — {user, password} (값은 로그에 쓰지 않는다)
+     * 2026-12-22: 화면에서 입력해 암호화 저장한 표의 값(db_username/db_password)이 먼저, 없으면 예전 .env {KEY}_USERNAME/_PASSWORD.
+     */
     public String[] credentials(String credEnvKey, String tableUser, String tablePass) {
+        if (tableUser != null && !tableUser.isBlank()) {
+            try {
+                String p = sourceSecret.decrypt(tablePass);
+                return new String[] { sourceSecret.decrypt(tableUser), p == null ? "" : p };
+            } catch (IllegalStateException e) {
+                log.warn("[출처] 저장된 계정을 쓰지 못했습니다: {}", e.getMessage());
+                return new String[] { null, null };
+            }
+        }
         if (credEnvKey != null && !credEnvKey.isBlank()) {
             return new String[] { secretEnv.get(credEnvKey + "_USERNAME"), secretEnv.get(credEnvKey + "_PASSWORD") };
         }
-        return new String[] { tableUser, tablePass };
+        return new String[] { null, null };
     }
 
     /** 화면용 — .env 에 계정 키가 있는지 (값은 돌려주지 않는다) */
@@ -184,8 +201,7 @@ public class BotSourceRegistry {
         dbType = dbType.toUpperCase(Locale.ROOT);
         String[] cred = credentials(str(row.get("credEnvKey")), str(row.get("dbUsername")), str(row.get("dbPassword")));
         if (cred[0] == null) {
-            log.warn("[출처] {} 계정이 없습니다 — .env 에 {}_USERNAME/{}_PASSWORD 를 넣어 주세요", srcDb,
-                    row.get("credEnvKey"), row.get("credEnvKey"));
+            log.warn("[출처] {} 계정이 없습니다 — 시스템 설정 › 연동 출처에서 계정을 입력해 주세요", srcDb);
             return null;
         }
         try {

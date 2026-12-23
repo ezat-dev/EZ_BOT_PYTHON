@@ -28,7 +28,7 @@ function stepSatisfied(step, entry) {
 }
 
 // syncChecks/onCheck (2026-12-15) — 대화창 체크리스트와 맞춘다. 실제 신호(X/Y) 단계만: [네, 확인했어요]=정상, [여기가 이상해요]=이상
-export default function PlcGuide({ steps, target, values, busy, onFocus, onRediagnose, onClose, onComplete = null, syncChecks = null, onCheck = null }) {
+export default function PlcGuide({ steps, target, values, busy, onFocus, onRediagnose, onClose, onComplete = null, syncChecks = null, onCheck = null, onEditValue = null }) {
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState({})          // no → 'ok' | 'skip' | 'bad'
   const [phase, setPhase] = useState('steps')         // steps | done | cause | resolved | persist
@@ -124,7 +124,7 @@ export default function PlcGuide({ steps, target, values, busy, onFocus, onRedia
               {step.via && <span style={g.via}>↳ {step.via}{step.viaComment ? `(${step.viaComment})` : ''}을(를) ON하는 조건</span>}
               {step.where && <span style={g.where}>{step.where}</span>}
             </div>
-            <div style={g.text}>{step.text}</div>
+            <StepDetail step={step} onEditValue={onEditValue} values={values} />
             {step.device && step.need && (() => {
               const ok = stepSatisfied(step, values?.[step.device])
               return (
@@ -198,8 +198,75 @@ export default function PlcGuide({ steps, target, values, busy, onFocus, onRedia
   )
 }
 
+/*
+ * 단계 설명 (2026-12-22 사용자 요청: 들여쓰기 등 가독성) — 서버가 준 detail 로 주소·코멘트·필요/지금을 나눠 보인다.
+ *   one : 주소 + 코멘트 한 줄, 그 아래 들여써서 "필요 ON · 지금 OFF"
+ *   any : "다음 경로 중 하나만 맞으면 됩니다" → 경로 1/2/… 상자 안에 조건을 한 줄씩(사이에 '그리고'), 경로 사이에 '또는'
+ *   all : RST 조건 — 조건을 한 줄씩
+ * detail 이 없는 단계(외부 신호·출력 이후 등)와 옛 서버 응답은 원래 문장(text)을 그대로 보인다.
+ */
+function ItemRow({ it: raw, onEditValue, values }) {
+  // 비트 조건은 지금 값을 5초마다 읽은 값으로 바꿔 보인다(진단 때 값에 머물지 않게) — 필요값과 같아지면 이상 표시를 끈다
+  const e = raw.dev ? (values?.[raw.dev] ?? values?.[String(raw.dev).toUpperCase()]) : null
+  const live = e && e.ok && typeof e.on === 'boolean' && ['ON', 'OFF'].includes(raw.need) && raw.now ? (e.on ? 'ON' : 'OFF') : null
+  const it = live ? { ...raw, now: live } : raw
+  // 서버가 주는 줄은 모두 "막고 있는 조건"이라 지금 값이 있으면 이상 표시 (값 없음은 회색 그대로)
+  const bad = live ? live !== it.need : (!!it.now && it.now !== '값 없음')
+  return (
+    <div style={g.item}>
+      {/* 메인관리자: 주소를 더블클릭하면 시뮬레이터 값 바꾸기 (2026-12-22) */}
+      <div style={{ ...g.itemHead, ...(onEditValue && it.dev ? { cursor: 'pointer' } : {}) }}
+           title={onEditValue && it.dev ? '더블클릭: 값 바꾸기(시뮬레이터, 메인관리자)' : undefined}
+           onDoubleClick={onEditValue && it.dev ? () => onEditValue(it.dev, it.comment) : undefined}>
+        {it.dev && <span style={g.addr}>{it.dev}</span>}
+        <span style={it.dev ? g.cmt : g.cmtPlain}>{it.comment || (it.dev ? '(코멘트 없음)' : '')}</span>
+      </div>
+      {(it.need || it.now) && (
+        <div style={g.itemState}>
+          {it.need && <><span style={g.stLabel}>필요</span><span style={g.chip}>{it.need}</span></>}
+          {it.now && <><span style={g.stLabel}>지금</span><span style={{ ...g.chip, ...(bad ? g.chipBad : {}) }}>{it.now}</span></>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StepDetail({ step, onEditValue, values }) {
+  const d = step.detail
+  if (!d || (!d.items?.length && !d.options?.length)) return <div style={g.text}>{step.text}</div>
+  if (d.mode === 'any') {
+    return (
+      <div style={g.detail}>
+        <div style={g.lead}>{d.title || '다음 중 하나만 맞으면 됩니다'}</div>
+        {d.options.map((opt, i) => (
+          <div key={i}>
+            {i > 0 && <div style={g.orLine}><span style={g.orText}>또는</span></div>}
+            <div style={g.option}>
+              <div style={g.optTitle}>경로 {i + 1}{opt.length > 1 ? ` · 조건 ${opt.length}개 모두` : ''}</div>
+              {opt.map((it, j) => (
+                <div key={j}>
+                  {j > 0 && <div style={g.andText}>그리고</div>}
+                  <ItemRow it={it} onEditValue={onEditValue} values={values} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div style={g.detail}>
+      {d.title && <div style={g.lead}>{d.title}</div>}
+      <div style={d.title ? g.indent : undefined}>
+        {d.items.map((it, j) => <ItemRow key={j} it={it} onEditValue={onEditValue} values={values} />)}
+      </div>
+    </div>
+  )
+}
+
 const g = {
-  wrap: { background: '#f8fbff', border: '1px solid #c7dbff', borderRadius: '10px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px' },
+  wrap: { background: '#f8fbff', border: '1px solid #c7dbff', borderRadius: '10px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 0 auto', boxSizing: 'border-box' },
   head: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' },
   title: { fontWeight: 700, fontSize: '14px', color: '#1e3a8a' },
   target: { fontSize: '12px', color: '#64748b', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1px 8px' },
@@ -231,4 +298,24 @@ const g = {
   btnSkip: { padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#fff', color: '#475569', fontSize: '14px', cursor: 'pointer' },
   btnLink: { padding: '8px 6px', border: 'none', background: 'none', color: '#64748b', fontSize: '13px', cursor: 'pointer' },
   summary: { whiteSpace: 'pre-wrap', fontSize: '12px', color: '#475569', background: '#f8fafc', borderRadius: '6px', padding: '8px 10px' },
+  // 단계 설명 (StepDetail)
+  detail: { display: 'flex', flexDirection: 'column', gap: '6px' },
+  lead: { fontSize: '14px', fontWeight: 700, color: '#0f172a' },
+  indent: { paddingLeft: '14px', borderLeft: '3px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' },
+  item: { display: 'flex', flexDirection: 'column', gap: '3px' },
+  itemHead: { display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' },
+  addr: { fontFamily: 'Consolas, monospace', fontSize: '15px', fontWeight: 700, color: '#0f172a' },
+  cmt: { fontSize: '14px', color: '#334155' },
+  cmtPlain: { fontSize: '14px', color: '#0f172a' },
+  itemState: { display: 'flex', alignItems: 'center', gap: '6px', paddingLeft: '18px', fontSize: '13px' },
+  stLabel: { color: '#64748b', fontSize: '12px' },
+  chip: { display: 'inline-block', minWidth: '34px', textAlign: 'center', padding: '1px 8px', border: '1px solid #cbd5e1', borderRadius: '10px',
+          background: '#fff', color: '#111', fontSize: '12px', fontWeight: 700, marginRight: '6px' },
+  chipBad: { background: '#fee2e2', borderColor: '#fca5a5' },
+  option: { marginLeft: '14px', padding: '8px 10px', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#fafafa',
+            display: 'flex', flexDirection: 'column', gap: '4px' },
+  optTitle: { fontSize: '12px', fontWeight: 700, color: '#475569' },
+  andText: { paddingLeft: '18px', fontSize: '11px', color: '#94a3b8', margin: '2px 0' },
+  orLine: { display: 'flex', alignItems: 'center', margin: '4px 0 4px 14px' },
+  orText: { fontSize: '12px', fontWeight: 700, color: '#475569', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0 10px' },
 }

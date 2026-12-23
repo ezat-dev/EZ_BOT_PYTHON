@@ -9,14 +9,17 @@ plc_chat.py — 챗봇 "PLC 입출력" 흐름 (md/plc-flow-contract.md §5)
   POST /api/chat/plc/explain    DB에 없던 설명을 LLM으로 (요청당 3회 상한) — 판정을 먼저 보여주고 나중에 붙인다 (§6)
   GET  /api/chat/plc/device     모달에서 하위 디바이스(▸) 펼치기용 조건 트리 (값 없음)
   POST /api/chat/plc/refresh    모달 [PLC 새로고침] — 모달에 보이는 주소 값만 다시 읽기 (결정 K5)
+  GET  /api/chat/plc/sim/can    값 변경 창을 열 수 있는지 (메인관리자 + 시뮬레이터 PLC)
+  POST /api/chat/plc/sim/set    시뮬레이터 값 바꾸기 — on/off/value/release
 
 ⚠️ 권한: 메인관리자 또는 has_permission(user_id, "sidebar.plc_ladder", "can_read") (결정 K6).
 ⚠️ user_id 는 위젯이 보내는 값이라 서버가 검증하지 못한다 — 기존 위젯 경로(설비상태조회 쓰기 권한 포함)와 같은 한계.
    위젯 인증(서명된 토큰 등)이 생기면 _context 한 곳만 바꾸면 된다.
 ⚠️ 읽기 전용 — PLC에 값을 쓰지 않는다. PLC 읽기는 plc_gateway 를 거쳐 PLC당 5초에 한 번.
+   예외: /chat/plc/sim/* (2026-12-22) — 메인관리자가 수집기 시뮬레이터 값만 바꾼다(실제 PLC 아님).
 """
 import asyncio
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter
 from fastapi.encoders import jsonable_encoder
@@ -170,7 +173,7 @@ def _diagnosis_body(r):
     if not r.get("ok"):
         return _err((r.get("error") or "PLC_UNAVAILABLE").upper(), r.get("message") or "진단하지 못했습니다.")
     keep = ("plcCode", "device", "answer", "explanations", "pendingExplain", "readOk", "readAt", "retryAfterSec",
-            "plcState", "message", "warnings", "ladder", "values", "io", "signals", "parts", "steps")
+            "plcState", "message", "warnings", "ladder", "values", "io", "signals", "parts", "steps", "history")
     return jsonable_encoder({k: r.get(k) for k in keep})
 
 
@@ -239,6 +242,119 @@ async def chat_plc_refresh(request: RefreshRequest):
     if result.status == 400 or "values" not in body:
         return _err((body.get("error") or "PLC_UNAVAILABLE").upper(), body.get("message") or "PLC 값을 읽지 못했습니다.")
     return body
+
+
+# =============================================
+# 메인관리자 전용 — 시뮬레이터 값 바꾸기 (2026-12-22 사용자 요청)
+#   래더 주소를 더블클릭 → 값 변경 창 → 비트 ON/OFF 고정, 워드 값 고정, 원래대로(자동 신호)
+#   조건이 안 맞는 신호를 바꿔 가며 래더 판정을 시험하려는 용도.
+# ⚠️ 수집기 시뮬레이터 목록(/sim/api/plcs)에 있는 PLC 만 — 실제 PLC 에는 쓰지 않는다(sim_control 이 시뮬레이터 API 만 부른다).
+# ⚠️ user_id 는 위젯 URL 값이라 서버가 검증하지 못한다(모듈 머리 설명과 같은 한계) — 시뮬레이터 한정이라 위험이 작다.
+#    MES 로그인 연동 때 _context 와 같이 바꾼다. 바꾼 기록은 이 로그 + 수집기 감사 로그에 남는다.
+# =============================================
+def _is_main_admin(user_id):
+    uid = (user_id or "").strip()
+    if not uid or uid == "guest":
+        return False
+    from app.core.permissions import is_main_admin
+    return is_main_admin(uid)
+
+
+async def _sim_equip(plc_code):
+    """PLC 코드 → (시뮬레이터 equipId, None) 또는 (None, 안내 문구)"""
+    from app.core import sim_control as sc
+    from app.core.bigdata_status import _client
+    client = _client()
+    try:
+        info = await client.find_plc(plc_code)
+    finally:
+        await client.aclose()
+    if not info or info.get("equipId") is None:
+        return None, "수집기에 등록되지 않은 PLC라 값을 바꿀 수 없습니다."
+    equip = int(info["equipId"])
+    if equip not in await sc.sim_equips():
+        return None, "시뮬레이터 PLC가 아니라 값을 바꿀 수 없습니다. (실제 PLC에는 쓰지 않습니다)"
+    return equip, None
+
+
+def _sim_address(dev, action):
+    """래더 주소 → 시뮬레이터(수집기 태그) 주소. 타이머·카운터는 수집기가 접점(TS/CS/STS)과 현재값(TN/CN/STN)으로 나눠 모은다
+       (plc_gateway._BIGDATA_TIMER 와 같은 규칙) — ON/OFF 는 접점, 값은 현재값으로 보낸다."""
+    import re
+    from app.core.plc_gateway import _BIGDATA_TIMER
+    m = re.fullmatch(r"(ST|T|C)(\d+)", dev)
+    if not m:
+        return dev
+    contact, current = _BIGDATA_TIMER[m.group(1)]
+    return (current if action == "value" else contact) + m.group(2)
+
+
+@router.get("/chat/plc/sim/can")
+async def chat_plc_sim_can(session_id: str, plc_code: str, user_id: str = "guest"):
+    """값 변경 창을 열 수 있는지 — 메인관리자 + 시뮬레이터 PLC. 아니면 canEdit=false (오류 아님)"""
+    ctx, err = await _context(session_id, user_id, plc_code)
+    if err:
+        return {"canEdit": False, "message": err["message"]}
+    if not await asyncio.to_thread(_is_main_admin, user_id):
+        return {"canEdit": False, "message": "메인관리자만 값을 바꿀 수 있습니다."}
+    try:
+        equip, msg = await _sim_equip(plc_code)
+    except Exception as e:  # noqa: BLE001 — 수집기·시뮬레이터에 닿지 못함
+        print(f"[PLC_SIM] 시뮬레이터 확인 실패 plc={plc_code}: {type(e).__name__}")
+        return {"canEdit": False, "message": "시뮬레이터에 연결하지 못했습니다."}
+    return {"canEdit": equip is not None, "message": msg}
+
+
+SIM_PULSE_SEC = 2.0     # 펄스 길이 — 수집기가 1초마다 읽어서 이보다 짧으면 기록·래더에 안 잡힐 수 있다
+
+
+class SimSetRequest(BaseModel):
+    session_id: str
+    plc_code: str
+    device: str
+    action: str                 # on | off | pulse_on | pulse_off | value | release
+    value: Optional[float] = None
+    user_id: str = "guest"
+
+
+@router.post("/chat/plc/sim/set")
+async def chat_plc_sim_set(request: SimSetRequest):
+    from app.core import sim_control as sc
+    ctx, err = await _context(request.session_id, request.user_id, request.plc_code)
+    if err:
+        return err
+    if not await asyncio.to_thread(_is_main_admin, request.user_id):
+        return _err("FORBIDDEN", "메인관리자만 값을 바꿀 수 있습니다.")
+    action = str(request.action or "").lower()
+    if action not in ("on", "off", "pulse_on", "pulse_off", "value", "release"):
+        return _err("BAD_REQUEST", "바꾸는 방식이 올바르지 않습니다.")
+    try:
+        equip, msg = await _sim_equip(request.plc_code)
+        if equip is None:
+            return _err("NOT_SIMULATOR", msg)
+        dev = _sim_address(sc._addr(request.device), action)
+        if action == "release":
+            r = await sc.release(equip, dev)
+        elif action in ("on", "off"):
+            r = await sc.set_bit(equip, dev, action == "on")
+        elif action in ("pulse_on", "pulse_off"):
+            # ON 펄스: 잠깐 ON → OFF 로 고정 / OFF 펄스: 잠깐 OFF → ON 으로 고정 (2026-12-22 사용자 요청)
+            on = action == "pulse_on"
+            await sc.set_bit(equip, dev, on)
+            await asyncio.sleep(SIM_PULSE_SEC)
+            r = await sc.set_bit(equip, dev, not on)
+        else:
+            if request.value is None:
+                return _err("BAD_REQUEST", "바꿀 값을 넣어 주세요.")
+            r = await sc.set_value(equip, dev, request.value, 0, 1.0)
+    except sc.SimError as e:
+        return _err("SIM_ERROR", str(e))
+    except Exception as e:  # noqa: BLE001
+        print(f"[PLC_SIM] 값 바꾸기 실패 plc={request.plc_code} dev={request.device}: {type(e).__name__}")
+        return _err("SIM_ERROR", "시뮬레이터 값을 바꾸지 못했습니다.")
+    print(f"[PLC_SIM] user={request.user_id} plc={request.plc_code} {dev} {action}"
+          f"{'' if request.value is None else ' ' + str(request.value)}")
+    return jsonable_encoder({"ok": True, "device": dev, "action": action, **(r or {})})
 
 
 # =============================================

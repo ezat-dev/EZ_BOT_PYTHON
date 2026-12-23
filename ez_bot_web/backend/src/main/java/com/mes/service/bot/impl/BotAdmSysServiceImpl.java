@@ -53,6 +53,15 @@ public class BotAdmSysServiceImpl implements BotAdmSysService {
     @Autowired
     private BotSourceRegistry sourceRegistry;
 
+    @Autowired
+    private com.mes.common.config.SourceSecret sourceSecret;
+
+    private static String trimOrNull(Object o) {
+        if (o == null) return null;
+        String s = String.valueOf(o).trim();
+        return s.isEmpty() ? null : s;
+    }
+
     private SourceDbDialect dialectOf(String srcDb) {
         return sourceRegistry.dialect(srcDb);
     }
@@ -104,6 +113,10 @@ public class BotAdmSysServiceImpl implements BotAdmSysService {
     public void insertSource(Map<String, Object> param) {
         // ✅ srcDb는 같은 서버 동기화 SQL에 "srcDb.테이블"로 그대로 붙는다 — 이름 문자만 허용(SQL 주입 방지)
         SourceDbDialect.requireValidIdentifier(String.valueOf(param.get("srcDb")), "스키마명");
+        // 2026-12-22: 같은 키가 이미 있으면 중복키 오류 대신 안내 — 삭제(숨김)된 것은 화면에서 복구한다
+        String useYn = getSourceUseYn(String.valueOf(param.get("srcDb")));
+        if ("Y".equals(useYn)) throw new IllegalArgumentException("이미 등록된 출처 키입니다: " + param.get("srcDb"));
+        if (useYn != null) throw new IllegalArgumentException("예전에 등록했다 삭제한 출처 키입니다: " + param.get("srcDb") + " — 복구해서 쓰세요.");
         botAdmSysDao.insertSource(param);
         evictSourceCache(String.valueOf(param.get("srcDb")));
     }
@@ -113,6 +126,22 @@ public class BotAdmSysServiceImpl implements BotAdmSysService {
     public void updateSource(Map<String, Object> param) {
         botAdmSysDao.updateSource(param);
         evictSourceCache(String.valueOf(param.get("srcDb")));
+    }
+
+    @Override
+    public String getSourceUseYn(String srcDb) {
+        Map<String, Object> param = new HashMap<>();
+        param.put("srcDb", srcDb);
+        return botAdmSysDao.getSourceUseYn(param);
+    }
+
+    @Override
+    @Transactional("botTransactionManager")
+    public void restoreSource(String srcDb) {
+        Map<String, Object> param = new HashMap<>();
+        param.put("srcDb", srcDb);
+        if (botAdmSysDao.restoreSource(param) == 0) throw new IllegalArgumentException("복구할 출처가 없습니다: " + srcDb);
+        evictSourceCache(srcDb);
     }
 
     @Override
@@ -1034,6 +1063,15 @@ public class BotAdmSysServiceImpl implements BotAdmSysService {
             Object key = r.get("credEnvKey");
             r.put("credStatus", sourceRegistry.credentialStatus(key == null ? null : String.valueOf(key),
                     String.valueOf(r.get("sourceKind"))));
+            // 2026-12-22: 화면에서 저장한 계정 — 계정 이름만 풀어서 보여 주고 비밀번호는 있는지만
+            Object enc = r.remove("dbUsernameEnc");
+            String user = null;
+            try {
+                user = sourceSecret.decrypt(enc == null ? null : String.valueOf(enc));
+            } catch (IllegalStateException e) {
+                r.put("credError", e.getMessage());
+            }
+            r.put("dbUsername", user);
         }
         return rows;
     }
@@ -1042,7 +1080,32 @@ public class BotAdmSysServiceImpl implements BotAdmSysService {
     @Override
     @Transactional("botTransactionManager")
     public void saveSourceConnection(Map<String, Object> param) {
-        botAdmSysDao.updateSourceConnection(param);
+        // 2026-12-22: 계정·비밀번호는 화면에서 입력 → 암호화해 표에 저장. 비밀번호를 비워 두면 저장된 값을 그대로 둔다.
+        Map<String, Object> p = new HashMap<>(param);
+        p.remove("dbUsername");
+        p.remove("dbPassword");
+        if (param.containsKey("dbUsername")) {
+            String user = trimOrNull(param.get("dbUsername"));
+            String pass = param.get("dbPassword") == null ? "" : String.valueOf(param.get("dbPassword"));
+            boolean clearPass = Boolean.TRUE.equals(param.get("clearPassword")) || "Y".equals(String.valueOf(param.get("clearPassword")));
+            p.put("setUser", Boolean.TRUE);
+            if (user == null) {
+                // 계정을 비우면 비밀번호도 지운다 (.env 키가 있으면 그 계정을 쓴다)
+                p.put("dbUsernameEnc", null);
+                p.put("setPass", Boolean.TRUE);
+                p.put("dbPasswordEnc", null);
+            } else {
+                p.put("dbUsernameEnc", sourceSecret.encrypt(user));
+                if (!pass.isEmpty()) {
+                    p.put("setPass", Boolean.TRUE);
+                    p.put("dbPasswordEnc", sourceSecret.encrypt(pass));
+                } else if (clearPass) {
+                    p.put("setPass", Boolean.TRUE);
+                    p.put("dbPasswordEnc", null);
+                }
+            }
+        }
+        botAdmSysDao.updateSourceConnection(p);
         // 접속정보(host/port/dbName/dbType/계정)가 바뀐 것이므로 캐시된 풀을 반드시 새로 만들어야 함
         evictSourceCache(String.valueOf(param.get("srcDb")));
     }
@@ -1054,23 +1117,24 @@ public class BotAdmSysServiceImpl implements BotAdmSysService {
         String host   = String.valueOf(param.get("dbHost"));
         int    port   = sourceRegistry.port(param.get("dbPort"), dbType);
         String dbName = String.valueOf(param.get("dbName"));
-        // 2026-11-28: 계정은 .env 키({credEnvKey}_USERNAME/_PASSWORD)에서. 키가 없으면 예전처럼 표에 저장된 값.
+        // 2026-12-22: 계정 — 화면에 입력한 값 → 저장된 값(암호문) → 예전 .env 키 순서. 비밀번호를 비워 두면 저장된 비밀번호.
         Object keyObj = param.get("credEnvKey");
         String key = keyObj == null ? null : String.valueOf(keyObj).trim();
+        Map<String, Object> q = new HashMap<>();
+        q.put("srcDb", param.get("srcDb"));
+        Map<String, Object> saved = param.get("srcDb") == null ? null : botAdmSysDao.getSourceConnectionInfo(q);
+        String[] savedCred = sourceRegistry.credentials(key,
+                saved == null ? null : (String) saved.get("dbUsername"), saved == null ? null : (String) saved.get("dbPassword"));
+        String typedUser = trimOrNull(param.get("dbUsername"));
+        String typedPass = param.get("dbPassword") == null ? "" : String.valueOf(param.get("dbPassword"));
         String[] cred;
-        if (key != null && !key.isEmpty()) {
-            cred = sourceRegistry.credentials(key, null, null);
-            if (cred[0] == null) {
-                throw new IllegalArgumentException(".env 에 " + key + "_USERNAME / " + key + "_PASSWORD 가 없습니다.");
-            }
+        if (typedUser != null) {
+            cred = new String[] { typedUser, !typedPass.isEmpty() ? typedPass
+                    : (typedUser.equals(savedCred[0]) ? savedCred[1] : "") };
         } else {
-            Map<String, Object> q = new HashMap<>();
-            q.put("srcDb", param.get("srcDb"));
-            Map<String, Object> saved = param.get("srcDb") == null ? null : botAdmSysDao.getSourceConnectionInfo(q);
-            cred = new String[] { saved == null ? null : (String) saved.get("dbUsername"),
-                                  saved == null ? null : (String) saved.get("dbPassword") };
-            if (cred[0] == null) throw new IllegalArgumentException("계정 키(.env)를 입력해주세요.");
+            cred = savedCred;
         }
+        if (cred[0] == null) throw new IllegalArgumentException("계정을 입력해주세요.");
         String user = cred[0];
         String pass = cred[1] == null ? "" : cred[1];
 

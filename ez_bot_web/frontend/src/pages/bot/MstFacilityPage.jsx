@@ -25,7 +25,7 @@ import './MstFacilityPage.css';
  * 불렀다) — 서버 쪽을 고쳐 실제로 수정된다.
  */
 
-const EMPTY_FAC = { id: null, fac_name: '', fac_type: '', fac_no: '', sort_order: '', use_yn: 'Y' };
+const EMPTY_FAC = { id: null, fac_code: '', fac_name: '', fac_type: '', fac_no: '', sort_order: '', use_yn: 'Y' };
 const EMPTY_SPEC = { id: null, col_comment: '', col_value: '', col_unit: '', sort_order: '' };
 
 const str = (v) => (v == null ? '' : String(v));
@@ -114,6 +114,7 @@ export default function MstFacilityPage() {
   const openFacEdit = useStableCallback((row) => {
     setFacForm({
       id: row.id,
+      fac_code: str(row.fac_code),
       fac_name: str(row.fac_name),
       fac_type: str(row.fac_type),
       fac_no: str(row.fac_no),
@@ -130,11 +131,20 @@ export default function MstFacilityPage() {
   };
 
   const saveFacility = async () => {
-    if (!facForm.fac_name.trim()) {
-      setFacErrors({ fac_name: '설비명을 입력해주세요.' });
+    // 2026-12-22: 등록 때 설비코드를 보내지 않아 저장이 막히던 문제 — 등록에서만 입력, 수정에서는 못 바꾼다(다른 표가 이 코드로 연결됨)
+    const code = facForm.fac_code.trim().toUpperCase();
+    const errs = {};
+    if (facModal === 'add') {
+      if (!code) errs.fac_code = '설비코드를 입력해주세요.';
+      else if (!/^[A-Z0-9][A-Z0-9_-]{0,49}$/.test(code)) errs.fac_code = '영문·숫자·-·_ 로 50자 이내 (예: BATCH-02)';
+    }
+    if (!facForm.fac_name.trim()) errs.fac_name = '설비명을 입력해주세요.';
+    if (Object.keys(errs).length) {
+      setFacErrors(errs);
       return;
     }
     const body = {
+      ...(facModal === 'add' ? { fac_code: code } : {}),
       fac_name: facForm.fac_name.trim(),
       fac_type: facForm.fac_type.trim(),
       fac_no: facForm.fac_no.trim(),
@@ -253,6 +263,7 @@ export default function MstFacilityPage() {
     const cols = [
       { title: 'No', formatter: 'rownum', width: 44, hozAlign: 'center', headerSort: false },
       // 2026-12-08 표가 패널 오른쪽에서 잘리던 것 — 고정 폭을 줄이고 이름 칸은 남는 폭을 나눠 쓴다
+      { title: '설비코드', field: 'fac_code', width: 100 },
       { title: '설비명', field: 'fac_name', widthGrow: 2, minWidth: 110, formatter: gridFormatters.bold },
       { title: '설비유형', field: 'fac_type', width: 90 },
       { title: '설비번호', field: 'fac_no', width: 86 },
@@ -401,6 +412,17 @@ export default function MstFacilityPage() {
           </>
         )}
       >
+        <FormField label="설비코드" required={facModal === 'add'} error={facErrors.fac_code}>
+          <input
+            type="text"
+            value={facForm.fac_code}
+            placeholder="예: BATCH-02"
+            maxLength={50}
+            disabled={facModal !== 'add'}
+            title={facModal !== 'add' ? 'PLC 연결·MES 매핑 등이 이 코드로 연결되어 있어 바꿀 수 없습니다.' : undefined}
+            onChange={(e) => setFacField('fac_code', e.target.value.toUpperCase())}
+          />
+        </FormField>
         <FormField label="설비명" required error={facErrors.fac_name}>
           <input
             type="text"

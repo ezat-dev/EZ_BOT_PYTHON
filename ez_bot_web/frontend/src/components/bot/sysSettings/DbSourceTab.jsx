@@ -62,10 +62,21 @@ const hasApiUrl = (kind) => kind === 'BIGDATA_API' || kind === 'PLC_API' || kind
 const EMPTY_FORM = {
   srcDb: '', srcLabel: '', sourceKind: 'MES_DB', isSameServer: 'N', accessType: 'DIRECT_SELECT', sortOrder: 10, useYn: 'Y',
   dbType: 'MARIADB_10', dbHost: '', dbPort: 3306, dbName: '', dbSchema: '', credEnvKey: '', apiBaseUrl: '',
+  // 2026-12-22: 계정·비밀번호는 화면에서 입력 → 서버가 암호화해 저장. 비밀번호는 화면으로 돌려받지 않는다.
+  dbUsername: '', dbPassword: '', hasPassword: false, clearPassword: false,
 };
 
-/** .env 계정 키 상태 — 값은 받지 않고 "있음/없음"만 */
+/** 계정 상태 — 화면에서 저장한 계정(암호화)이 먼저, 없으면 예전 .env 키. 비밀번호 값은 받지 않고 "저장됨/없음"만 */
 function CredStatus({ s }) {
+  if (s.credError) return <span className="sset-red">{s.credError}</span>;
+  if (s.dbUsername) {
+    return (
+      <span>
+        <code>{s.dbUsername}</code>{' '}
+        <span className={`sset-badge ${s.hasTablePassword === 'Y' ? 'is-y' : 'is-n'}`}>비밀번호 {s.hasTablePassword === 'Y' ? '저장됨(암호화)' : '없음'}</span>
+      </span>
+    );
+  }
   const entries = Object.entries(s.credStatus ?? {});
   if (!s.credEnvKey) return <span className="sset-red">미설정</span>;
   return (
@@ -118,6 +129,10 @@ export default function DbSourceTab({ sources, loaded, reloadSources }) {
         dbSchema: s.dbSchema ?? '',
         credEnvKey: s.credEnvKey ?? '',
         apiBaseUrl: s.apiBaseUrl ?? '',
+        dbUsername: s.dbUsername ?? '',
+        dbPassword: '',
+        hasPassword: s.hasTablePassword === 'Y' && !!s.dbUsername,
+        clearPassword: false,
       });
     } else {
       setForm(EMPTY_FORM);
@@ -138,6 +153,34 @@ export default function DbSourceTab({ sources, loaded, reloadSources }) {
     const srcLabel = form.srcLabel.trim();
     if (!srcDb || !srcLabel) { toast.error('출처 키와 표시명은 필수입니다.'); return; }
     if (!/^[A-Za-z0-9_]{1,50}$/.test(srcDb)) { toast.error('출처 키는 영문·숫자·_ 만 쓸 수 있습니다.'); return; }
+
+    // 2026-12-22: 신규 등록인데 같은 키가 이미 있으면(삭제해서 숨겨진 것 포함) 중복키 오류 대신 — 삭제된 것은 이전 설정으로 복구
+    if (!isEdit) {
+      let useYn = null;
+      try { useYn = (await admSysApi.sourceStatus(srcDb))?.useYn ?? null; } catch { useYn = null; }
+      if (useYn === 'Y') { toast.error(`이미 등록된 출처 키입니다: ${srcDb}`); return; }
+      if (useYn === 'N') {
+        const ok = await confirm({
+          title: '이전 등록 복구',
+          message: `[${srcDb}]은(는) 예전에 등록했다 삭제한 출처입니다.\n이전 설정(접속 정보·계정)으로 복구할까요?\n복구한 뒤 수정 창에서 설정을 확인·변경할 수 있습니다.`,
+          confirmText: '복구',
+        });
+        if (!ok) return;
+        setSaving(true);
+        try {
+          toast.success(await admSysApi.restoreSource(srcDb));
+          reloadSources();
+          const rows = (await admSysApi.sourceConnList()) ?? [];
+          const row = rows.find((r) => r.srcDb === srcDb);
+          if (row) openModal('edit', row); else setModal(null);
+        } catch (e) {
+          toast.error(getErrorMessage(e));
+        } finally {
+          setSaving(false);
+        }
+        return;
+      }
+    }
 
     const param = {
       srcDb,
@@ -168,7 +211,10 @@ export default function DbSourceTab({ sources, loaded, reloadSources }) {
       {
         // 원본도 접속 정보 저장 결과와 상관없이 창을 닫고 목록을 다시 불렀다 — 실패만 알려 준다
         try {
-          await admSysApi.saveSourceConn(param);
+          // 계정·비밀번호는 접속 정보 저장에만 보낸다(DB 출처). 비밀번호를 비워 두면 저장된 값을 그대로 둔다.
+          await admSysApi.saveSourceConn(apiOnly ? param : {
+            ...param, dbUsername: form.dbUsername.trim(), dbPassword: form.dbPassword, clearPassword: form.clearPassword,
+          });
         } catch (e) {
           toast.error(`접속 정보 저장 실패: ${getErrorMessage(e)}`);
         }
@@ -203,6 +249,8 @@ export default function DbSourceTab({ sources, loaded, reloadSources }) {
         dbPort: form.dbPort,
         dbName: form.dbName,
         credEnvKey: form.credEnvKey.trim(),
+        dbUsername: form.dbUsername.trim(),
+        dbPassword: form.dbPassword,
       });
       setConnResult({ ok: true, text: '연결 성공' });
     } catch (e) {
@@ -266,10 +314,9 @@ export default function DbSourceTab({ sources, loaded, reloadSources }) {
                             <div className="sset-src-detail-grid">
                               {!api && <div><label>서버</label><span>{same ? '같은 서버 — 챗봇 DB 연결로 조회' : '별도 서버'}</span></div>}
                               <div><label>접근 방식</label><span>{s.accessType || '-'}</span></div>
-                              <div><label>{api ? 'API 키(.env)' : '계정(.env)'}</label><CredStatus s={s} /></div>
+                              <div><label>{api ? 'API 키(.env)' : '계정'}</label><CredStatus s={s} /></div>
                               {!api && s.apiBaseUrl && <div><label>API</label><span>{s.apiBaseUrl}</span></div>}
                               {!api && same && <div><label>실제 스키마</label><span>{s.dbSchema || s.srcDb}</span></div>}
-                              {s.hasTablePassword === 'Y' && <div className="sset-red">표에 비밀번호가 남아 있습니다 — 계정 키를 지정해 저장하면 지워집니다</div>}
                             </div>
                           </td>
                         </tr>
@@ -354,10 +401,32 @@ export default function DbSourceTab({ sources, loaded, reloadSources }) {
             <input type="text" value={form.apiBaseUrl} maxLength={200} onChange={(e) => setField('apiBaseUrl', e.target.value)} />
           </FormField>
         )}
+        {!apiOnly && !isSame && (
+          <FormGrid>
+            <FormField label="계정" hint="저장할 때 암호화합니다">
+              <input type="text" value={form.dbUsername} maxLength={100} autoComplete="off"
+                     onChange={(e) => setField('dbUsername', e.target.value)} />
+            </FormField>
+            <FormField label="비밀번호"
+                       hint={form.hasPassword ? '저장됨(암호화) — 바꿀 때만 입력하세요' : '저장할 때 암호화합니다'}>
+              <input type="password" value={form.dbPassword} maxLength={200} autoComplete="new-password"
+                     placeholder={form.hasPassword ? '●●●●●● (그대로 둠)' : ''}
+                     disabled={form.clearPassword}
+                     onChange={(e) => setField('dbPassword', e.target.value)} />
+              {form.hasPassword && (
+                <label className="sset-inline-check">
+                  <input type="checkbox" checked={form.clearPassword}
+                         onChange={(e) => setForm((f) => ({ ...f, clearPassword: e.target.checked, dbPassword: '' }))} />
+                  {' '}저장된 비밀번호 지우기
+                </label>
+              )}
+            </FormField>
+          </FormGrid>
+        )}
         {(apiOnly || !isSame) && (
-          <FormField label={apiOnly ? 'API 키 이름(.env)' : '계정 키(.env)'}
+          <FormField label={apiOnly ? 'API 키 이름(.env)' : '(예전 방식) 계정 키(.env)'}
                      hint={apiOnly ? '.env 의 {키}_API_KEY 를 씁니다 (예: BIGDATA → BIGDATA_API_KEY)'
-                                   : '.env 의 {키}_USERNAME / {키}_PASSWORD 를 씁니다 (예: SRC_HTMS)'}>
+                                   : '위 계정을 입력하면 쓰지 않습니다. 비워 두어도 됩니다 (.env 의 {키}_USERNAME / {키}_PASSWORD)'}>
             <input type="text" value={form.credEnvKey} maxLength={64} placeholder={apiOnly ? 'BIGDATA' : 'SRC_HTMS'}
                    onChange={(e) => setField('credEnvKey', e.target.value.toUpperCase())} />
           </FormField>

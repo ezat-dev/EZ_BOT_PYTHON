@@ -4359,8 +4359,10 @@ function ChatWidgetInner() {
       <InjectCSS />
 
       {localExpand && (
-        <div style={modalStyles.overlay} onClick={e => { if (e.target === e.currentTarget) setLocalExpand(null) }}>
-          <div style={{ ...modalStyles.container, maxWidth:"1000px" }}>
+        <div style={modalStyles.overlay}>{/* 2026-12-22: 배경을 눌러도 닫히지 않는다(사용자 요청) */}
+          <div style={localExpand.tableType === "plc_io"
+                 ? { ...modalStyles.container, width:"99vw", maxWidth:"none", height:"94vh" }   /* 2026-12-22 래더 오른쪽 잘림 */
+                 : { ...modalStyles.container, maxWidth:"1000px" }}>
             <div style={{ ...modalStyles.header, display:"flex", alignItems:"center" }}>
               <span style={{ flex:1 }}>{localExpand.title || "크게 보기"}</span>
             </div>

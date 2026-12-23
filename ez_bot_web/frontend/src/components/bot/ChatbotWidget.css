@@ -36,9 +36,20 @@
   width: 90vw; max-width: 900px; height: 80vh; background: #fff; border-radius: 12px; overflow: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
 }
-.ezbw-modal-box iframe { width: 100%; height: 100%; border: none; display: block; }
+.ezbw-modal-box { display: flex; flex-direction: column; }
+.ezbw-modal-box iframe { width: 100%; flex: 1; min-height: 0; border: none; display: block; }
+/* 확대창 제목줄 — 끌어서 옮긴다 (useDragMove, 2026-12-22) */
+.ezbw-modal-bar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 8px 0 12px;
+  background: #3f4a52; color: #fff; font-size: 12px; font-weight: bold; user-select: none;
+}
+.ezbw-modal-bar-close {
+  height: 22px; padding: 0 10px; font-size: 12px; background: #fff; color: #111; border: 1px solid #8a8f94; border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25); cursor: pointer;
+}
 /* 챗봇 "PLC 입출력" 래더 모달 (tableType plc_io) — 래더가 넓어서 더 크게 */
-.ezbw-modal-box.is-wide { width: 96vw; max-width: 1600px; height: 92vh; }
+/* PLC 입출력 — 래더 오른쪽(코일)이 잘리지 않게 거의 화면 전체 너비 (2026-12-22 96vw/1600 → 99vw/제한 없음) */
+.ezbw-modal-box.is-wide { width: 99vw; max-width: none; height: 94vh; }
 
 /* 시스템 설정에 등록된 챗봇 런처 아이콘 (2026-12-03) — 버튼 원을 꽉 채운다 */
 .ezbw-btn-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; user-select: none; }

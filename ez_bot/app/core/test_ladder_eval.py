@@ -338,6 +338,13 @@ class CheckStepsTest(unittest.TestCase):
         self.assertIn("ON 필요, 지금 OFF", x1["text"])
         self.assertIn("스위치", x1["hint"])          # 2026-12-15: 코멘트별 안내 (physical_hint)
         self.assertTrue(all(s["kind"] != "final" for s in steps))
+        # 2026-12-22: 화면용 구조 — 주소·코멘트·필요/지금을 따로
+        item = x1["detail"]["items"][0]
+        self.assertEqual((x1["detail"]["mode"], item["dev"], item["need"], item["now"]), ("one", "X1", "ON", "OFF"))
+        for s in steps:
+            d = s.get("detail")
+            if d and d["mode"] == "any":
+                self.assertTrue(all(isinstance(o, list) and o for o in d["options"]))
 
     def test_no_blocker_ends_with_final_step(self):
         steps = self._steps({"M132": 1, "M130": 1, "M131": 1, "T10": 1, "R400": 300, "D1000": 200,

@@ -96,8 +96,10 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
     if history is None:
         from app.core.plc_problem_history import safe_lookup as history
     hist = await history(plc_code, res, signals, values) if history else None
-    if hist:
-        parts = {"conclusion": parts.get("conclusion"), "history": hist,
+    if isinstance(hist, str):          # 테스트에서 글자만 돌려주는 주입 함수 호환
+        hist = {"text": hist, "data": None}
+    if hist and hist.get("text"):
+        parts = {"conclusion": parts.get("conclusion"), "history": hist["text"],
                  **{k: v for k, v in parts.items() if k != "conclusion"}}
     # ✅ 2026-12-08: 이 PLC에 I/O도면을 올렸으면 막힌 X/Y가 나오는 도면 줄을 붙인다 (없으면 래더만)
     try:
@@ -146,7 +148,8 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
     if read.status != 200 or not body.get("ok"):
         parts = {"notice": f"※ {body.get('message') or 'PLC 값을 읽지 못했습니다.'} "
                            f"지금은 값이 없어 판정할 수 없는 조건이 있습니다.", **parts}
-    answer = "\n\n".join(p for p in parts.values() if p)
+    # ✅ 2026-12-22: [이력](과거 같은 문제·언제부터)은 대화창에 넣지 않고 모달(parts.history)에서만 보인다 (사용자 요청)
+    answer = "\n\n".join(p for k, p in parts.items() if p and k != "history")
 
     return {
         "ok": True,
@@ -167,5 +170,6 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
         "steps": steps,                                                  # 점검 단계 [{no, kind, device, text, hint, via, …}]
         "signals": signals,                                              # 관련 신호 [{device, comment, group, need, blocked, via, target}]
         "parts": parts,                                                  # 답변 칸별 텍스트 {notice?, conclusion, signals, ladder, io, ioDoc?}
+        "history": (hist or {}).get("data"),                             # [이력] 화면용 항목 — 모달 오른쪽 칸 (2026-12-22)
         "result": res,
     }

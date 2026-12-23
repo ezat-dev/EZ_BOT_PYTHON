@@ -113,6 +113,12 @@ export function isConstant(s) {
   return /^(K-?\d+|H[0-9A-F]+|E-?[\d.]+)$/i.test(String(s ?? ''));
 }
 
+/** ✅ 2026-12-22 메인관리자: 주소 더블클릭 → 시뮬레이터 값 바꾸기 (values.edit 이 있을 때만 — PlcIoModal 이 준다) */
+const editProps = (values, device, comment) => (values.edit && device && !isConstant(device)
+  ? { onDoubleClick: (e) => { e.stopPropagation(); values.edit(device, comment); } }
+  : {});
+const EDIT_HINT = '\n더블클릭: 값 바꾸기(시뮬레이터, 메인관리자)';
+
 const lampClass = (v) => (v === true ? ' is-on' : v === false ? ' is-off' : '');
 
 /** 같은 연산자 중첩을 한 단계로 — AND(AND(a,b),c) → [a,b,c] */
@@ -288,7 +294,8 @@ function Contact({ node }) {
   const onSymbolClick = values.testMode && !node.edge ? () => values.toggle(node.device) : undefined;
 
   return (
-    <div className={`ld-cell ld-contact${lampClass(state)}${cycle ? ' is-cycle' : ''}${isOpen ? ' is-open' : ''}${focusClass(focus, node.device)}`} title={title}>
+    <div className={`ld-cell ld-contact${lampClass(state)}${cycle ? ' is-cycle' : ''}${isOpen ? ' is-open' : ''}${focusClass(focus, node.device)}`}
+         title={title + (values.edit ? EDIT_HINT : '')} {...editProps(values, node.device, node.comment)}>
       <NameLabel device={node.device} comment={node.comment} link={canExpand} open={isOpen}
                  onClick={canExpand ? () => expand.toggle(node.device) : undefined}
                  onEdit={editComment ? () => editComment(node.device, node.comment) : undefined} />
@@ -326,6 +333,7 @@ function Compare({ node }) {
 
   return (
     <div className={`ld-cell ld-cmp${lampClass(state)}${focusClass(focus, node.device, node.constValue)}`}
+         {...editProps(values, isConstant(node.device) ? node.constValue : node.device, isConstant(node.device) ? node.constComment : node.comment)}
          title={`비교 조건${size ? `(${size})` : ''}: ${node.device}${node.comment ? `(${node.comment})` : ''} ${node.compareOp} ${node.constValue ?? '?'}${node.constComment ? `(${node.constComment})` : ''}${editable ? '\n상자를 누르면 테스트 값을 바꿉니다' : ''}`}>
       <span className="ld-name">
         <span className="ld-name-main">
@@ -382,16 +390,30 @@ const COIL_TEXT = {
 function Coil({ device, comment, type, state }) {
   const { display, editComment } = useContext(LadderSettingsContext);
   const focus = useContext(LadderFocusContext);
+  // ✅ 2026-12-22: 코일은 PLC 실제 값을 먼저 보인다 — 예전에는 "조건 계산 결과"만 보여서, 펼친 래더의 코일(동작 안 함)과
+  //    위 래더의 같은 주소 접점(현재 ON)이 서로 달라 보였다. 조건 결과는 아래 작은 줄에, 실제 값과 다르면 주황으로 알린다.
+  //    (SET/RST·타이머는 조건과 실제 값이 다를 수 있다 — 유지·시간 지연. 다른 곳에서 같은 코일을 쓰는 경우도 있다)
+  const values = useContext(LadderValueContext);
+  const actual = values.enabled ? values.bit(device) : undefined;
+  const lamp = actual !== undefined ? actual : state;
+  const differs = actual !== undefined && state !== null && actual !== state && (type === 'OUT' || type === 'COIL');
   const [letter, action] = COIL_TEXT[type] ?? [type, type];
+  const pill = actual !== undefined
+    ? (actual ? '● 현재 ON' : '○ 현재 OFF')
+    : state === true ? `● ${action}` : state === false ? `○ 동작 안 함` : `→ ${action}`;
+  const condText = state === null ? '' : `조건 ${state ? '충족' : '불충족'}`;
   return (
-    <div className={`ld-cell ld-coil ld-coil-${type}${lampClass(state)}${focusClass(focus, device)}`} title={`${device}${comment ? ` — ${comment}` : ''} · ${type}`}>
+    <div className={`ld-cell ld-coil ld-coil-${type}${lampClass(lamp)}${differs ? ' is-differ' : ''}${focusClass(focus, device)}`}
+         {...editProps(values, device, comment)}
+         title={`${device}${comment ? ` — ${comment}` : ''} · ${type}${actual !== undefined ? `\n실제 값: ${actual ? 'ON' : 'OFF'}` : ''}${condText ? `\n래더 ${condText}` : ''}${differs ? '\n조건 결과와 실제 값이 다릅니다 (다른 줄에서 같은 코일을 쓰거나, 타이머 지연·값 갱신 시차일 수 있음)' : ''}`}>
       <NameLabel device={device} comment={comment} onEdit={editComment ? () => editComment(device, comment) : undefined} />
       {display === 'easy' ? (
-        <span className="ld-coil-pill">
-          {state === true ? `● ${action}` : state === false ? `○ 동작 안 함` : `→ ${action}`}
-        </span>
+        <span className="ld-coil-pill">{pill}</span>
       ) : (
         <span className="ld-coil-sym">{letter}</span>
+      )}
+      {display === 'easy' && actual !== undefined && condText && (
+        <span className={`ld-now${differs ? ' is-differ' : ''}`}>{condText}{differs ? ' · 실제와 다름' : ''}</span>
       )}
     </div>
   );
@@ -449,6 +471,7 @@ function TreeLeaf({ node }) {
     const editable = values.testMode && !isConstant(node.device);
     return (
       <div className={`ht-leaf ht-leaf-cmp${lampClass(state)}${editable ? ' is-clickable' : ''}${focusClass(focus, node.device, node.constValue)}`}
+           {...editProps(values, isConstant(node.device) ? node.constValue : node.device, node.comment)}
            onClick={editable ? () => values.editNumber(node.device, node.comment) : undefined}
            title={editable ? '눌러서 테스트 값 바꾸기' : '비교 조건 (S1 연산자 S2)'}>
         <span className="ht-leaf-addr">
@@ -474,7 +497,8 @@ function TreeLeaf({ node }) {
     : (isNot ? 'OFF 필요' : 'ON 필요');
   const testable = values.testMode && !node.edge;
   return (
-    <div className={`ht-leaf${isNot ? ' is-nc' : ''}${lampClass(state)}${cycle ? ' is-cycle' : ''}${focusClass(focus, node.device)}`}>
+    <div className={`ht-leaf${isNot ? ' is-nc' : ''}${lampClass(state)}${cycle ? ' is-cycle' : ''}${focusClass(focus, node.device)}`}
+         title={values.edit ? EDIT_HINT.trim() : undefined} {...editProps(values, node.device, node.comment)}>
       <span className={`ht-leaf-addr${canExpand ? ' is-link' : ''}`}
             onClick={canExpand ? () => expand.toggle(node.device) : undefined}
             title={canExpand ? '눌러서 이 신호를 ON/OFF하는 조건 펼치기' : cycle ? '이미 펼친 디바이스(순환참조)' : undefined}>

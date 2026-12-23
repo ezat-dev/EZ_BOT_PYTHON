@@ -29,9 +29,24 @@ public class BotMstFacilityServiceImpl implements BotMstFacilityService {
         return botMstFacilityDao.getFacTypeList();
     }
 
+    /** 설비코드 — 영문 대문자·숫자·-·_ 50자 이내 (PLC 연결·MES 매핑·알람 등 다른 표가 이 코드로 설비를 찾는다) */
+    private static final java.util.regex.Pattern FAC_CODE = java.util.regex.Pattern.compile("[A-Z0-9][A-Z0-9_-]{0,49}");
+
+    // 2026-12-22: 등록 화면이 설비코드를 보내지 않아 "fac_code cannot be null" 로 막히던 문제 — 화면에 칸을 넣고 여기서 확인한다
     @Override
     public void saveFacility(BotMstFacility domain) {
         if (domain.getId() == null) {
+            String code = domain.getFac_code() == null ? "" : domain.getFac_code().trim().toUpperCase();
+            if (code.isEmpty()) {
+                throw new IllegalArgumentException("설비코드를 입력해주세요.");
+            }
+            if (!FAC_CODE.matcher(code).matches()) {
+                throw new IllegalArgumentException("설비코드는 영문·숫자·-·_ 로 50자 이내여야 합니다. (예: BATCH-02)");
+            }
+            if (botMstFacilityDao.countByFacCode(code) > 0) {
+                throw new IllegalArgumentException("이미 있는 설비코드입니다: " + code + " (비활성 설비 포함)");
+            }
+            domain.setFac_code(code);
             botMstFacilityDao.insertFacility(domain);
         }
     }

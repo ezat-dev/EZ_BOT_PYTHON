@@ -31,6 +31,8 @@ const COMMON = '';   // 공통(설비 무관)
 const COPY_COMMON = '__COMMON__';
 // 동기화가 알아서 채우는 컬럼 — 매핑하지 않아도 된다(id: 자동 증가, fac_code: 위에서 고른 설비로 저장)
 const AUTO_COLS = { id: '자동 (PK)', fac_code: '자동 (설비)' };
+// 매핑 표에서 숨기는 챗봇 컬럼 (연결해 둔 매핑이 있으면 그때만 보임)
+const HIDDEN_BOT_COLS = new Set(['id', 'fac_code']);
 let uidSeq = 1;
 const nextUid = () => uidSeq++;
 
@@ -175,8 +177,9 @@ export default function SysMappingPage() {
       botColumns.forEach((col) => {
         const list = byCol[col.columnName] || [];
         // 챗봇이 자동으로 매기는 번호(id)는 연결할 일이 없어 숨긴다 — 보이면 헷갈림(2026-12-22 사용자 요청).
-        // 혹시 예전에 id 로 연결해 둔 매핑이 있으면 지워지지 않게 그때만 보여 준다.
-        if (String(col.columnName).toLowerCase() === 'id' && !list.length) return;
+        // 설비코드(fac_code)도 숨긴다 — 동기화가 위에서 고른 설비로 알아서 채우는 챗봇 자체 구분값이라(2026-12-22 사용자 요청).
+        // 혹시 예전에 이 컬럼으로 연결해 둔 매핑이 있으면 지워지지 않게 그때만 보여 준다.
+        if (HIDDEN_BOT_COLS.has(String(col.columnName).toLowerCase()) && !list.length) return;
         const base = { botColumn: col.columnName, botComment: col.columnComment || '', dirty: false };
         if (list.length) {
           list.forEach((m) => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import plcApi from '../../api/bot/plcApi';
 import { useFacilities } from './FacilitySelect';
+import useDragMove from '../../hooks/useDragMove';
 import './PortalAlarmModal.css';
 
 /**
@@ -41,6 +42,11 @@ export default function PortalAlarmModal({ loginId, enabled = true }) {
   const firstRef = useRef(true);
   const deniedRef = useRef(false);
   const [fast, setFast] = useState(false);
+  // 제목줄을 끌어 옮긴다(2026-12-22) — 새로 뜰 때마다 가운데에서 시작
+  const drag = useDragMove();
+  const { reset: resetDrag } = drag;
+  const shown = queue.length > 0;
+  useEffect(() => { if (shown) resetDrag(); }, [shown, resetDrag]);
 
   const facs = facilities.filter((f) => (f.use_yn ?? 'Y') === 'Y');
   const facName = Object.fromEntries(facs.map((f) => [f.fac_code, f.fac_name]));
@@ -101,8 +107,8 @@ export default function PortalAlarmModal({ loginId, enabled = true }) {
 
   return (
     <div className="pam-overlay" role="dialog" aria-modal="true" aria-label="알람 발생">
-      <div className="pam-box">
-        <div className="pam-head">알람 발생{multiFac ? '' : ` — ${facName[queue[0].facCode] || queue[0].facName || queue[0].facCode}`}</div>
+      <div className="pam-box" data-drag-box style={drag.style}>
+        <div className="pam-head" {...drag.handleProps} title="끌어서 옮기기 · 더블클릭하면 가운데로">알람 발생{multiFac ? '' : ` — ${facName[queue[0].facCode] || queue[0].facName || queue[0].facCode}`}</div>
         <div className="pam-sub">새 알림 {queue.length}건 — 알람 이력 화면에서 조치완료·기준정보를 볼 수 있습니다.</div>
         <div className="pam-body">
           <table className="pam-table">

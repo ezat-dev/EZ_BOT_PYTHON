@@ -647,3 +647,7 @@
    차콜 바탕 + 검정 글씨로 안 보였다. 바탕과 같은 우선순위로 글자색도 같이 정한다(머리글 안 링크·버튼·정렬 표시도 따라가게 inherit). */
 .ui-theme :where(table) > thead > tr > th:not([style*="background"]) { background-color: var(--hd); color: var(--hd-t); }
 .ui-theme :where(table) > thead > tr > th:not([style*="background"]) :where(span, b, strong, label, small, a, i) { color: inherit; }
+
+/* 모달 끌어 옮기는 동안 — 글자 선택·iframe 이 마우스를 가져가지 않게 (useDragMove, 2026-12-22) */
+body.ui-dragging { user-select: none; cursor: move; }
+body.ui-dragging iframe { pointer-events: none; }

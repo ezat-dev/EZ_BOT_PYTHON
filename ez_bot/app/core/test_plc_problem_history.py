@@ -71,6 +71,11 @@ class AnalyzeTest(unittest.TestCase):
         self.assertIn("10시간 0분째", text)
         self.assertIn("1회", text)
         self.assertIn("X20", text)
+        d = ph.structure({"device": "Y40", "comment": "모터", "value": False}, a, self.now)
+        self.assertEqual(d["target"]["state"], "OFF")
+        self.assertEqual(d["target"]["duration"], "10시간 0분")
+        self.assertEqual(d["count"], 1)
+        self.assertEqual(d["episodes"][0]["signals"][0]["before"], "1분 전 바뀜")
 
     def test_not_collected_target(self):
         problems = ph.problem_signals(False, self.signals, self.values)
@@ -101,6 +106,14 @@ class FallbackTest(unittest.TestCase):
         self.assertIsNone(ph.target_state({"device": "D1", "value": 350}, {}))
 
 
+class NoBlockerNoteTest(unittest.TestCase):
+    def test_no_blocker_message(self):
+        a = ph.analyze("Y40", False, [TARGET], [], {"Y40": [(10.0, False)]}, 100.0)
+        d = ph.structure({"device": "Y40", "value": False}, a, 100.0)
+        self.assertIn("막고 있는 신호가 없어", d["note"])
+        self.assertIn("막고 있는 신호가 없어", ph.render({"device": "Y40", "value": False}, a, 100.0))
+
+
 class LookupTest(unittest.TestCase):
     def test_plc_not_in_collector(self):
         class C:
@@ -129,7 +142,33 @@ class LookupTest(unittest.TestCase):
         ph._cache.clear()
         r = asyncio.run(ph.safe_lookup("P", {"device": "Y40", "value": False}, [TARGET], {}, client=C(), now=1000 + 120))
         self.assertEqual(calls, ["-30d", "-7d"])
-        self.assertIn("2분째", r)
+        self.assertIn("2분째", r["text"])
+        self.assertEqual(r["data"]["target"]["duration"], "2분")
+
+
+class TimelineTest(unittest.TestCase):
+    """2026-12-22 시간 막대 — 같은 상태 구간 전부, 같은 신호로 막힌 구간 표시, 화면 위치(%)"""
+
+    def test_spans_and_view(self):
+        from app.core.plc_problem_history import timeline_spans, timeline_view
+        now = 1_000_000.0
+        frm = now - 30 * 86400
+        # 대상: 처음 ON(→ 그 전은 OFF), 이후 OFF 구간 2개, 지금 OFF
+        pts = [(frm + 100, True), (frm + 1000, False), (frm + 2000, True), (now - 500, False)]
+        tl = timeline_spans(pts, False, now, "-30d")
+        spans = tl["spans"]
+        self.assertEqual(len(spans), 3)
+        self.assertTrue(spans[0]["before"])
+        self.assertEqual((spans[1]["start"], spans[1]["end"]), (frm + 1000, frm + 2000))
+        self.assertTrue(spans[-1]["current"])
+        spans[1]["match"] = True
+        v = timeline_view(tl, False)
+        self.assertEqual(len(v["spans"]), 3)
+        self.assertTrue(v["spans"][1]["match"])
+        self.assertIn("같은 신호로 막힘", v["spans"][1]["tip"])
+        self.assertTrue(all(0 <= s["left"] <= 100 for s in v["spans"]))
+        self.assertTrue(v["ticks"])
+        self.assertIsNone(timeline_view(None, False))
 
 
 if __name__ == "__main__":

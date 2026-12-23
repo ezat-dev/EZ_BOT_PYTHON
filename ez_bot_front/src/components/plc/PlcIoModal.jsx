@@ -3,7 +3,9 @@ import axios from 'axios'
 import {
   LadderLoaderContext, LadderRung, LadderSettingsContext, LadderValueContext, isConstant, LadderFocusContext,
 } from './LadderDiagram'
+import PlcHistory from './PlcHistory'
 import PlcGuide from './PlcGuide'
+import PlcSimEdit from './PlcSimEdit'
 import { openCheckChannel } from './plcCheckSync'
 import { OUTPUT_TYPES, OUTPUT_TYPE_MAP } from './plcLabels'
 import PlcIoPoints from './PlcIoPoints'
@@ -268,7 +270,27 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
     return cache.get(dev)
   }, [base])
 
-  const valueContext = useMemo(() => toValueContext(values), [values])
+  // ===== 메인관리자 — 주소 더블클릭으로 시뮬레이터 값 바꾸기 (2026-12-22) =====
+  //   서버가 메인관리자 + 시뮬레이터 PLC 일 때만 canEdit=true. 아니면 더블클릭해도 아무 일 없음.
+  const [canEdit, setCanEdit] = useState(false)
+  const [simEdit, setSimEdit] = useState(null)       // { device, comment }
+  useEffect(() => {
+    let alive = true
+    get('/api/chat/plc/sim/can', base).then((r) => { if (alive) setCanEdit(!!r?.canEdit) }).catch(() => {})
+    return () => { alive = false }
+  }, [base])
+  const openSimEdit = useCallback((device, comment) => {
+    if (!device || isConstant(device)) return
+    setSimEdit({ device: String(device).toUpperCase(), comment })
+  }, [])
+  const applySim = async (action, value) => {
+    await post('/api/chat/plc/sim/set', { ...base, device: simEdit.device, action, value: value ?? null })
+    // 게이트웨이가 PLC당 5초 캐시라 조금 뒤에 한 번 더 읽는다(자동 갱신이 꺼져 있어도 반영되게)
+    setTimeout(() => refreshRef.current?.(), 5500)
+  }
+
+  const valueContext = useMemo(() => ({ ...toValueContext(values), edit: canEdit ? openSimEdit : null }),
+    [values, canEdit, openSimEdit])
   const view = diag?.ladder
   const outputs = useMemo(() => {
     if (!view) return []
@@ -308,6 +330,11 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
                 : `${read?.message || 'PLC 값을 읽지 못했습니다.'}\n값이 없는 조건은 판정하지 않습니다.${read?.readAt ? `\n직전에 읽은 시각 ${time(read.readAt)}` : ''}`}>
           {read?.ok ? `● ${time(read.readAt)} 읽음${read.fromCache ? ' (직전 값)' : ''}` : `● ${read?.message || '읽기 실패'}`}
         </span>
+        {canEdit && (
+          <span style={st.chipWarn} title="메인관리자 전용: 래더·점검 카드의 주소를 더블클릭하면 시뮬레이터 값을 바꿀 수 있습니다 (실제 PLC 아님)">
+            주소 더블클릭 = 값 바꾸기
+          </span>
+        )}
         {(read?.warnings || []).length > 0 && (
           <span style={st.chipWarn} title={(read.warnings || []).join('\n')}>주소 해석 경고 {(read.warnings || []).length}건</span>
         )}
@@ -334,9 +361,13 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
 
 
       {guideOn && (diag?.steps || []).length > 0 ? (
+        // ✅ 2026-12-22: 점검하면서 과거 이력·언제부터를 같이 보게 — 좌: 차근차근 점검 / 우: 이력 요약 (최종 판정은 한 칸 그대로)
+        <div style={st.guideRow}>
+        <div style={st.guideCol}>
         <PlcGuide steps={diag.steps} target={{ device: diag.device, comment: view?.comment }} values={values}
                   busy={rediag} onFocus={onFocus} onRediagnose={rediagnose}
                   syncChecks={checkKey ? syncChecks : null} onCheck={checkKey ? onCheck : null}
+                  onEditValue={canEdit ? openSimEdit : null}
                   onClose={() => { setGuideOn(false); onFocus(null) }}
                   onComplete={() => {
                     // 확인완료: 자동 갱신을 먼저 멈추고 점검 안내를 닫은 뒤(진단이 느리거나 실패해도 화면은 바로 바뀐다)
@@ -347,6 +378,11 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
                     setFinalMode(true)
                     rediagnose()
                   }} />
+        </div>
+        <div style={st.histCol}>
+          <PlcHistory data={diag?.history} />
+        </div>
+        </div>
       ) : (
       <div style={st.answerBox}>
         <div style={st.answerTitle}>
@@ -379,6 +415,11 @@ export default function PlcIoModal({ sessionId, userId, plcCode, device, initial
         </LadderSettingsContext.Provider>
       </div>
 
+      {simEdit && (
+        <PlcSimEdit target={simEdit} entry={values[simEdit.device]} onApply={applySim}
+                    onRediagnose={rediagnose} onClose={() => setSimEdit(null)} />
+      )}
+
       {/* 우측 하단 닫기 — 모달 전체를 닫는다(채팅 위젯을 띄운 부모 창에 알림) */}
       <div style={st.footer}>
         <button type="button" style={st.closeBtn}
@@ -406,6 +447,12 @@ const st = {
   footer: { flexShrink: 0, display: 'flex', justifyContent: 'flex-end', paddingTop: '6px', borderTop: '1px solid #e2e8f0' },
   closeBtn: { padding: '7px 18px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#111',
               fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 0 #fff inset, 0 2px 3px rgba(0,0,0,.15)' },
+  // 차근차근 점검 + 이력 — 반반, 각 칸은 넘치면 칸 안에서만 스크롤
+  guideRow: { display: 'flex', gap: '8px', alignItems: 'stretch', maxHeight: '42vh', minHeight: 0 },
+  // ✅ 2026-12-22: 두 칸 높이 맞춤 — 칸은 줄 높이(stretch)를 받고, 안의 상자가 그 높이를 꽉 채운다
+  guideCol: { flex: '1 1 0', minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' },
+  histCol: { flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' },
+  histBody: { fontSize: '13px', lineHeight: 1.6, color: '#1f2937', overflow: 'auto', minHeight: 0, flex: 1 },
   answer: { fontSize: '13px', lineHeight: 1.6, color: '#1f2937', maxHeight: '35vh', overflow: 'auto' },
   body: { flex: 1, minHeight: 0, overflow: 'auto', borderTop: '1px solid #e2e8f0', paddingTop: '8px' },
 }

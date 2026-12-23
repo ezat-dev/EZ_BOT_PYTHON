@@ -33,6 +33,12 @@ public class BotMstFacilityDao {
         return sqlSession.selectList(NS + "getFacTypeList");
     }
 
+    /** 같은 설비코드 수(비활성 포함) */
+    public int countByFacCode(String facCode) {
+        Integer n = sqlSession.selectOne(NS + "countByFacCode", facCode);
+        return n == null ? 0 : n;
+    }
+
     public void insertFacility(BotMstFacility domain) {
         sqlSession.insert(NS + "insertFacility", domain);
     }

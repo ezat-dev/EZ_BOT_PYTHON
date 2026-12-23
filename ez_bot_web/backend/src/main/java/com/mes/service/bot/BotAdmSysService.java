@@ -28,6 +28,12 @@ public interface BotAdmSysService {
     void updateSource(Map<String, Object> param);
     void deleteSource(String srcDb);
 
+    /** 출처 키 상태: "Y"(사용 중) / "N"(삭제됨 — 복구 가능) / null(없음) */
+    String getSourceUseYn(String srcDb);
+
+    /** 삭제했던 출처를 예전 설정 그대로 복구 */
+    void restoreSource(String srcDb);
+
     /* MES 테이블 데이터 미리보기 */
     List<Map<String, Object>> previewMesTable(String srcDb, String tableName, int limit);
 

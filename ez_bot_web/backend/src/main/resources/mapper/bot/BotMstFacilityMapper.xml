@@ -49,6 +49,11 @@
         )
     </insert>
 
+    <!-- 같은 설비코드가 이미 있는지(비활성 포함) — 등록 전 중복 확인 -->
+    <select id="countByFacCode" parameterType="string" resultType="int">
+        SELECT COUNT(*) FROM bot_mst_facility WHERE fac_code = #{facCode}
+    </select>
+
     <!-- 설비 수정 -->
     <update id="updateFacility"
             parameterType="BotMstFacility">

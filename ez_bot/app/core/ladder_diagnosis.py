@@ -219,6 +219,44 @@ def _reason_text(r):
     return str(k)
 
 
+# ✅ 2026-12-22: 차근차근 점검 화면용 구조 — 한 줄 문장(text)은 그대로 두고(대화창 체크리스트가 씀),
+#    화면이 주소·코멘트·필요/지금을 들여쓰기로 나눠 보이게 조건 하나하나를 따로 준다.
+def _reason_item(r):
+    """막힌 조건 하나 → {dev, comment, need, now} (화면 표시용, 값은 이미 판정된 것만)"""
+    k = r.get("kind")
+    n = r.get("node") or {}
+    dev = n.get("device")
+    if k == "off":
+        return {"dev": dev, "comment": n.get("comment"), "need": "ON", "now": "OFF"}
+    if k == "on":
+        return {"dev": dev, "comment": n.get("comment"), "need": "OFF", "now": "ON"}
+    if k == "compare":
+        a_txt, b_txt, a_val, b_val = dev, n.get("constValue"), r.get("a"), r.get("b")
+        a_nm, b_nm, op = n.get("comment"), n.get("constComment"), n.get("compareOp") or "="
+        if is_const_text(a_txt) and not is_const_text(b_txt):
+            a_txt, b_txt, a_val, b_val, a_nm, b_nm = b_txt, a_txt, b_val, a_val, b_nm, a_nm
+            op = _OP_FLIP.get(op, op)
+        target = fmt_value(b_val) if is_const_text(b_txt) else f"{name_of(b_txt, b_nm)}({fmt_value(b_val)})"
+        need = _OP_NEED.get(op, "{c}과 비교 조건을 만족해야").format(c=target) + " 함"
+        return {"dev": a_txt, "comment": a_nm, "need": need, "now": fmt_value(a_val), "value": True}
+    if k == "not":
+        return {"dev": None, "comment": describe(n), "need": "안쪽 조건 불성립", "now": "성립"}
+    if k == "any_of":
+        return {"dev": None, "comment": " 또는 ".join(_options_inline(r.get("options") or [])), "need": "", "now": ""}
+    return {"dev": dev, "comment": n.get("comment"), "need": "", "now": ""}
+
+
+def _node_items(node):
+    """조건 트리(값 없음) → 같은 꼴의 줄 목록 — RST 조건 설명용. AND 는 펼치고 나머지는 한 줄"""
+    t = (node or {}).get("type")
+    if t == "AND":
+        return [x for c in node.get("children") or [] for x in _node_items(c)]
+    if t in ("CONTACT", "NOT_CONTACT") and not node.get("edge"):
+        return [{"dev": node.get("device"), "comment": node.get("comment"),
+                 "need": "ON" if t == "CONTACT" else "OFF", "now": ""}]
+    return [{"dev": None, "comment": describe(node or {}), "need": "", "now": ""}]
+
+
 def _options_inline(options):
     return [" 그리고 ".join(_reason_text(x) for x in opt) or "(조건 없음)" for opt in options]
 
@@ -614,7 +652,7 @@ def _leaf_step(leaf, via, via_comment, level, loc):
         "kind": "relay" if traced else ("compare" if k == "compare" else "signal"),
         "group": group, "device": dev or None, "comment": n.get("comment"), "devices": devices,
         "need": need, "text": text, "hint": hint, "via": via, "viaComment": via_comment, "level": level, "where": loc,
-        "traced": traced,
+        "traced": traced, "detail": {"mode": "one", "items": [_reason_item(leaf)]},
     }
 
 
@@ -643,6 +681,7 @@ def build_check_steps(res, limit=MAX_STEPS):
                               "devices": sorted(needed_devices(e.get("tree")))[:6], "need": None, "level": 0,
                               "via": None, "viaComment": None, "where": loc,
                               "text": f"{tname}을(를) 끄는 RST 조건이 지금 성립 중입니다 ({describe(e['tree'])}).",
+                              "detail": {"mode": "all", "title": "끄는(RST) 조건 — 지금 모두 성립", "items": _node_items(e.get("tree"))},
                               "hint": "이 조건이 풀려야 다시 켜질 수 있습니다. 알람·정지 신호가 남아 있는지 확인하세요."})
                 any_blocked = True
                 continue
@@ -658,6 +697,8 @@ def build_check_steps(res, limit=MAX_STEPS):
                                   "comment": (u.get("node") or {}).get("comment"), "devices": [dev] if dev else [],
                                   "need": None, "level": level, "via": via, "viaComment": via_comment, "where": loc,
                                   "text": f"{describe(u['node'])} — 값을 읽지 못해 판정하지 못했습니다.",
+                                  "detail": {"mode": "one", "items": [{"dev": dev or None, "comment": (u.get("node") or {}).get("comment"),
+                                                                        "need": "", "now": "값 없음"}]},
                                   "hint": "수집기에서 이 주소를 수집하는지, 통신 상태를 확인하세요."})
                 continue
             if e.get("result") is not False:
@@ -674,6 +715,8 @@ def build_check_steps(res, limit=MAX_STEPS):
                                   "comment": None, "devices": devs, "need": None, "level": level, "via": via,
                                   "viaComment": via_comment, "where": loc,
                                   "text": "다음 중 하나라도 맞아야 합니다: " + " / ".join(opts),
+                                  "detail": {"mode": "any", "title": "다음 경로 중 하나만 맞으면 됩니다",
+                                             "options": [[_reason_item(x) for x in opt] for opt in r0["options"]]},
                                   "hint": "여러 경로 중 하나만 살아 있으면 됩니다. 평소 쓰는 경로(자동·수동 등)부터 확인하세요."})
                     continue
                 dev = str((r0.get("node") or {}).get("device") or "").upper()

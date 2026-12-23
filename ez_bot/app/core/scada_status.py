@@ -51,7 +51,7 @@ def get_scada_source(fac_code: str):
     try:
         rows = execute_query("""
             SELECT fs.src_db, s.source_kind, s.is_same_server, s.db_host, s.db_port, s.db_name, s.db_schema,
-                   s.db_type, s.cred_env_key, s.api_base_url, s.use_yn
+                   s.db_type, s.cred_env_key, s.api_base_url, s.use_yn, s.db_username, s.db_password
             FROM ez_bot_mes.bot_adm_fac_source fs
             LEFT JOIN ez_bot_mes.bot_adm_source s ON s.src_db = fs.src_db
             WHERE fs.fac_code = :fac_code AND fs.func_code = 'REALTIME' AND fs.use_yn = 'Y'
@@ -69,6 +69,7 @@ def get_scada_source(fac_code: str):
             "schema": r.get("db_schema") or (r["src_db"] if same else r.get("db_name")),
             "same_server": same, "db_host": r.get("db_host"), "db_port": r.get("db_port"),
             "db_name": r.get("db_name"), "db_type": r.get("db_type"), "cred_env_key": r.get("cred_env_key"),
+            "db_username": r.get("db_username"), "db_password": r.get("db_password"),   # 암호문 — source_secret 이 푼다
         }
     rows = execute_query("""
         SELECT poll_base_url, db_env_key
@@ -101,7 +102,8 @@ def _tbl(fac_code: str, table: str) -> str:
 
 
 def _source_db_url(source):
-    """출처의 DB 접속 URL — 계정은 .env({cred_env_key}_USERNAME/_PASSWORD). MariaDB/MySQL 만 지원"""
+    """출처의 DB 접속 URL — 계정은 화면에서 저장한 암호문(db_username/db_password), 없으면 .env({cred_env_key}_USERNAME/_PASSWORD).
+       MariaDB/MySQL 만 지원 (2026-12-22 source_secret)"""
     from urllib.parse import quote_plus
     if source.get("legacy"):
         return os.getenv(source.get("db_env_key") or "")
@@ -109,10 +111,10 @@ def _source_db_url(source):
     if db_type and not db_type.startswith("MARIADB"):
         print(f"[scada_status] 출처 {source.get('src_db')} 의 DB 종류({db_type})는 설비상태조회에서 아직 지원하지 않습니다.")
         return None
-    key = source.get("cred_env_key")
-    user, pw = os.getenv(f"{key}_USERNAME"), os.getenv(f"{key}_PASSWORD")
-    if not key or not user:
-        print(f"[scada_status] 출처 {source.get('src_db')} 의 계정이 .env 에 없습니다 ({key}_USERNAME/_PASSWORD).")
+    from app.core.source_secret import credentials
+    user, pw = credentials(source)
+    if not user:
+        print(f"[scada_status] 출처 {source.get('src_db')} 의 계정이 없습니다(시스템 설정 › 연동 출처에서 입력).")
         return None
     return (f"mysql+pymysql://{quote_plus(user)}:{quote_plus(pw or '')}@{source.get('db_host')}:"
             f"{source.get('db_port') or 3306}/{source.get('db_name') or source.get('schema')}?charset=utf8mb4")

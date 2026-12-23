@@ -1,5 +1,6 @@
 import { Children, Fragment, isValidElement, useEffect, useRef } from 'react';
 import { IconX } from '@tabler/icons-react';
+import useDragMove from '../../hooks/useDragMove';
 
 /** 지금 열려 있는 모달들(나중에 열린 것이 끝). Esc를 맨 위 모달에만 주려고 둔다. */
 const openStack = [];
@@ -31,18 +32,19 @@ function withoutCloseButtons(node) {
 /**
  * 공통 모달(등록/수정 폼 등).
  *
- * 배경을 눌러 닫을 때는 "누른 곳과 뗀 곳이 둘 다 배경"일 때만 닫는다. 입력칸에서 글자를
- * 드래그로 선택하다가 배경에서 마우스를 떼면 브라우저가 배경 클릭으로 처리해 모달이
- * 닫혀 버리던 문제를 ez_bot main.jsp에서 이렇게 고쳤고, 그 규칙을 그대로 가져왔다.
+ * 배경을 눌러도 닫히지 않는다(2026-12-22 사용자 요청). 닫기 버튼(우측 상단 X·우측 하단 닫기)과 Esc 로 닫는다.
  *
  * @param open     열림 여부(닫혀 있으면 아무것도 그리지 않는다 — 열 때마다 폼이 새로 그려진다)
  * @param footer   아래 버튼 영역(저장 등). 맨 오른쪽 '닫기'는 모달이 항상 붙이고,
  *                 여기 넣은 '취소'·'닫기' 버튼은 빠진다.
  * @param width    본문 너비(px). 기본 480 — ez_bot 모달 크기
- * @param busy     저장 중이면 배경 클릭·Esc로 닫히지 않는다
+ * @param busy     저장 중이면 Esc·닫기로 닫히지 않는다
  */
 export default function Modal({ open, title, onClose, footer, width = 480, busy = false, children }) {
-  const downOnBgRef = useRef(false);
+  // 제목줄을 끌어 옮긴다(2026-12-22). 열 때마다 가운데에서 시작, 제목줄 더블클릭으로 제자리.
+  const drag = useDragMove();
+  const { reset: resetDrag } = drag;
+  useEffect(() => { if (open) resetDrag(); }, [open, resetDrag]);
 
   // onClose는 보통 매 렌더 새로 만든 화살표 함수라, 의존성에 넣으면 렌더마다 스택 순서가 바뀐다.
   const latestRef = useRef({ onClose, busy });
@@ -68,16 +70,10 @@ export default function Modal({ open, title, onClose, footer, width = 480, busy 
   if (!open) return null;
 
   return (
-    <div
-      className="ui-modal-bg"
-      onMouseDown={(e) => { downOnBgRef.current = e.target === e.currentTarget; }}
-      onMouseUp={(e) => {
-        if (downOnBgRef.current && e.target === e.currentTarget && !busy) onClose?.();
-        downOnBgRef.current = false;
-      }}
-    >
-      <div className="ui-modal" style={{ width }} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="ui-modal-header">
+    // 2026-12-22: 배경을 눌러도 닫히지 않는다(사용자 요청) — 닫기 버튼·Esc 로만 닫는다
+    <div className="ui-modal-bg">
+      <div className="ui-modal" data-drag-box style={{ width, ...drag.style }} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="ui-modal-header" {...drag.handleProps} title="끌어서 옮기기 · 더블클릭하면 가운데로">
           <h3>{title}</h3>
           <button type="button" className="ui-modal-close" onClick={onClose} disabled={busy} aria-label="닫기">
             <IconX size={18} />

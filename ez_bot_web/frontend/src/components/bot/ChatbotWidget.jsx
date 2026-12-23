@@ -3,6 +3,7 @@ import pyApiInstance, { CHAT_UI_URL } from '../../api/bot/pyApiInstance';
 import { logoIconApi } from '../../api/bot/sysPyApi';
 import './ChatbotWidget.css';
 import useLogoIcon from '../../hooks/useLogoIcon';
+import useDragMove from '../../hooks/useDragMove';
 
 /**
  * 오른쪽 아래 플로팅 챗봇 — ez_bot의 chatbot-loader.js(main.jsp가 불러 쓰던 것)를 옮긴 것.
@@ -78,6 +79,11 @@ export default function ChatbotWidget({ userId = 'guest' }) {
   const [iconBroken, setIconBroken] = useState(false);
   const [iconImg, setIconImg] = useState(null);
   const [modal, setModal] = useState(null); // 확대창에 넘길 데이터
+  // 확대창은 안이 iframe 이라 잡을 곳이 없다 — 위에 얇은 제목줄을 두고 그걸 끌어 옮긴다 (2026-12-22)
+  const modalDrag = useDragMove();
+  const { reset: resetModalDrag } = modalDrag;
+  const modalOpen = !!modal;
+  useEffect(() => { if (modalOpen) resetModalDrag(); }, [modalOpen, resetModalDrag]);
   const modalRef = useRef(null);
   modalRef.current = modal;
   // 2026-12-16: 확대창 닫기(닫기·X·바깥 누르기) — PLC 입출력 모달이면 대화창에 알려 "지금 켜져 있는 신호" 목록을 다시 띄우게 한다
@@ -317,9 +323,17 @@ export default function ChatbotWidget({ userId = 'guest' }) {
       </div>
 
       {modal && (
-        <div className="ezbw-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
+        // 2026-12-22: 배경을 눌러도 닫히지 않는다(사용자 요청) — 제목줄의 닫기로 닫는다
+        <div className="ezbw-modal-overlay">
           {/* PLC 입출력(래더) 모달은 래더가 넓어서 더 크게 연다 */}
-          <div className={`ezbw-modal-box${modal.tableType === 'plc_io' ? ' is-wide' : ''}`}>
+          <div className={`ezbw-modal-box${modal.tableType === 'plc_io' ? ' is-wide' : ''}`} data-drag-box style={modalDrag.style}>
+            {/* 2026-12-22: PLC 입출력 창은 제목줄을 두지 않는다(사용자 요청 — 창 안에 자체 제목·닫기가 있음) */}
+            {modal.tableType !== 'plc_io' && (
+              <div className="ezbw-modal-bar" {...modalDrag.handleProps} title="끌어서 옮기기 · 더블클릭하면 가운데로">
+                <span>EZ BOT</span>
+                <button type="button" className="ezbw-modal-bar-close" onClick={closeModal}>닫기</button>
+              </div>
+            )}
             <iframe ref={modalFrameRef} title="EZ BOT 확대" src={`${CHAT_UI_URL}/?mode=modal&userId=${encodeURIComponent(userId)}&ui=modern`} />
           </div>
         </div>

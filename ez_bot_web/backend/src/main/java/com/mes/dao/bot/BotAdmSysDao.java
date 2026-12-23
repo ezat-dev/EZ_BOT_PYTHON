@@ -45,6 +45,15 @@ public class BotAdmSysDao {
         sqlSession.update(NS + "updateSource", param);
     }
 
+    /** 출처 키의 use_yn (없으면 null) — 삭제된 것까지 */
+    public String getSourceUseYn(Map<String, Object> param) {
+        return sqlSession.selectOne(NS + "getSourceUseYn", param);
+    }
+
+    public int restoreSource(Map<String, Object> param) {
+        return sqlSession.update(NS + "restoreSource", param);
+    }
+
     public void deleteSource(Map<String, Object> param) {
         sqlSession.update(NS + "deleteSource", param);
     }

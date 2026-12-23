@@ -65,7 +65,7 @@ def _engine(schema):
         from app.core.db_query import execute_query
         from app.core.scada_status import _source_db_url
         rows = execute_query("""
-            SELECT src_db, db_host, db_port, db_name, db_schema, db_type, cred_env_key
+            SELECT src_db, db_host, db_port, db_name, db_schema, db_type, cred_env_key, db_username, db_password
             FROM ez_bot_mes.bot_adm_source WHERE src_db = :s
         """, {"s": schema})
         if not rows:
@@ -73,7 +73,7 @@ def _engine(schema):
         r = dict(rows[0])
         url = _source_db_url({**r, "schema": r.get("db_schema") or schema})
         if not url:
-            raise BaseDataError(f"출처({schema})의 접속 정보를 만들 수 없습니다(.env 계정 확인).")
+            raise BaseDataError(f"출처({schema})의 접속 정보를 만들 수 없습니다(계정 확인).")
         eng = create_engine(url, pool_pre_ping=True, pool_recycle=1800, pool_size=3, max_overflow=2)
         _engines[schema] = eng
         return eng

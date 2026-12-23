@@ -275,7 +275,7 @@
 /* ===== 셀 — 위에 이름(코멘트 + 주소), 전선 높이에 기호/상태 =====
    표시 방식마다 이름 칸 높이가 달라 전선 높이(--ld-wy)를 따로 둔다. */
 .bot-root .ld-rung.ld-mode-symbol { --ld-name-h: 34px; --ld-wy: 48px; --ld-cell-w: 118px; }
-.bot-root .ld-rung.ld-mode-easy   { --ld-name-h: 34px; --ld-wy: 49px; --ld-cell-w: 136px; }
+.bot-root .ld-rung.ld-mode-easy   { --ld-name-h: 34px; --ld-wy: 49px; --ld-cell-w: 150px; }
 
 .bot-root .ld-cell {
   position: relative; flex-shrink: 0; width: var(--ld-cell-w);
@@ -363,7 +363,7 @@
 .bot-root .ld-mode-easy .ld-marker { width: 110px; }
 
 /* 출력(코일) */
-.bot-root .ld-coil { width: auto; min-width: 92px; max-width: 200px; padding: 2px 8px 8px; }
+.bot-root .ld-coil { width: auto; min-width: 92px; max-width: 300px; padding: 2px 8px 8px; }
 .bot-root .ld-coil .ld-name-main { color: var(--pl-txt); font-weight: 700; }
 .bot-root .ld-coil-sym {
   min-width: 36px; height: 24px; padding: 0 8px; display: flex; align-items: center; justify-content: center;
@@ -534,3 +534,7 @@
 .bot-root .ht-leaf.is-off { border-color: var(--pl-red); background: rgba(239, 68, 68, 0.07); }
 .bot-root .ht-leaf.is-off .ht-leaf-state { color: var(--pl-red-t); }
 .bot-root .ht-leaf.is-clickable { cursor: pointer; }
+
+/* 코일: 래더 조건 결과와 PLC 실제 값이 다를 때 (2026-12-22) — 아래 작은 줄을 주황으로 */
+.bot-root .ld-now.is-differ { color: var(--pl-amber-t); font-weight: 700; }
+.bot-root .ld-coil.is-differ .ld-coil-pill { outline: 2px dashed var(--pl-amber-t); outline-offset: 2px; }

@@ -43,6 +43,16 @@
         WHERE src_db = #{srcDb}
     </update>
 
+    <!-- ══ 출처 키 상태 — 삭제(use_yn='N')된 것까지 (2026-12-22: 다시 등록할 때 복구 안내) ══ -->
+    <select id="getSourceUseYn" parameterType="map" resultType="string">
+        SELECT use_yn FROM ez_bot_mes.bot_adm_source WHERE src_db = #{srcDb}
+    </select>
+
+    <!-- ══ 삭제했던 출처 복구 — 예전 설정(접속 정보·계정) 그대로 다시 사용 ══ -->
+    <update id="restoreSource" parameterType="map">
+        UPDATE ez_bot_mes.bot_adm_source SET use_yn = 'Y' WHERE src_db = #{srcDb} AND use_yn = 'N'
+    </update>
+
     <!-- ══ MES 소스 삭제 (soft delete) ══ -->
     <update id="deleteSource" parameterType="map">
         UPDATE ez_bot_mes.bot_adm_source SET use_yn = 'N' WHERE src_db = #{srcDb}
@@ -401,7 +411,8 @@
             source_kind    AS sourceKind,
             cred_env_key   AS credEnvKey,
             api_base_url   AS apiBaseUrl,
-            CASE WHEN db_password IS NOT NULL AND db_password &lt;&gt; '' THEN 'Y' ELSE 'N' END AS hasTablePassword
+            CASE WHEN db_password IS NOT NULL AND db_password &lt;&gt; '' THEN 'Y' ELSE 'N' END AS hasTablePassword,
+            db_username    AS dbUsernameEnc   <!-- 암호문 — 서비스가 계정 이름만 풀어 보여 준다 -->
         FROM ez_bot_mes.bot_adm_source
         WHERE use_yn = 'Y'
         ORDER BY sort_order, src_db
@@ -437,10 +448,13 @@
             db_schema   = NULLIF(#{dbSchema}, ''),
             cred_env_key = NULLIF(#{credEnvKey}, ''),
             api_base_url = NULLIF(#{apiBaseUrl}, '')
-            <!-- 2026-11-28: 계정·비밀번호는 표에 저장하지 않는다(.env 의 {cred_env_key}_USERNAME/_PASSWORD).
-                 키를 지정하면 예전에 표에 남은 값은 지운다. -->
-            <if test="credEnvKey != null and credEnvKey != ''">
-            , db_username = NULL, db_password = NULL
+            <!-- 2026-12-22: 계정·비밀번호는 화면에서 입력해 암호화(AES-256-GCM)해서 저장한다 — 서비스가 암호문만 넘긴다.
+                 setPass 가 없으면(비밀번호 칸을 비워 둠) 저장된 비밀번호를 그대로 둔다. -->
+            <if test="setUser != null and setUser">
+            , db_username = #{dbUsernameEnc}
+            </if>
+            <if test="setPass != null and setPass">
+            , db_password = #{dbPasswordEnc}
             </if>
         WHERE src_db = #{srcDb}
     </update>
