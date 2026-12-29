@@ -25,7 +25,15 @@ _applied = {}            # (설비, 파라미터 코드) → (simMin, simMax) �
 
 
 def enabled():
-    return str(os.getenv("SIM_RANGE_ALIGN", "1")).strip().lower() not in ("0", "n", "no", "off", "false")
+    if str(os.getenv("SIM_RANGE_ALIGN", "1")).strip().lower() in ("0", "n", "no", "off", "false"):
+        return False
+    # ✅ 2026-12-23: 시뮬레이터 값 고정 중(bot_adm_config SIM_VALUES_FROZEN='Y')이면 범위를 보내지 않는다 —
+    #    수집기는 범위를 바꾸면 그 주소의 고정을 풀어서, 8082 를 재시작할 때마다 온도값 고정이 풀렸다.
+    try:
+        from app.core.alarm_plan import get_config
+        return (get_config("SIM_VALUES_FROZEN", "N") or "N").upper() != "Y"
+    except Exception:  # noqa: BLE001
+        return True
 
 
 def _res(scale):

@@ -346,7 +346,7 @@ function TagPicker({ plcCode, alarm, taken, onClose, onPick }) {
 
   return (
     <Modal open title="지표 주소 고르기" onClose={onClose} width={760}
-      footer={<button type="button" className="ui-btn ui-btn-primary" onClick={() => onPick(picked)} disabled={!picked.length}>{picked.length ? `${picked.length}개 넣기` : '넣기'}</button>}>
+      footer={<button type="button" className="ui-btn ui-btn-primary" onClick={() => onPick(picked)} disabled={!picked.length}>{picked.length ? `${picked.length}개 적용` : '적용'}</button>}>
       <div className="aa-pick-bar">
         <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="종류">
           <option value="">워드 + 비트</option>

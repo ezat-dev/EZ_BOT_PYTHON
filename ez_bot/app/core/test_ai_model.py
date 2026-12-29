@@ -319,3 +319,197 @@ class EngineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PredKindTest(unittest.TestCase):
+    """통합 요청서 2단계 A — 예측 종류 틀 (A2~A6)"""
+
+    def test_registry(self):
+        from app.core import ai_pred_kinds as K
+        self.assertEqual(K.get(None).code, "EVENT")                       # 비어 있으면(예전 모델) 문제 발생 예측
+        self.assertEqual(K.get(" event ").code, "EVENT")
+        self.assertIsNone(K.get("NOPE"))
+        self.assertTrue(K.get("VALUE").available)                         # 12-29 파트 4 — 값 예측 구현(부스팅만)
+        self.assertEqual([(x["code"], x["available"], x["algos"]) for x in K.spec()],
+                         [("EVENT", True, ["ISOLATION", "RANDOM", "BOOSTING"]), ("VALUE", True, ["BOOSTING"])])
+        self.assertEqual(st.defaults("BOOSTING")["predKindDefault"], "EVENT")
+
+    def test_validate_create(self):
+        clean, err = check(body(algoType="BOOSTING"))
+        self.assertEqual((err, clean["predKind"]), ({}, "EVENT"))           # 안 보내면 문제 발생 예측
+        self.assertEqual(check(body(algoType="BOOSTING", predKind="EVENT"))[0]["predKind"], "EVENT")
+        err = check(body(algoType="BOOSTING", predKind="VALUE"))[1]              # 값 예측: 제품 대상이라 온도 존은 거부
+        self.assertNotIn("predKind", err)
+        self.assertIn("targetId", err)
+        self.assertIn("부스팅", check(body(algoType="RANDOM", predKind="VALUE"))[1]["predKind"])
+        self.assertIn("predKind", check(body(algoType="BOOSTING", predKind="XX"))[1])
+
+    def test_locked_on_update(self):                                         # A4
+        ex = {"modelId": 3, "algoType": "BOOSTING", "predKind": "EVENT"}
+        clean, err = check(body(algoType="BOOSTING"), mode="update", existing=ex)
+        self.assertEqual((err, clean["predKind"]), ({}, "EVENT"))
+        self.assertIn("predKind", check(body(algoType="BOOSTING", predKind="VALUE"), mode="update", existing=ex)[1])
+        clean, err = check(body(algoType="BOOSTING"), mode="update", existing={"modelId": 4, "algoType": "BOOSTING"})
+        self.assertEqual(clean["predKind"], "EVENT")                        # 컬럼 생기기 전 모델
+
+    def test_engine_same_result_with_or_without_kind(self):                  # A5
+        t = EngineTest()
+        outs = []
+        for pk in (None, "EVENT"):
+            pv, sv, adj, sp, alarms = t._series(120)
+            rows = eng.build_hourly(pv, sv, adj, sp, alarms)
+            c = {"algo": "BOOSTING", "params": st.clean_params("BOOSTING", {})[0], "thresholds": [],
+                 "features": ["DEV_MEAN", "DEV_STD", "ADJ_DIFF"], "state": "HOLD",
+                 "trainFrom": datetime(2026, 12, 14), "trainTo": datetime(2026, 12, 17),
+                 "testFrom": datetime(2026, 12, 17), "testTo": datetime(2026, 12, 19), "labelHours": 1, "minAlarms": 1}
+            if pk:
+                c["predKind"] = pk
+            outs.append(eng.run_on_rows(c, rows, alarms))
+        self.assertEqual(outs[0], outs[1])
+        self.assertEqual(outs[0]["predKind"], "EVENT")
+
+    def test_engine_rejects_value_kind(self):
+        with self.assertRaises(eng.EngineError) as cm:     # 값 예측은 시간 행 테스트 실행을 쓰지 않는다
+            eng.run_on_rows({"algo": "BOOSTING", "features": ["DEV_MEAN"], "predKind": "VALUE"}, [], [])
+        self.assertIn("값 예측", cm.exception.message)
+
+    def test_kind_branches_stay_in_kind_module(self):                        # A6
+        import inspect
+        from app.core import ai_model_train as tr, ai_model_runner as rn
+        for mod in (eng, st, tr, rn):
+            src = inspect.getsource(mod)
+            for bad in ('== "EVENT"', "== 'EVENT'", '== "VALUE"', "== 'VALUE'"):
+                self.assertNotIn(bad, src, mod.__name__)
+
+
+class CheckTrainableTest(unittest.TestCase):
+    """통합 요청서 3단계 B-3 — 저장 전 학습 가능 여부 점검 (B11~B18 중 서버 쪽)"""
+
+    @staticmethod
+    def _rows(alarm_hours, n=240, state="HOLD"):
+        t0 = datetime(2026, 12, 1)
+        return [{"hour": t0 + timedelta(hours=i), "state": state, "DEV_MEAN": 0.1, "DEV_STD": 0.2, "DEV_SLOPE": 0.0,
+                 "alarmCount": 1 if i in alarm_hours else 0} for i in range(n)]
+
+    def _body(self, **kw):
+        b = {"algoType": "BOOSTING", "predKind": "EVENT", "targetId": "F:Z1", "stateCond": "HOLD",
+             "eventTypes": ["PLC_ALARM"], "horizonDays": 1, "features": ["DEV_MEAN", "DEV_STD", "DEV_SLOPE"],
+             "trainScope": {"train_window_type": "all", "min_train_rows": 200, "min_events": 5}}
+        b.update(kw)
+        return b
+
+    def _run(self, body, rows, delay=0.0):
+        import asyncio
+        from unittest import mock
+        eng._check_cache.clear()
+        master = [{"code": c, "collected": True} for c in ("DEV_MEAN", "DEV_STD", "DEV_SLOPE")]
+        async def targets(*_a, **_k):
+            return [{"targetId": "F:Z1"}]
+        async def load(*_a, **_k):
+            if delay:
+                await asyncio.sleep(delay)
+            return [dict(r) for r in rows], {}, []
+        with mock.patch.object(st, "feature_master", return_value=master), \
+             mock.patch.object(st, "targets", targets), mock.patch.object(eng, "load_rows", load):
+            return asyncio.run(eng.check_trainable(body, now=datetime(2026, 12, 11)))
+
+    def test_count_events_merges_consecutive_hours(self):                    # B14
+        rows = self._rows({3, 4, 5, 10, 20, 21})
+        self.assertEqual(eng.count_events(rows), 3)                          # 3~5시 = 1건, 10시, 20~21시 = 1건
+        self.assertEqual(eng.count_events([]), 0)
+        # 중간 시간이 빠져(정지 등) 두 시간 넘게 떨어지면 다른 건
+        gap = [r for r in self._rows({3, 5}) if r["hour"].hour != 4]
+        self.assertEqual(eng.count_events(gap), 2)
+
+    def test_verdicts(self):                                                 # B11·B12·B13
+        many = {i * 10 for i in range(8)}                                    # 떨어진 알람 8건
+        r = self._run(self._body(), self._rows(many))
+        # 12-28: 마지막 예측 기간(1일 = 24시간)은 정답을 몰라 학습과 같게 뺀다 → 240 - 24
+        self.assertEqual((r["verdict"], r["rows"], r["events"], r["minRows"], r["minEvents"]), ("OK", 216, 8, 200, 5))
+        r = self._run(self._body(), self._rows({1, 2, 3, 50}))
+        self.assertEqual((r["verdict"], r["events"]), ("LACK_EVENTS", 2))
+        r = self._run(self._body(), self._rows(many, n=120))
+        self.assertEqual((r["verdict"], r["rows"], r["minRows"]), ("LACK_ROWS", 120, 200))
+        # 기준 숫자는 화면 설정값을 따른다
+        r = self._run(self._body(trainScope={"train_window_type": "all", "min_train_rows": 100, "min_events": 2}),
+                      self._rows({1, 2, 3, 50}, n=120))
+        self.assertEqual(r["verdict"], "OK")
+
+    def test_usable_rows_same_as_training(self):
+        rows = self._rows({1}, n=30) + self._rows(set(), n=5, state="RISE")
+        rows[0]["state"] = "STOP"
+        rows[1]["restart"] = True
+        rows[2]["DEV_STD"] = None
+        self.assertEqual(len(eng.usable_rows(rows, "HOLD", ["DEV_MEAN", "DEV_STD"])), 27)
+
+    def test_timeout_is_unknown(self):                                       # B16
+        from unittest import mock
+        with mock.patch.object(eng, "CHECK_TIMEOUT_SEC", 0.05):
+            r = self._run(self._body(), self._rows({1}), delay=0.5)
+        self.assertEqual(r["verdict"], "UNKNOWN")
+        self.assertNotIn("rows", r)
+
+    def test_collector_error_is_unknown_without_details(self):               # B16
+        import asyncio
+        from unittest import mock
+        eng._check_cache.clear()
+        async def targets(*_a, **_k):
+            return [{"targetId": "F:Z1"}]
+        async def boom(*_a, **_k):
+            raise RuntimeError("http://10.0.0.1/secret SELECT * FROM x")
+        with mock.patch.object(st, "feature_master", return_value=[{"code": "DEV_MEAN", "collected": True}]), \
+             mock.patch.object(st, "targets", targets), mock.patch.object(eng, "load_rows", boom), \
+             self.assertLogs("ai_models", level="ERROR"):
+            r = asyncio.run(eng.check_trainable(self._body(features=["DEV_MEAN"])))
+        self.assertEqual(r, {"verdict": "UNKNOWN", "reason": "error"})
+
+    def test_required_inputs(self):                                          # B17 (서버도 거부)
+        for kw, field in (({"features": []}, "features"), ({"eventTypes": []}, "eventTypes")):
+            with self.assertRaises(eng.EngineError) as cm:
+                self._run(self._body(**kw), self._rows(set()))
+            self.assertIn(field, cm.exception.fields)
+        with self.assertRaises(eng.EngineError) as cm:
+            self._run(self._body(targetId="X:Y"), self._rows(set()))
+        self.assertIn("targetId", cm.exception.fields)
+        with self.assertRaises(eng.EngineError):
+            self._run(self._body(predKind="VALUE"), self._rows(set()))
+
+    def test_cache(self):
+        import asyncio
+        from unittest import mock
+        calls = []
+        async def targets(*_a, **_k):
+            return [{"targetId": "F:Z1"}]
+        async def load(*_a, **_k):
+            calls.append(1)
+            return self._rows({1}), {}, []
+        eng._check_cache.clear()
+        with mock.patch.object(st, "feature_master", return_value=[{"code": c, "collected": True} for c in ("DEV_MEAN", "DEV_STD", "DEV_SLOPE")]), \
+             mock.patch.object(st, "targets", targets), mock.patch.object(eng, "load_rows", load):
+            a = asyncio.run(eng.check_trainable(self._body()))
+            b = asyncio.run(eng.check_trainable(self._body()))
+            c = asyncio.run(eng.check_trainable(self._body(stateCond="RISE")))
+        self.assertEqual((a["cached"], b["cached"], c["cached"], len(calls)), (False, True, False, 2))
+
+    def test_range(self):
+        now = datetime(2026, 12, 28, 13, 40)
+        self.assertEqual(eng.check_range({"train_window_type": "all"}, now),
+                         (datetime(2026, 9, 29, 13), datetime(2026, 12, 28, 13)))          # 전체 = 최근 90일까지
+        self.assertEqual(eng.check_range({"train_window_type": "recent_days", "train_window_days": 7}, now)[0],
+                         datetime(2026, 12, 21, 13))
+        self.assertEqual(eng.check_range({"train_window_type": "since_date", "train_since_date": "2026-12-01"}, now)[0],
+                         datetime(2026, 12, 1))
+        self.assertEqual(eng.check_range({"train_window_type": "since_date", "train_since_date": "2020-01-01"}, now)[0],
+                         datetime(2026, 9, 29, 13))
+
+    def test_read_only(self):                                                # B18 — 점검 경로에 쓰기 없음
+        import inspect
+        src = "".join(inspect.getsource(f) for f in (eng.check_trainable, eng._check, eng._clean_check, eng.check_range,
+                                                       eng.count_events, eng.usable_rows, eng.load_rows, eng._alarms))
+        for word in ("INSERT", "UPDATE ", "DELETE", "execute_write", "_tx(", "commit"):
+            self.assertNotIn(word, src)
+
+    def test_value_kind_trainable(self):                # 12-29 파트 4 — 값 예측은 배치 수 기준
+        from app.core import ai_pred_kinds as K
+        self.assertEqual(K.get("VALUE").trainable({"minRows": 2}, [1])["verdict"], "LACK_ROWS")
+        self.assertEqual(K.get("VALUE").trainable({"minRows": 2}, [1, 2])["verdict"], "OK")

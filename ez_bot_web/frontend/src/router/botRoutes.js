@@ -35,6 +35,13 @@ import AiModelIsolationPage from '../pages/bot/AiModelIsolationPage';
 import AiModelRandomPage from '../pages/bot/AiModelRandomPage';
 import AiModelBoostingPage from '../pages/bot/AiModelBoostingPage';
 import AiAlarmAddrPage from '../pages/bot/AiAlarmAddrPage';
+import DetRulePage from '../pages/bot/DetRulePage';
+import DetTrendPage from '../pages/bot/DetTrendPage';
+import DetIsolationPage from '../pages/bot/DetIsolationPage';
+import DetMonitorPage from '../pages/bot/DetMonitorPage';
+import DetPatternRunPage from '../pages/bot/DetPatternRunPage';
+import DetDowntimePage from '../pages/bot/DetDowntimePage';
+import DetEventPage from '../pages/bot/DetEventPage';
 
 // EZ BOT 관리 포털(BotLayout) 하위 화면.
 // 경로와 권한은 constants/botMenu.js 한곳에서 오고, 여기서는 화면 key → 컴포넌트만 정한다.
@@ -71,6 +78,13 @@ const PAGES = {
   ai_random: AiModelRandomPage,
   ai_boosting: AiModelBoostingPage,
   ai_alarm_addr: AiAlarmAddrPage,
+  det_rule: DetRulePage,
+  det_trend: DetTrendPage,
+  det_isolation: DetIsolationPage,
+  det_monitor: DetMonitorPage,
+  det_event: DetEventPage,
+  det_pattern_run: DetPatternRunPage,
+  det_downtime: DetDowntimePage,
   plc_alarm_rule: PlcAlarmRulePage,
   plc_alarm_plan: PlcAlarmPlanPage,
   mst_plc_facility: MstPlcFacilityPage,

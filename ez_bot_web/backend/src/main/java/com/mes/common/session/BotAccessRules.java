@@ -71,6 +71,10 @@ public final class BotAccessRules {
         rule("/bot/adm/plc/alarmTest", false, "sidebar.plc_alarm_plan"),
         // 추론모델관리(격리/랜덤/부스팅) — 컨트롤러가 로그인·권한을 다시 확인한다 (2026-12-21)
         rule("/bot/adm/ai/model", false, "sidebar.ai_model"),
+        // 감지 모델(규칙/추세/격리) 운영 — 같은 권한 키, 컨트롤러가 로그인·권한을 다시 확인한다 (2026-12-23)
+        rule("/bot/adm/det", false, "sidebar.ai_model"),
+        // 비가동 이력(2026-12-29 파트 5) — 모델 관리와 따로 입력 권한, 컨트롤러가 로그인·권한을 다시 확인한다
+        rule("/bot/adm/downtime", false, "sidebar.det_downtime"),
         rule("/bot/adm/plc", true, "sidebar.plc_ladder", "sidebar.plc_manage", "sidebar.plc_instruction"),
         rule("/bot/sys/schemaColumnComment", true, "sidebar.sys_schema_comment"),
         rule("/bot/sys/schema", true, "sidebar.sys_schema", "sidebar.sys_schema_comment")

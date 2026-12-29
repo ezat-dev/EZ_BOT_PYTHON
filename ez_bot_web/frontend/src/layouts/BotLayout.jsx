@@ -237,7 +237,7 @@ export default function BotLayout() {
   // 권한 응답 전에는 메뉴를 그리지 않는다 — 다 보였다가 사라지는 깜빡임을 막는다.
   const groups = me
     ? BOT_MENU_GROUPS
-      .map((g) => ({ ...g, items: g.items.filter(canViewMenu) }))
+      .map((g) => ({ ...g, items: g.items.filter((it) => !it.hidden && canViewMenu(it)) }))
       .filter((g) => g.items.length > 0)
     : [];
 

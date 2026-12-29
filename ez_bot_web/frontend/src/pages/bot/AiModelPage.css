@@ -49,6 +49,22 @@
 .aim-ptable tr.is-off th, .aim-ptable tr.is-off td { color: #8a8f94; }
 .aim-note { margin-top: 6px; font-size: 12px; line-height: 1.5; color: #1f2328; border-left: 3px solid #3f4a52; padding: 2px 0 2px 8px; }
 
+.aim-adv-head { display: flex; align-items: center; gap: 10px; }
+.aim-adv-state { font-size: 12px; color: #111; border: 1px solid #6b7075; padding: 1px 8px; background: #fff; }
+.aim-check { margin-right: auto; align-self: center; font-size: 13px; color: #111; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.aim-check b { white-space: nowrap; }
+.aim-check-v { font-weight: 600; }
+.aim-usage { margin-top: 10px; }
+.aim-usage-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; font-size: 13px; color: #111; }
+.aim-usage-title span { font-size: 12px; color: #333; }
+.aim-usage tbody tr.aim-usage-row { cursor: pointer; }
+.aim-usage tbody tr.is-sel td { background: #eef1f6; }
+.aim-usage td.is-num { text-align: right; }
+.aim-bins { margin: 4px 0 6px 18px; width: auto !important; }
+.aim-bins th, .aim-bins td { padding: 3px 10px !important; }
+.aim-ver tbody tr { cursor: pointer; }
+.aim-ver tbody tr.is-sel td { background: #eef1f6; }
+.aim-pred { margin-top: 6px; font-size: 13px; color: #111; }
 .aim-empty { font-size: 12px; color: #333; padding: 4px 0; }
 .aim-table { width: 100%; font-size: 12px; }
 .aim-table thead th, .aim-table tbody th { background: var(--hd, #3f4a52); color: var(--hd-t, #fff); border-color: var(--hd-line, #3f4a52); }
@@ -114,22 +130,41 @@
 .aim-fdesc { position: relative; cursor: default; }
 .aim-fdesc-t { border-bottom: 1px dotted #8a8f94; cursor: pointer; }
 .aim-fdesc-hint { margin-right: 6px; font-size: 11px; color: #222; border: 1px solid #c9cdd2; border-radius: 2px; padding: 0 4px; background: #fff; cursor: pointer; }
-.aim-dg-pop { position: fixed; z-index: 3000; background: #fff; border: 1px solid #8a8f94; border-radius: 2px; padding: 10px 12px; width: 536px; cursor: default; text-align: left; font-weight: normal; }
-.aim-dg-title { font-weight: 700; font-size: 12px; margin-bottom: 6px; color: #222; }
-.aim-dg-row { display: flex; align-items: flex-start; gap: 4px; }
-.aim-dg-cell { display: flex; flex-direction: column; align-items: center; }
-.aim-dg-head { font-size: 11px; font-weight: 700; margin-bottom: 3px; }
-.aim-dg-head.is-ok { color: #2c6e74; }
-.aim-dg-head.is-warn { color: #b42318; }
-.aim-dg-head.is-info { color: #6b7280; }
-.aim-dg-cnote { font-size: 11px; color: #444; text-align: center; width: 150px; line-height: 1.35; margin-top: 2px; min-height: 30px; }
-.aim-dg-value { font-size: 12px; font-weight: 700; margin-top: 3px; color: #222; }
-.aim-dg-arrow { font-size: 14px; color: #555; padding: 0 1px; align-self: center; margin-top: -40px; }
-.aim-dg-how { margin-top: 8px; font-size: 12px; color: #222; line-height: 1.5; white-space: normal; }
-.aim-dg-legend { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; color: #555; }
-.aim-dg-legend i { display: inline-block; width: 14px; height: 0; margin-right: 4px; vertical-align: middle; }
-.aim-dg-legend i.is-pv { border-top: 2px solid #2c6e74; }
-.aim-dg-legend i.is-sv { border-top: 2px dashed #6b7280; }
-.aim-dg-legend i.is-area { height: 8px; background: rgba(44,110,116,.14); }
-.aim-dg-note { margin-top: 4px; font-size: 11px; color: #777; }
-.aim-dg-close { display: flex; justify-content: flex-end; margin-top: 6px; }
+/* 12-23 표 크기 고정 — 행 수에 따라 늘었다 줄었다 하지 않고, 넘치면 그 안에서 스크롤 */
+.aim-fixbox { overflow: auto; border: 1px solid #e1e4e8; }
+.aim-fixbox .aim-table { margin: 0 !important; }
+.aim-fixbox thead th { position: sticky; top: 0; z-index: 1; }
+.aim-box-s { height: 150px; }
+.aim-box-m { height: 240px; }
+.aim-box-l { height: 300px; }
+.aim-rule { align-self: center; font-size: 12px; color: #111; max-width: 520px; line-height: 1.5; }
+
+/* 운영 예측(12-28 후속 3) */
+.aim-alertcnt { margin-top: 8px; }
+.aim-ver-acts { display: inline-flex; gap: 4px; }
+.aim-oper-head { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 6px; font-size: 13px; }
+.aim-oper-head b { margin-right: 6px; color: #444; }
+.aim-oper-t td { white-space: nowrap; }
+.aim-oper-t td.aim-audit { white-space: normal; }
+
+/* 값 예측(2026-12-29 파트 4 단계 5a) — 읽기 전용 값, 지표 선택 줄 */
+.aim-ro { font-size: 13px; color: #111; padding: 5px 0; line-height: 1.5; }
+.aim-vf-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+.aim-vf-bar > span:first-child { margin-right: auto; }
+
+/* 값 예측 시험 결과(12-29 파트 4 5c) — 표 중심, 그래프 없음 */
+.aim-vtest .aim-kv th { text-align: left; }
+.aim-vtest .aim-kv td { text-align: left; }
+.aim-sub { margin: 12px 0 6px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.ui-theme .ui-grid-table.aim-wrap td, .ui-theme .aim-vtest .ui-grid-table.aim-kv td { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; }
+/* 6단계 A — 추천 표시(검정 글씨·흰 바탕, 색 없음) */
+.aim-rec { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #8a8f94; border-radius: 2px; font-size: 11px; color: #111; background: #fff; line-height: 16px; vertical-align: 1px; }
+
+/* 부스팅 테스트 실행 결과(12-29 6단계 B) — 이전 → 현재 비교, 표만 */
+.aim-btest .aim-cmp { margin-bottom: 8px; }
+.ui-theme .aim-btest .ui-grid-table.aim-cmp td { white-space: normal; overflow: visible; text-overflow: clip; }
+.aim-btest .aim-cmp-diff { font-weight: 600; }
+.aim-cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aim-cmp-cap { font-weight: 600; margin: 2px 0 4px; }
+.ui-theme .aim-cmp-grid .ui-grid-table th { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+.aim-th-exp { margin-top: 4px; font-size: 12px; color: #333; line-height: 1.4; }

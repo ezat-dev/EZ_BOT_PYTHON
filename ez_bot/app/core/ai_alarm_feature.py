@@ -177,6 +177,16 @@ async def _collector(plc) -> tuple:
     return alarms, tags
 
 
+def _name(addr, tag, com) -> Optional[str]:
+    """주소 이름 — 래더 코멘트 우선, 없으면 수집기 태그 이름(주소와 같으면 없음)
+       (2026-12-23 수정: 이 함수가 빠져 있어 주소 고르기·상세가 NameError 로 실패했다)"""
+    c = str((com or {}).get(str(addr).upper()) or "").strip()
+    if c:
+        return c
+    n = str((tag or {}).get("name") or "").strip()
+    return n if n and n.upper() != str(addr).upper() else None
+
+
 def _saved(plc_code, alarm=None) -> list:
     sql = """SELECT alarm_tag, alarm_nm, address, addr_kind, agg_method, agg_window, note, sort_no, updated_by, updated_at
              FROM ez_bot_mes.bot_ai_alarm_feature WHERE plc_code = :p""" + (" AND alarm_tag = :a" if alarm else "") + \

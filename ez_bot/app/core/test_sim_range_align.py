@@ -1,6 +1,7 @@
 """시뮬레이터 샘플 범위를 기준 가운데로 (sim_range_align, 2026-12-08) — 수집기 없이"""
 import asyncio
 import unittest
+from unittest import mock
 
 from app.core import sim_range_align as sra
 
@@ -39,7 +40,9 @@ class AlignTest(unittest.TestCase):
         async def save(body):
             saved.append(body)
 
-        out = asyncio.run(sra.align("BATCH-01", specs, points=points, sim_ids={3}, save=save, applied=applied))
+        # 개발 DB 의 SIM_VALUES_FROZEN 과 상관없이 정렬 동작만 본다
+        with mock.patch.object(sra, "enabled", return_value=True):
+            out = asyncio.run(sra.align("BATCH-01", specs, points=points, sim_ids={3}, save=save, applied=applied))
         return out, saved
 
     def test_only_simulator_points_and_once(self):
@@ -65,3 +68,11 @@ class AlignTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FrozenTest(unittest.TestCase):
+    def test_frozen_config_disables(self):
+        with mock.patch("app.core.alarm_plan.get_config", return_value="Y"):
+            self.assertFalse(sra.enabled())
+        with mock.patch("app.core.alarm_plan.get_config", return_value="N"):
+            self.assertTrue(sra.enabled())

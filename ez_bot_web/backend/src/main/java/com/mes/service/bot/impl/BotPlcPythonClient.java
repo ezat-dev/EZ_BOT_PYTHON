@@ -45,6 +45,7 @@ public class BotPlcPythonClient {
     };
 
     private final RestClient restClient;
+    private final RestClient longClient;   // 오래 걸리는 계산(부스팅 테스트 실행, 2026-12-29) — Python 제한 60초 + 여유
     private final String token;
 
     public BotPlcPythonClient(@Value("${ezbot-python.base-url}") String baseUrl,
@@ -60,6 +61,12 @@ public class BotPlcPythonClient {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl.replaceAll("/+$", ""))
                 .requestFactory(factory)
+                .build();
+        JdkClientHttpRequestFactory longFactory = new JdkClientHttpRequestFactory(http);
+        longFactory.setReadTimeout(Duration.ofSeconds(75));
+        this.longClient = RestClient.builder()
+                .baseUrl(baseUrl.replaceAll("/+$", ""))
+                .requestFactory(longFactory)
                 .build();
         this.token = token == null ? "" : token.trim();
         if (this.token.isEmpty()) {
@@ -201,6 +208,24 @@ public class BotPlcPythonClient {
         }
         try {
             return restClient.post()
+                    .uri(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("X-EZBOT-Internal-Token", token)
+                    .header("X-EZBOT-User", URLEncoder.encode(loginId == null ? "" : loginId, StandardCharsets.UTF_8))
+                    .body(body)
+                    .exchange((req, res) -> new Result(res.getStatusCode().value(), readBody(res)));
+        } catch (RestClientException e) {
+            throw new UnavailableException("Python 호출 실패: " + e.getMessage(), e);
+        }
+    }
+
+    /** postJson 과 같고 응답을 75초까지 기다린다(테스트 실행 — Python 쪽 제한 시간 60초) */
+    public Result postJsonLong(String path, Map<String, ?> body, String loginId) {
+        if (token.isEmpty()) {
+            throw new UnavailableException("PLC_INTERNAL_TOKEN 미설정", null);
+        }
+        try {
+            return longClient.post()
                     .uri(path)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("X-EZBOT-Internal-Token", token)

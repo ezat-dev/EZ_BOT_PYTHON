@@ -1,0 +1,227 @@
+/* 감지 모델 화면 (2026-12-23) — 기존 관리자 화면 스타일. 그라데이션·그림자·애니메이션·장식 없음.
+   표 머리글은 공통 --hd(차콜)+흰 글씨. 색은 단계 구분에만 최소한으로, 글자로도 표시한다. */
+.det-sub { font-weight: normal; color: #333; font-size: 12px; }
+.det-err { color: #b42318; font-size: 11px; margin-top: 3px; white-space: normal; }
+.det-empty { color: #555; text-align: center !important; padding: 14px 8px !important; font-size: 12px; }
+.det-empty-line { font-size: 12px; color: #333; padding: 4px 0; }
+.det-note { margin: 6px 0; font-size: 12px; line-height: 1.55; color: #1f2328; border-left: 3px solid #3f4a52; padding: 2px 0 2px 8px; }
+.det-warn { margin: 6px 0; font-size: 12px; line-height: 1.55; color: #7a4b00; border-left: 3px solid #b7791f; padding: 2px 0 2px 8px; }
+
+.det-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: inherit; }
+.det-table th, .det-table td { border: 1px solid var(--line, #d6d9de); padding: 5px 7px; text-align: left; vertical-align: middle; color: #1f2328; }
+.det-table thead th, .det-table tbody th { background: var(--hd, #3f4a52); color: var(--hd-t, #fff); border-color: var(--hd-line, #3f4a52);
+  font-weight: bold; text-align: center; white-space: nowrap; }
+.det-table thead th { position: sticky; top: 0; z-index: 1; }
+.det-table td.c, .det-table .c { text-align: center; white-space: nowrap; }
+.det-table td.num { text-align: right; white-space: nowrap; }
+.det-table tr.det-click { cursor: pointer; }
+.det-table tr.det-click:hover { background: #f6f7f8; }
+.det-table tr.is-err { background: #fdecea; }
+.det-addr { font-family: Consolas, monospace; text-align: center !important; white-space: nowrap; }
+.det-ell { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.det-wrap { white-space: normal; word-break: break-all; line-height: 1.45; }
+.det-edit select, .det-edit input { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 12px; padding: 3px 5px;
+  border: 1px solid var(--line, #d6d9de); border-radius: 2px; color: #222; background: #fff; }
+.det-edit td { padding: 4px 5px; }
+.det-dist th, .det-dist td { font-size: 11px; padding: 4px 4px; }
+
+/* 단계 — 글자 + 최소한의 색 */
+.det-lv { display: inline-block; min-width: 44px; padding: 1px 6px; border: 1px solid #c9ced4; border-radius: 2px; background: #fff;
+  font-size: 11px; font-weight: bold; color: #222; text-align: center; }
+.det-lv-OBSERVE { border-color: #8a8f94; }
+.det-lv-CAUTION { border-color: #b7791f; color: #7a4b00; background: #fdf6e7; }
+.det-lv-WARNING { border-color: #b42318; color: #b42318; background: #fdecea; }
+.det-lv-NODATA, .det-lv-SKIP { color: #555; border-style: dashed; }
+
+/* 등록 모달 — 구역마다 왼쪽 이름·설명, 오른쪽 입력 */
+/* 모달 전체는 스크롤하지 않는다 — 지표·조건표처럼 늘어나는 표만 그 안에서 스크롤(det-grow + det-tscroll, 12-23 요청) */
+.det-form { display: flex; flex-direction: column; max-height: calc(90vh - 180px); overflow-y: auto; }   /* auto 는 아주 작은 화면에서 잘리지 않게 하는 마지막 장치 */
+/* 12-24 fit 모달(모달 전체 스크롤 없음) — 등록 폼은 남은 높이를 다 쓰고, 지표·조건표 표가 줄어든다 */
+.ui-modal-fit > .det-form { flex: 1 1 auto; min-height: 0; max-height: none; overflow: hidden; }
+.ui-modal-fit .det-block.det-grow { flex: 1 1 auto; min-height: 120px; }
+.ui-modal-fit .det-grow .det-block-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ui-modal-fit .det-grow .det-tscroll.det-h-ind { flex: 1 1 236px; height: auto; min-height: 76px; }
+.ui-modal-fit .det-grow .det-tscroll.det-h-cond { flex: 1 1 176px; height: auto; min-height: 76px; }
+/* 결과·이력, 평소 기간·학습 — 표 상자가 원래 높이 비율대로 줄어든다 */
+.ui-modal-fit > .det-scroll.det-box-m { flex: 1 1 250px; height: auto; min-height: 76px; }
+.ui-modal-fit > .det-scroll.det-box-s { flex: 1 1 150px; height: auto; min-height: 76px; }
+/* 12-23 배치: 위 기본(한 줄) · 아래 왼쪽(상태·방식 설정·알림 기준) / 오른쪽(지표·조건표). 설명은 구역 이름 옆 ? */
+.det-block { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid #e1e4e8; flex: none; min-width: 0; }
+.det-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 22px; flex: 1 1 auto; min-height: 0; }
+.det-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow-y: auto; }
+
+.det-col > .det-block:last-child { border-bottom: 0; }
+.det-bh { display: flex; align-items: center; gap: 6px; }
+.det-bh b { font-size: 14px; color: #111; }
+.det-help-btn { width: 18px; height: 18px; padding: 0; border: 1px solid #6b7075; border-radius: 50%; background: #fff; color: #222;
+  font-size: 11px; font-weight: bold; line-height: 16px; cursor: pointer; font-family: inherit; }
+.det-help-btn[aria-expanded='true'] { background: #3f4a52; color: #fff; border-color: #3f4a52; }
+.det-help-pop { position: fixed; z-index: 3000; width: 380px; max-height: 60vh; overflow-y: auto; background: #fff; border: 1px solid #6b7075;
+  padding: 10px 12px; font-size: 12px; line-height: 1.55; color: #222; }
+.det-help-sm { width: 15px; height: 15px; font-size: 10px; line-height: 13px; margin-left: 4px; vertical-align: 1px; flex: none; }
+.det-help-tip { width: 320px; white-space: normal; font-weight: normal; }
+.det-lab { display: inline-flex; align-items: center; }
+th .det-help-sm { border-color: #fff; }
+.det-help-title { font-weight: bold; color: #111; margin-bottom: 2px; }
+.det-help-pop ol { margin: 0; padding-left: 18px; }
+.det-block.det-grow { flex: 1 1 auto; min-height: 150px; }
+.det-block.det-grow .det-block-body { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+/* 표 높이 고정 — 행이 많아지면 표 안에서만 스크롤(머리글은 위에 붙어 있음). 지표 약 7행, 조건표 약 5행, 추세 지표 1행 */
+.det-tscroll { flex: none; overflow-y: auto; border: 1px solid var(--line, #d6d9de); border-top: 0; background: #fff; }
+.det-h-ind { height: 236px; }
+.det-h-cond { height: 176px; }
+.det-h-one { height: 78px; }   /* 12-24 머리글 + 1행이 스크롤 없이 들어가게(64px 는 10px 넘쳐 작은 스크롤이 생겼다) */
+.det-tscroll .det-table { border-bottom: 0; }
+.det-table tr.det-ex-row td { color: #6b7075; background: #f7f8f9; }
+.det-table tr.det-ex-row td:first-child { font-weight: 600; }
+.det-ex { font-size: 12px; color: #4a4f55; margin-top: 4px; }
+.det-ex b { color: #1f2328; margin-right: 4px; }
+.det-block:first-child { padding-top: 0; }
+.det-block:last-child { border-bottom: 0; }
+.det-block-head b { display: block; font-size: 14px; color: #111; }
+.det-block-head p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #333; }
+.det-block-body { min-width: 0; }
+.det-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.det-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; }
+.det-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.det-f > span { font-weight: 600; color: #1f2328; }
+.det-f input, .det-f select, .det-f textarea { font-family: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line, #d6d9de); border-radius: 2px; }
+.det-f input[disabled] { background: #f3f4f6; color: #555; }
+.det-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.det-radio { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-bottom: 6px; }
+.det-radio label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.det-addrbtn { display: flex; gap: 4px; align-items: center; }
+.det-addrbtn code { font-family: Consolas, monospace; font-size: 12px; min-width: 52px; }
+
+.det-pick-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.det-pick-scroll { max-height: 52vh; overflow: auto; border: 1px solid var(--line, #d6d9de); }
+
+.det-sec { margin: 14px 0 6px; font-weight: bold; font-size: 13px; color: #111; padding-bottom: 4px; border-bottom: 1px solid #d7dbe0; }
+.det-sec:first-child { margin-top: 0; }
+.det-scroll { max-height: 46vh; overflow: auto; }
+.det-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+.det-tabs { display: flex; gap: 4px; margin: 10px 0 8px; border-bottom: 1px solid var(--line, #d6d9de); }
+.det-tabs button { border: 1px solid var(--line, #d6d9de); border-bottom: 0; background: #f3f4f6; padding: 6px 14px; font-size: 13px;
+  cursor: pointer; color: #222; font-family: inherit; }
+.det-tabs button.is-on { background: #fff; font-weight: bold; position: relative; top: 1px; }
+.det-card { background: #fff; border: 1px solid var(--line, #d6d9de); padding: 10px 12px; }
+.det-kv { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: #1f2328; margin-bottom: 8px; }
+.det-kv b { margin-right: 4px; }
+.det-intro { display: flex; flex-direction: column; gap: 3px; }
+.det-intro-title { font-size: 15px; font-weight: 700; color: #111; margin-bottom: 2px; }
+.det-intro-row { display: grid; grid-template-columns: 70px 1fr; gap: 8px; font-size: 13px; color: #1f2328; }
+.det-table td.det-ex-cell { color: #6b7075; background: #f7f8f9; white-space: nowrap; }
+.det-f input, .det-f select { width: 100%; box-sizing: border-box; min-width: 0; }
+.det-help-ex { margin-top: 2px; font-size: 11.5px; }
+.det-help-ex th, .det-help-ex td { padding: 3px 6px; white-space: nowrap; }
+/* 등록 순서 (모달 위) — 번호·단계 이름, 채운 단계는 '완료' 글자 */
+.det-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; }
+.det-steps li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #c9ced4; background: #fff; color: #333; }
+.det-steps li b { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 50%; background: #e9ecef; color: #222; font-size: 11px; }
+.det-steps li.is-done { border-color: #3f4a52; color: #111; }
+.det-steps li.is-done b { background: #3f4a52; color: #fff; }
+.det-step-done { font-size: 11px; font-weight: bold; color: #3f4a52; }
+.det-bh-no { display: inline-block; flex: none; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #3f4a52; color: #fff; font-size: 11px; font-weight: bold; }
+/* 주소 고르기 두 칸 (왼쪽 지표 주소 → 오른쪽 래더 연관 주소) */
+.det-pick2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.det-pick2-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-height: 26px; }
+.det-pick2-head b { font-size: 13px; color: #111; white-space: nowrap; }
+.det-pick2 .det-pick-scroll { height: 46vh; max-height: none; }
+.det-table tr.is-cur td { background: #eef1f6; }
+.det-pick-sel { margin-top: 8px; font-size: 12px; color: #333; word-break: break-all; display: flex; align-items: center; gap: 6px; }
+.det-pick-sel b { margin-right: 6px; color: #111; }
+/* 12-23 연관 주소 직접 추가 */
+.det-pick-add { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.det-pick-found { max-height: 150px; overflow-y: auto; border: 1px solid #c9ced6; margin-bottom: 6px; }
+.det-pick-found .det-table { margin: 0; }
+/* 12-23 주소 고르기 배치 — 왼쪽 지표 주소 / 오른쪽 위 연관 주소 / 오른쪽 아래 추가 주소 */
+.det-pick2 > div:first-child .det-pick-scroll { height: 62vh; }
+.det-pick-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.det-pick-right .det-pick-scroll.det-pick-rel { height: 30vh; }
+.det-pick-right .det-pick-scroll.det-pick-found { height: calc(32vh - 76px); max-height: none; border: 1px solid var(--line, #d6d9de); margin: 0; }
+.det-pick-sel-fix { height: 30px; flex-wrap: nowrap; word-break: normal; overflow: hidden; }
+.det-pick-sel-list { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.det-pick-note { height: 18px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 12-23 표 크기 고정 — 행 수에 따라 늘었다 줄었다 하지 않고, 넘치면 그 안에서 스크롤. 머리글은 위에 붙는다 */
+.det-scroll .det-table thead th { position: sticky; top: 0; z-index: 1; }
+.det-card-fix { display: flex; flex-direction: column; height: calc(100vh - 270px); min-height: 380px; }
+.det-card-fix > * { flex: none; }
+.det-card-fix > .det-scroll.det-fill { flex: 1 1 auto; min-height: 0; max-height: none; border: 1px solid var(--line, #d6d9de); }
+.det-scroll.det-box-s { height: 150px; max-height: none; border: 1px solid var(--line, #d6d9de); }
+.det-scroll.det-box-m { height: 250px; max-height: none; border: 1px solid var(--line, #d6d9de); }
+.det-scroll.det-box-s .det-table, .det-scroll.det-box-m .det-table, .det-card-fix .det-fill .det-table { margin: 0; }
+.det-pick-scroll { height: 52vh; }
+
+/* 12-23 추세 감시 값·기준 설정 (두 칸) — 표는 고정 높이, 넘치면 스크롤 */
+.det-tabs-in { margin: 0 0 6px; }
+.det-tabs-in button { padding: 4px 12px; font-size: 12px; }
+.det-pick2 > div:first-child .det-pick-scroll.det-pick-watch { height: calc(62vh - 74px); }
+.det-pick2 .det-pick-scroll.det-pick-basis { height: calc(62vh - 36px); }
+.det-pick2 .det-pick-scroll.det-pick-basis-s { height: calc(62vh - 81px); }
+.det-fixed-box { height: calc(62vh - 36px); border: 1px solid var(--line, #d6d9de); padding: 14px; display: flex; flex-wrap: wrap; gap: 16px; align-content: flex-start; }
+.det-inl { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.det-basis-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line, #d6d9de); background: #fafbfc; margin-bottom: 8px; }
+.det-basis-line b { white-space: nowrap; }
+
+/* 12-23 기준 칸 고정 높이 틀 — 탭(패턴·제품·설정값·직접 입력)을 바꿔도 창 높이가 같다 */
+.det-apply { font-size: 12px; font-weight: bold; color: #111; border: 1px solid #9aa3ab; background: #fff; padding: 1px 8px; white-space: nowrap; }
+.det-pick2-head .det-ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.det-basis-body { height: calc(62vh - 36px); display: flex; flex-direction: column; overflow: hidden; }
+.det-pick2 .det-basis-body > .det-pick-scroll { height: auto; flex: 1 1 0; min-height: 0; }
+.det-basis-body > .det-pick-add { flex: none; height: 32px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.det-basis-body > .det-pick-add .det-sub { overflow: hidden; text-overflow: ellipsis; }
+.det-basis-body > .det-basis-note { flex: none; height: 20px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.det-basis-body > .det-fixed-box { height: auto; flex: 1 1 0; }
+
+/* 12-23 추세 알림 기준 범위 a ≤ x ≤ b */
+/* 12-24 추세 알림 기준 "N시간 이하" · 지속/해제 "= N분" — 입력 옆 글자 */
+.det-th-in { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.det-th-in input { flex: 1 1 0; min-width: 0; }
+.det-th-in.det-hm input { flex: 0 0 76px; }
+
+/* 12-24 fit 모달(모달 전체 스크롤 없음) — 고르기 창은 두 칸이 남은 높이를 채우고, 목록 표만 줄어든다(작은 화면에서 아래가 잘리지 않게) */
+.ui-modal-fit > .det-pick2 { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.ui-modal-fit > .det-pick2 > div, .ui-modal-fit .det-pick-right > div { display: flex; flex-direction: column; min-height: 0; }
+.ui-modal-fit .det-pick-right { min-height: 0; }
+.ui-modal-fit .det-pick2 .det-pick-right > div { flex: 0 1 auto; }   /* 아래 > div > * 보다 우선 */
+.ui-modal-fit > .det-pick2 > div > *, .ui-modal-fit .det-pick-right > div > * { flex: none; }
+/* 높이(vh)는 그대로 두고 줄어들기만 — 큰 화면은 예전과 같다 */
+.ui-modal-fit > .det-pick2 > div > .det-pick-scroll, .ui-modal-fit .det-pick-right > div > .det-pick-scroll, .ui-modal-fit > .det-pick2 > div > .det-basis-body { flex: 0 1 auto; min-height: 60px; }
+.ui-modal-fit > .det-pick-scroll { flex: 0 1 auto; min-height: 60px; }
+
+/* 2026-12-24 격리 알림 기준 — [미리보기] 팝업(분포 그림·분포표·백분위표), 상위 %·하루 예상 횟수 칸 */
+.det-mini-btn { height: 24px; padding: 0 8px; font-size: 12px; margin-left: 6px; vertical-align: middle; }
+.det-hpop { position: fixed; z-index: 3000; overflow-y: auto; box-sizing: border-box; background: #fff; border: 1px solid #6b7075; border-radius: 2px;
+  padding: 10px 12px; text-align: left; font-weight: normal; color: #222; font-size: 12px; }
+.det-hpop-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+.det-iso-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.det-f-inline { display: inline-flex; align-items: center; gap: 6px; }
+.det-f-inline select { height: 26px; }
+.det-iso-sum { margin: 4px 0; }
+.det-dist-svg { display: block; max-width: 660px; }
+.det-iso-tables { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; margin-top: 6px; }
+.det-iso-cap { font-weight: 700; margin-bottom: 3px; }
+.det-iso-scroll { max-height: 210px; overflow-y: auto; }
+.det-iso .det-table td, .det-iso .det-table th { padding: 3px 6px; }
+.det-iso .det-warn { margin: 4px 0; }
+.det-in-mode { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; font-size: 12px; }
+.det-in-mode label { display: inline-flex; align-items: center; gap: 4px; }
+.det-pct-in { display: inline-flex; align-items: center; gap: 4px; }
+.det-pct-in input { width: 72px; }
+.det-pct-to { color: #444; font-size: 12px; margin-left: 4px; }
+.det-dg-tag { height: 20px; padding: 0 6px; margin-left: 6px; font-size: 11px; font-weight: 700; line-height: 18px; background: #fff; color: #222;
+  border: 1px solid #8a8f94; border-radius: 2px; cursor: pointer; vertical-align: middle; }
+
+/* 12-28 파트 2 — Limit Approach 대상 구간(고르지 않음, 화면에 이름만) */
+.det-scope-fixed { margin-bottom: 4px; }
+
+/* 12-28 파트 3 R3 — 패턴 운전 결과 정렬 머리글·항목별 표, 패턴 규칙 감시 항목 표 */
+.det-table th.det-sort { cursor: pointer; user-select: none; }
+.det-sub-block { margin-top: 8px; }
+.det-items input, .det-items select { width: 100%; min-width: 0; }
+.det-items td { vertical-align: top; }
+/* 12-29 파트 5 — 계획 정지 시간대 요일 고르기 */
+.det-days { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; }
+.det-days label { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+/* 12-29 파트 5 — 비가동 이력 "미입력만 보기" */
+.det-check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; align-self: flex-end; padding-bottom: 6px; }

@@ -88,3 +88,11 @@ ez_bot_web/sample_pro/QueryTags.java
 ez_bot_web/sample_pro/QueryTags.class
 ez_bot_web/sample_pro/webapp/WEB-INF/views/monitoring/ManualPage.jsp
 *.class
+
+# 감지 모델 학습 산출물(격리) — 서버마다 다시 학습
+data/det_models/
+**/data/det_models/
+
+# 추론모델(부스팅) 학습 모델 파일 — 서버마다 다시 학습 (12-28)
+data/ai_models/
+**/data/ai_models/

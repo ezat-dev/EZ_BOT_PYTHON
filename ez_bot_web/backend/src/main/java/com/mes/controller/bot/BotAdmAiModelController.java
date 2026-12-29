@@ -103,10 +103,14 @@ public class BotAdmAiModelController {
     }
 
     @GetMapping("/testPeriods/Q_S")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> testPeriods(@RequestParam String targetId, HttpSession session) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> testPeriods(@RequestParam String targetId,
+            @RequestParam(required = false) String horizonDays, HttpSession session) {
         ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
         if (denied != null) return denied;
-        return relay(() -> plcPythonClient.getJson(BASE + "/test-periods", Map.of("targetId", targetId)));
+        Map<String, Object> query = new HashMap<>();
+        query.put("targetId", targetId);
+        if (horizonDays != null && !horizonDays.isBlank()) query.put("horizonDays", horizonDays);   // 부스팅: 예측 기간만큼 끝을 당김(12-28)
+        return relay(() -> plcPythonClient.getJson(BASE + "/test-periods", query));
     }
 
     /** 등록(modelId 없음, create 권한) / 수정(update 권한) */
@@ -141,6 +145,89 @@ public class BotAdmAiModelController {
         req.remove("user");
         String loginId = BotLoginSession.getLoginId(session);
         return relay(() -> plcPythonClient.postJson(BASE + "/test", req, loginId));
+    }
+
+    /** 부스팅 테스트 실행(2026-12-29, 6단계 B) — 저장 학습과 같은 코드로 학습만 하고 저장하지 않는다 → read 권한 */
+    @PostMapping("/testRun/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> testRun(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJsonLong(BASE + "/test-run", req, loginId));
+    }
+
+    /** 학습 실행(2026-12-28, 부스팅 통합 요청서 C) — 버전을 저장하므로 update 권한 */
+    @PostMapping("/train/Q_U")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> train(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "update");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/train", req, loginId));
+    }
+
+    /** 운영 적용(2026-12-28 후속 3) — 버전 상태를 바꾸므로 update 권한 */
+    @PostMapping("/activate/Q_U")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> activate(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "update");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/activate", req, loginId));
+    }
+
+    /** 운영 해제 — 운영 버전을 학습됨으로, 열린 알림을 닫는다 → update 권한 */
+    @PostMapping("/deactivate/Q_U")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deactivate(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "update");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/deactivate", req, loginId));
+    }
+
+    /** 운영 예측 최근 결과·알림 — 조회만 → read 권한 */
+    @GetMapping("/oper/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> oper(@RequestParam Long id, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/oper", Map.of("id", id)));
+    }
+
+    /** 값 예측 제품별 모델 현황(12-29 파트 4 5c) — 조회만 → read 권한 */
+    @GetMapping("/valueStatus/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> valueStatus(HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/value-status", Map.of()));
+    }
+
+    /** 저장된 버전으로 최근 시간 다시 예측 — 저장하지 않는다(입력 항목 불일치면 모델 상태만 기록) → read 권한 */
+    @PostMapping("/versionPredict/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> versionPredict(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/version-predict", req, loginId));
+    }
+
+    // 학습 가능 점검 경로(B-3)
+    /** 저장 전 학습 가능 여부 점검(2026-12-28, 부스팅 통합 요청서 B-3) — 읽기만 하고 저장하지 않는다 → read 권한 */
+    @PostMapping("/check/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> checkTrainable(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/check-trainable", req, loginId));
     }
 
     // ===== 알람별 판단 지표 주소 (2026-12-22) — Python app/core/ai_alarm_feature.py. 저장은 update 권한 =====

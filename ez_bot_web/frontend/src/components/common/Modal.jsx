@@ -39,8 +39,9 @@ function withoutCloseButtons(node) {
  *                 여기 넣은 '취소'·'닫기' 버튼은 빠진다.
  * @param width    본문 너비(px). 기본 480 — ez_bot 모달 크기
  * @param busy     저장 중이면 Esc·닫기로 닫히지 않는다
+ * @param fit      true 면 본문(모달 전체)은 스크롤하지 않는다 — 안의 표만 남은 높이를 나눠 갖고 그 안에서 스크롤 (2026-12-24 사용자 요청, 감지 모델 화면)
  */
-export default function Modal({ open, title, onClose, footer, width = 480, busy = false, children }) {
+export default function Modal({ open, title, onClose, footer, width = 480, busy = false, fit = false, children }) {
   // 제목줄을 끌어 옮긴다(2026-12-22). 열 때마다 가운데에서 시작, 제목줄 더블클릭으로 제자리.
   const drag = useDragMove();
   const { reset: resetDrag } = drag;
@@ -79,7 +80,7 @@ export default function Modal({ open, title, onClose, footer, width = 480, busy 
             <IconX size={18} />
           </button>
         </div>
-        <div className="ui-modal-body">{children}</div>
+        <div className={fit ? 'ui-modal-body ui-modal-fit' : 'ui-modal-body'}>{children}</div>
         {/* 모든 모달의 우측 하단에는 항상 닫기 (2026-12-16) */}
         <div className="ui-modal-footer">
           {footer && withoutCloseButtons(footer)}

@@ -6,7 +6,10 @@
  *   지표마다 [− 낮아짐] ← [평소] → [+ 높아짐] 세 칸을 나란히 그리고, 칸 아래에 그때의 지표 값을 적는다.
  *   칸 머리 색: 이상 징후 빨강 / 평소·안정 청록. 어느 쪽이 위험한지는 지표마다 다르다(예: 경과 시간은 작을수록 위험).
  *   그림의 숫자는 설명용 예시다(실제 설비 값이 아님). 인라인 SVG — 라이브러리·그라데이션·그림자·애니메이션 없음(요청서 8번).
+ *
+ *   2026-12-24 격리 점수 그림(IsoScoreDiagram) 추가 — 같은 칸(Panel)·같은 팝업 스타일을 재사용, 4칸(평소·주의·경고·심각).
  */
+import './aiDiagram.css';
 
 const W = 150;          // 칸 하나 너비
 const H = 80;           // 그림 높이
@@ -171,6 +174,51 @@ function Panel({ title, item }) {
       </svg>
       <div className="aim-dg-value">{item.value}</div>
       <div className="aim-dg-cnote">{item.note}</div>
+    </div>
+  );
+}
+
+/** 격리 점수 그림 — 회색 점 구름(평소 기간의 값) + 진한 점 하나(현재 기록). 실제 데이터 아님, 모든 모델 같은 그림 */
+const CLOUD = Array.from({ length: 46 }, (_, i) => {
+  const a = i * 2.39996;                       // 황금각 — 고르게 퍼진 고정 점
+  const r = Math.sqrt((i + 0.5) / 46);
+  return [44 + Math.cos(a) * r * 26 + wig(i, 3) * 2, MID + 4 + Math.sin(a) * r * 17 + wig(i, 5) * 1.5];
+});
+function CloudPanel({ at }) {
+  return (
+    <>
+      {CLOUD.map(([x, y], i) => <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="2.2" fill="#b8bcc2" />)}
+      <circle cx={at[0]} cy={at[1]} r="4" fill="#222" />
+    </>
+  );
+}
+const ISO_CELLS = [
+  { title: '평소', item: { draw: <CloudPanel at={[46, MID + 3]} />, value: '점수 0.4', note: '평소와 같은 조합', tone: 'ok' } },
+  { title: '주의', item: { draw: <CloudPanel at={[78, MID - 10]} />, value: '점수 0.55', note: '조금 낯섦', tone: 'warn' } },
+  { title: '경고', item: { draw: <CloudPanel at={[102, MID - 20]} />, value: '점수 0.62', note: '많이 낯섦', tone: 'warn' } },
+  { title: '심각', item: { draw: <CloudPanel at={[136, 10]} />, value: '점수 0.70', note: '평소에 거의 없던 조합', tone: 'warn' } },
+];
+export function IsoScoreDiagram() {
+  return (
+    <div className="aim-dg" role="note">
+      <div className="aim-dg-title">점수가 올라가면 — 평소와 얼마나 다른가</div>
+      <div className="aim-dg-row">
+        {ISO_CELLS.map((c, i) => (
+          <div key={c.title} style={{ display: 'contents' }}>
+            {i > 0 && <div className="aim-dg-arrow" aria-hidden="true">→</div>}
+            <Panel title={c.title} item={c.item} />
+          </div>
+        ))}
+      </div>
+      <div className="aim-dg-legend">
+        <span><i className="is-dot-g" />평소 기간의 값</span>
+        <span><i className="is-dot-k" />현재 기록</span>
+      </div>
+      <div className="aim-dg-how">
+        <p>점수는 평소 기간의 값들이 모인 모습에서 현재 기록이 얼마나 떨어져 있는지를 0~1로 나타낸 값입니다. 클수록 낯섭니다.</p>
+        <p>한 지표의 값만 보면 정상 범위 안이어도, 지표들의 조합이 평소와 다르면 점수가 높아질 수 있습니다.</p>
+      </div>
+      <div className="aim-dg-note">칸 머리 빨강 = 이상 징후, 청록 = 평소·안정, 회색 = 참고. 그림의 숫자는 이해를 돕는 예시입니다.</div>
     </div>
   );
 }

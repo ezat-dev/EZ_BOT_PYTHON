@@ -8,10 +8,18 @@ ai_models.py — 추론모델관리 경로 (2026-12-21)
   GET  /api/ai-models/targets                               대상(수집기 온도 존)
   GET  /api/ai-models/detail?id=                            상세 (+ 변경 이력)
   GET  /api/ai-models/versions?id=                          버전 이력(조회만)
-  GET  /api/ai-models/test-periods?targetId=                테스트 기간 추천
+  GET  /api/ai-models/test-periods?targetId=&horizonDays=   테스트 기간 추천(부스팅은 예측 기간만큼 끝을 당김)
   POST /api/ai-models/save        {modelId?, ...}           등록(modelId 없음) / 수정
   POST /api/ai-models/delete      {modelId}                 삭제(소프트, 운영 버전 있으면 거부)
   POST /api/ai-models/test        {algoType, targetId, ..., test:{trainFrom..}}   테스트 실행(저장 안 함)
+  POST /api/ai-models/test-run    {algoType=BOOSTING, ...}  부스팅 테스트 실행 — 저장 학습과 같은 코드, 저장 안 함(12-29 6단계 B)
+  POST /api/ai-models/check-trainable  {algoType, predKind, targetId, ..., trainScope}  학습 가능 여부 점검(저장 안 함)
+  POST /api/ai-models/train            {modelId}               학습 실행 → 버전 저장(부스팅만, 12-28 4단계)
+  POST /api/ai-models/version-predict  {modelId, versionNo}    저장된 버전으로 최근 시간 다시 예측(저장 안 함, 상태만)
+  POST /api/ai-models/activate         {modelId, versionNo}    운영 적용(이전 운영 버전 보관, 12-28 후속 3)
+  POST /api/ai-models/deactivate       {modelId}               운영 해제(열린 알림 닫음)
+  GET  /api/ai-models/oper?id=                                 운영 예측 최근 결과·알림
+  GET  /api/ai-models/value-status                             값 예측 제품별 모델 현황(12-29 파트 4 5c)
 
 ⚠️ 내부 호출 전용 — X-EZBOT-Internal-Token (plc.py _deny 와 같은 규칙). 로그인 사용자는 X-EZBOT-User(URL 인코딩).
 ⚠️ 오류 문구에 경로·SQL·IP 를 넣지 않는다(요청서 8번).
@@ -88,8 +96,20 @@ async def features(request: Request):
 
 @router.get("/ai-models/targets")
 async def targets(request: Request):
+    """대상 목록 — items(온도 존, 문제 발생 예측) + 값 예측 대상(제품 × 설비)·설비별 배치 요약 지표(12-29 파트 4).
+       자바 중계 경로는 그대로(응답에 칸만 추가)."""
     async def f():
-        return {"items": await store.targets()}
+        import asyncio
+        from app.core import ai_value_data as vd
+        def value_part():
+            ts = vd.targets()
+            return ts, {fac: vd.feature_catalog(fac) for fac in sorted({t["facCode"] for t in ts})}
+        try:
+            vts, vfs = await asyncio.to_thread(value_part)
+        except Exception:  # noqa: BLE001 — 값 예측 재료를 못 읽어도 기존 대상 목록은 보낸다
+            logging.getLogger("ai_models").exception("값 예측 대상 읽기 실패")
+            vts, vfs = [], {}
+        return {"items": await store.targets(), "valueTargets": vts, "valueFeatures": vfs}
     return await _run(request, f)
 
 
@@ -114,9 +134,10 @@ async def versions(request: Request, id: str = ""):
 
 
 @router.get("/ai-models/test-periods")
-async def test_periods(request: Request, targetId: str = ""):
+async def test_periods(request: Request, targetId: str = "", horizonDays: Optional[str] = None):
     async def f():
-        return await engine.suggest_periods(targetId)
+        hz = store._to_int(horizonDays) if horizonDays not in (None, "") else None
+        return await engine.suggest_periods(targetId, hz if hz and 1 <= hz <= 30 else None)
     return await _run(request, f)
 
 
@@ -139,10 +160,83 @@ async def delete(request: Request):
     return await _run(request, f)
 
 
+@router.post("/ai-models/check-trainable")
+async def check_trainable(request: Request):
+    """저장 전 학습 가능 여부 점검(2026-12-28 통합 요청서 B-3) — 읽기만, 10초 제한, 같은 조건 1분 캐시"""
+    async def f():
+        return {"check": await engine.check_trainable(await _body(request))}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/train")
+async def train(request: Request):
+    async def f():
+        from app.core import ai_model_train as trainer
+        b = await _body(request)
+        return {"train": await trainer.train(b.get("modelId"), _user(request))}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/version-predict")
+async def version_predict(request: Request):
+    async def f():
+        from app.core import ai_model_train as trainer
+        b = await _body(request)
+        return {"predict": await trainer.predict_version(b.get("modelId"), b.get("versionNo"))}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/activate")
+async def activate(request: Request):
+    async def f():
+        import asyncio
+        from app.core import ai_model_runner as air
+        b = await _body(request)
+        return {"activate": await asyncio.to_thread(air.activate, b.get("modelId"), b.get("versionNo"), _user(request))}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/deactivate")
+async def deactivate(request: Request):
+    async def f():
+        import asyncio
+        from app.core import ai_model_runner as air
+        b = await _body(request)
+        return {"deactivate": await asyncio.to_thread(air.deactivate, b.get("modelId"), _user(request))}
+    return await _run(request, f)
+
+
+@router.get("/ai-models/oper")
+async def oper(request: Request, id: str = ""):
+    async def f():
+        import asyncio
+        from app.core import ai_model_runner as air
+        return {"oper": await asyncio.to_thread(air.oper_view, id)}
+    return await _run(request, f)
+
+
+@router.get("/ai-models/value-status")
+async def value_status(request: Request):
+    async def f():
+        import asyncio
+        from app.core import ai_value_status as vs
+        return {"status": await asyncio.to_thread(vs.product_status)}
+    return await _run(request, f)
+
+
 @router.post("/ai-models/test")
 async def test(request: Request):
     async def f():
         return {"result": await engine.run_test(await _body(request))}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/test-run")
+async def test_run(request: Request):
+    """부스팅 [테스트 실행] — 동시에 1건(넘으면 409 '잠시 후 다시 시도하십시오'), 60초 넘으면 '확인할 수 없습니다'"""
+    async def f():
+        from app.core import ai_model_train as trainer
+        return {"result": await trainer.run_test(await _body(request))}
     return await _run(request, f)
 
 

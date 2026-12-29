@@ -1,3 +1,4 @@
+// 12-29 사용자 요청: 사이드바 메뉴 이름은 한글 — 모델 4종은 예전 이름(규칙·추세·격리·부스팅). 화면 안 모델 이름은 modelNames.js(영문) 그대로
 import {
   IconBuildingFactory2,
   IconRoute,
@@ -116,9 +117,20 @@ const BOT_MENU_GROUPS = [
     label: '추론모델관리',
     icon: IconBrain,
     items: [
-      { key: 'ai_isolation', label: '격리 모델', path: '/bot/adm/ai/isolation', perm: 'sidebar.ai_model', icon: IconChartDots },
-      { key: 'ai_random', label: '랜덤 모델', path: '/bot/adm/ai/random', perm: 'sidebar.ai_model', icon: IconChartBar },
-      { key: 'ai_boosting', label: '부스팅 모델', path: '/bot/adm/ai/boosting', perm: 'sidebar.ai_model', icon: IconChartLine },
+      // 2026-12-23 감지 모델 — 규칙·추세·격리·부스팅 순서(사용자 요청), 랜덤은 화면에서 뺌.
+      // 예전 격리·랜덤 화면은 메뉴에서만 숨기고 경로는 남긴다(hidden).
+      { key: 'det_rule', label: '규칙', path: '/bot/adm/det/rule', perm: 'sidebar.ai_model', icon: IconTags },
+      { key: 'det_trend', label: '추세', path: '/bot/adm/det/trend', perm: 'sidebar.ai_model', icon: IconChartLine },
+      { key: 'det_isolation', label: '격리', path: '/bot/adm/det/isolation', perm: 'sidebar.ai_model', icon: IconChartDots },
+      { key: 'ai_boosting', label: '부스팅', path: '/bot/adm/ai/boosting', perm: 'sidebar.ai_model', icon: IconChartBar },
+      { key: 'det_monitor', label: '알림 목록', path: '/bot/adm/det/monitor', perm: 'sidebar.ai_model', icon: IconBell },
+      { key: 'det_event', label: '문제 기록', path: '/bot/adm/det/event', perm: 'sidebar.ai_model', icon: IconTags },
+      // 12-28 파트 3 R3 — Rule 패턴 규칙(LOT 단위) 운전 1회 결과
+      { key: 'det_pattern_run', label: '패턴 운전 결과', path: '/bot/adm/det/patternRun', perm: 'sidebar.ai_model', icon: IconTags },
+      // 12-29 파트 5 — 비가동 이력(현장 담당자 입력, 권한 따로)
+      { key: 'det_downtime', label: '비가동 이력', path: '/bot/adm/downtime', perm: 'sidebar.det_downtime', icon: IconTags },
+      { key: 'ai_isolation', label: '격리 모델(이전)', path: '/bot/adm/ai/isolation', perm: 'sidebar.ai_model', icon: IconChartDots, hidden: true },
+      { key: 'ai_random', label: '랜덤 모델', path: '/bot/adm/ai/random', perm: 'sidebar.ai_model', icon: IconChartBar, hidden: true },
       // 2026-12-22 알람별 판단 지표 주소 — 세 모델 공통(지정·저장만, 모델 연결은 다음 단계)
       { key: 'ai_alarm_addr', label: '알람별 지표 주소', path: '/bot/adm/ai/alarmAddr', perm: 'sidebar.ai_model', icon: IconTags },
     ],

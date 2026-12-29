@@ -196,7 +196,7 @@ def evaluate_rule(rule, pv_points, now, sp_points=None):
         reasons.append(f"이미 {word}({limit:g})을 넘었습니다.{tail}")
         return {"state": "warning", "reasons": reasons, "metrics": metrics}
     if mtl is not None and mtl <= lead:
-        reasons.append(f"지금 추세(분당 {slope:+.3g})라면 약 {mtl:.0f}분 뒤 {word}({limit:g})에 닿을 가능성이 있습니다.")
+        reasons.append(f"지금 변화 속도(분당 {slope:+.3g})라면 약 {mtl:.0f}분 뒤 {word}({limit:g})에 닿을 가능성이 있습니다.")
         return {"state": "warning", "reasons": reasons, "metrics": metrics}
 
     band = rule.get("dev_limit")

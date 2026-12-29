@@ -141,7 +141,7 @@ export default function PatternPointPairing({ facCode }) {
         </table>
       </div>
       <div className="ui-side-foot">
-        짝을 정하면 온도·CP·속도 알람이 그 온도 주소의 실시간 현재값으로 판정합니다(판정마다 한 점씩 쌓아 추세도 봄). 온도 주소 자체(PV·SV 주소·배율)는 '온도 주소 관리'에서 고칩니다.
+        짝을 정하면 온도·CP·속도 알람이 그 온도 주소의 실시간 현재값으로 판정합니다(판정마다 한 점씩 쌓아 값 변화도 봄). 온도 주소 자체(PV·SV 주소·배율)는 '온도 주소 관리'에서 고칩니다.
       </div>
     </>
   );

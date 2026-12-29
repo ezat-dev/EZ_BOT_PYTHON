@@ -11,6 +11,7 @@ from app.api import alarm_test
 from app.api import suggest   # 챗봇 입력 자동완성 (2026-12-08)
 from app.api import plc_files   # PLC/도면 관리 — 수집기 파일 보관소 (2026-12-14)
 from app.api import ai_models   # 추론모델관리 (2026-12-21)
+from app.api import det   # 감지 모델(규칙/추세/격리) 운영 (2026-12-23)
 import asyncio
 
 models.Base.metadata.create_all(bind=engine)
@@ -51,6 +52,7 @@ app.include_router(temp_points.router, prefix="/api", tags=["temp_points"])
 # ✅ 알람 관리 › 알람테스트(패턴·설비·경도) · 범위↔온도 주소 짝 (관리 백엔드 전용, 내부 토큰 필요, 2026-12-07)
 app.include_router(alarm_test.router, prefix="/api", tags=["alarm_test"])
 app.include_router(ai_models.router, prefix="/api", tags=["ai_models"])
+app.include_router(det.router, prefix="/api", tags=["det"])
 
 # ✅ 챗봇 창 로드시 "최근 로트/알람" 즉시 보여주기 위한 대시보드 캐시 — 10분마다 백그라운드 갱신
 @app.on_event("startup")
@@ -81,6 +83,16 @@ async def start_alarm_plan_loop():
 async def start_plc_files_loop():
     from app.core.plc_files import plc_files_loop
     asyncio.create_task(plc_files_loop())
+
+# 감지 모델 판정 — 10분마다(기준 시각 + 60초) 규칙·추세·격리 판정, 결과를 bot_det_result 에 저장 (2026-12-23)
+#   bot_adm_config DET_ENABLED='N' 이면 판정 안 함, 환경 변수 DET_LOOP=0 이면 루프 자체를 띄우지 않음
+@app.on_event("startup")
+async def start_det_loop():
+    import os
+    if os.getenv("DET_LOOP", "1") == "0":
+        return
+    from app.core.det_runner import det_loop
+    asyncio.create_task(det_loop())
 
 @app.get("/")
 def root():

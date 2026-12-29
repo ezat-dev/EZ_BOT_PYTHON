@@ -348,6 +348,10 @@
   padding: 16px 28px 4px;
 }
 
+/* 2026-12-24 fit 모달 — 본문 전체 스크롤 없음. 자식은 세로로 쌓고, 늘어나는 표(화면 CSS)만 줄어든다 */
+.ui-theme .ui-modal-body.ui-modal-fit { overflow: hidden; display: flex; flex-direction: column; }
+:where(.ui-theme .ui-modal-body.ui-modal-fit) > * { flex: none; }   /* 우선순위 0 — 화면 CSS가 줄어들 칸을 정한다 */
+
 .ui-theme .ui-modal-footer {
   display: flex;
   justify-content: flex-end;

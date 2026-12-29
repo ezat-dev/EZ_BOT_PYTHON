@@ -47,7 +47,7 @@ function TrendChart({ series, onsets, limit, unit }) {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => lo + (hi - lo) * f);
   const xt = [0, 0.25, 0.5, 0.75, 1].map((f) => t0 + (t1 - t0) * f);
   return (
-    <svg className="ar-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="최근 24시간 추세">
+    <svg className="ar-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="최근 24시간 값 변화">
       {ticks.map((v) => (
         <g key={v}>
           <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="ar-grid" />
@@ -184,7 +184,7 @@ export default function PlcAlarmRulePage() {
         desc={(
           <>
             알람마다 <b>어떤 값이 얼마가 되면</b> 알람이 나는지 정합니다. <b>확정</b>한 규칙만 챗봇의 알람 예상 알림에 쓰이고
-            (지금 추세로 몇 분 뒤 한계에 닿을 가능성), 초안은 쓰이지 않습니다. 래더 비교 조건은 그대로 쓸 수 있고,
+            (지금 변화 속도로 몇 분 뒤 한계에 닿을 가능성), 초안은 쓰이지 않습니다. 래더 비교 조건은 그대로 쓸 수 있고,
             이름이 비슷한 값과 과거 알람 때 값은 참고용 추천입니다.
           </>
         )}

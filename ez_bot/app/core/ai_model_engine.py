@@ -13,7 +13,7 @@ ai_model_engine.py — 추론모델 테스트 실행 (2026-12-21 사용자 요�
     ② 학습 기간으로 모델을 만들고 테스트 기간 각 시간에 점수(격리) 또는 확률(랜덤·부스팅)을 매긴다.
        격리: 정상만 보고 "얼마나 쉽게 따로 떨어지는지" → 격리 점수(0~1, 클수록 이상)
        랜덤·부스팅: "앞으로 N시간 안에 PLC 알람이 났는지"를 정답으로 학습 → 고장 확률(%)
-    ③ 알림 기준(관찰·주의·경고)으로 단계를 정하고, 지표마다 최신값·정상 범위·영향·그 지표만으로 본 예상 단계를 낸다.
+    ③ 알림 기준(주의·경고·심각)으로 단계를 정하고, 지표마다 최신값·정상 범위·영향·그 지표만으로 본 예상 단계를 낸다.
   ⚠️ 지금 수집기 값은 시뮬레이터 값이고 이력이 짧다(약 7일, 알람은 12-17까지) → 결과는 기능 확인용이다.
 """
 from __future__ import annotations
@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from app.core import ai_model_store as store
+from app.core import ai_pred_kinds as kinds   # ✅ 2026-12-28 예측 종류별 구현 — 정답·값의 의미·시험 지표는 종류가 정한다
 
 FEATURE_NAMES = {"DEV_MEAN": "편차 평균", "DEV_STD": "편차 변동폭", "DEV_SLOPE": "편차 기울기",
                  "OUT_MEAN": "출력 평균(%)", "ADJ_DIFF": "인접 존 차이",
@@ -188,6 +189,52 @@ def add_labels(rows: list, alarms, label_hours: int, min_alarms: int = 1) -> Non
         r["label"] = 1 if _count_between(alarms, lo, lo + timedelta(hours=label_hours)) >= min_alarms else 0
 
 
+def alarm_starts(alarms) -> list:
+    """알람 시각 → 문제 기록 시작 시각(정시) 목록. 한 시간씩 이어서 난 알람은 1건(count_events 와 같은 묶음)."""
+    hrs = sorted({a.replace(minute=0, second=0, microsecond=0) for a in (alarms or []) if isinstance(a, datetime)})
+    out, prev = [], None
+    for h in hrs:
+        if prev is None or h - prev > timedelta(hours=1):
+            out.append(h)
+        prev = h
+    return out
+
+
+def add_start_labels(rows: list, alarms, horizon_h: int, known_until: Optional[datetime]) -> None:
+    """정답(12-28 사용자 결정 B) = 그 시간이 끝난 뒤 horizon_h 시간 안에 '새 문제 기록'이 시작되면 1.
+       이미 이어지고 있는 알람은 새 기록이 아니다. 판정 창 끝이 known_until(알람 기록을 아는 끝)을 넘으면
+       미래를 아직 모르므로 labelUnknown=True → 학습·판정에서 뺀다(usable_rows)."""
+    import bisect
+    starts = alarm_starts(alarms)
+    for r in rows:
+        lo = r["hour"] + timedelta(hours=1)
+        hi = lo + timedelta(hours=horizon_h)
+        if known_until is not None and hi > known_until:
+            r["labelUnknown"] = True
+            r["label"] = 0
+            continue
+        r.pop("labelUnknown", None)
+        r["label"] = 1 if bisect.bisect_left(starts, hi) - bisect.bisect_left(starts, lo) > 0 else 0
+
+
+def count_events(rows: list) -> int:
+    """서로 다른 문제 기록 수 — 알람이 난 시간(alarmCount > 0)이 한 시간 간격으로 이어지면 1건으로 센다.
+       ✅ 학습 가능 점검(3단계)과 학습 실행의 최소 사건 수(4단계)가 같은 함수를 쓴다(요청서 B-3).
+       rows 는 학습에 쓰는 시간 행만 넘긴다(정지·재가동 직후·다른 상태는 이미 빠진 것)."""
+    n, prev = 0, None
+    for r in sorted((x for x in rows if (x.get("alarmCount") or 0) > 0), key=lambda x: x["hour"]):
+        if prev is None or r["hour"] - prev > timedelta(hours=1):
+            n += 1
+        prev = r["hour"]
+    return n
+
+
+def usable_rows(rows: list, state: str, feats: list) -> list:
+    """학습에 쓸 수 있는 시간 행 — 정지·재가동 직후가 아니고, 비교 상태가 같고, 고른 지표가 모두 있는 시간(run_on_rows 와 같은 조건)"""
+    return [r for r in rows if r["state"] != "STOP" and not r.get("restart") and r["state"] == state
+            and not r.get("labelUnknown") and all(r.get(f) is not None for f in feats)]
+
+
 def auto_min_alarms(rows: list, alarms, label_hours: int, train_from, train_to) -> int:
     """최소 알람 수를 비워 두면 — 학습 기간 사건 비율이 40%에 가장 가까운 값(1~20)을 고른다.
        ⚠️ 지금 알람 기록은 거의 매시간 있어(시뮬레이터) 1건 기준이면 거의 모든 시간이 사건이 된다."""
@@ -242,6 +289,23 @@ async def _history(equip_id, addrs, frm: datetime, to: datetime) -> dict:
     return series
 
 
+HISTORY_CHUNK_DAYS = 31        # 수집기 이력은 한 번에 31일까지 — 더 긴 범위(학습 가능 점검)는 나눠 읽어 잇는다
+
+
+async def _history_span(equip_id, addrs, frm: datetime, to: datetime) -> dict:
+    """31일 이하는 _history 한 번(기존과 같음), 더 길면 31일씩 나눠 읽고 주소별로 이어 붙인다"""
+    if to - frm <= timedelta(days=HISTORY_CHUNK_DAYS):
+        return await _history(equip_id, addrs, frm, to)
+    out: dict = {}
+    cur = frm
+    while cur < to:
+        nxt = min(cur + timedelta(days=HISTORY_CHUNK_DAYS), to)
+        for k, pts in (await _history(equip_id, addrs, cur, nxt)).items():
+            out.setdefault(k, []).extend(pts)
+        cur = nxt
+    return out
+
+
 def _alarms(fac: str, frm: datetime, to: datetime) -> list:
     rows = store._q("""SELECT alarm_dt FROM ez_bot_mes.bot_prc_alarm
                        WHERE fac_code = :f AND use_yn = 'Y' AND alarm_dt >= :a AND alarm_dt < :b""",
@@ -250,7 +314,7 @@ def _alarms(fac: str, frm: datetime, to: datetime) -> list:
 
 
 async def load_rows(target_id: str, frm: datetime, to: datetime,
-                    decay_half_life_h: float = ALARM_DECAY_HALF_LIFE_H) -> tuple:
+                    decay_half_life_h: float = ALARM_DECAY_HALF_LIFE_H, alarm_until: Optional[datetime] = None) -> tuple:
     """→ (시간 행 목록, 대상 정보, 알람 시각 목록). 알람은 ALARM_7D 계산과 정답용으로 앞뒤를 넉넉히 읽는다."""
     t = await _target_points(target_id)
     me, adj, sp = t["point"], t["adj"], t["speed"]
@@ -265,13 +329,14 @@ async def load_rows(target_id: str, frm: datetime, to: datetime,
     series = {}
     try:
         for eq, addrs in want.items():
-            got = await _history(eq, addrs, frm, to)
+            got = await _history_span(eq, addrs, frm, to)
             for a, pts in got.items():
                 series[(eq, a)] = pts
     except Exception as e:  # noqa: BLE001 — 주소·IP 는 화면에 내보내지 않는다
         raise EngineError(502, "collector", f"수집기 이력을 읽지 못했습니다({type(e).__name__}).")
     get = lambda p, addr: series.get((p.get("equipId"), str(addr).upper())) if p else None
-    alarms = await asyncio.to_thread(_alarms, t["fac"], frm - timedelta(days=7), to + timedelta(days=2))
+    alarm_to = max(to + timedelta(days=2), alarm_until) if alarm_until else to + timedelta(days=2)   # 예측 기간만큼 뒤까지(정답용)
+    alarms = await asyncio.to_thread(_alarms, t["fac"], frm - timedelta(days=7), alarm_to)
     rows = build_hourly(get(me, me["pvAddress"]), get(me, me["svAddress"]),
                         get(adj, adj["pvAddress"]) if adj else None,
                         get(sp, sp["pvAddress"]) if sp else None, alarms, frm, to, decay_half_life_h)
@@ -360,6 +425,10 @@ def _clean_test(body: dict) -> dict:
     algo = str(b.get("algoType") or "").upper()
     if algo not in store.ALGOS:
         raise EngineError(400, "validation", "알고리즘이 올바르지 않습니다.", {"algoType": "알고리즘이 올바르지 않습니다."})
+    kind = kinds.get(b.get("predKind"))
+    if kind is None or not kind.available:
+        msg = "값 예측은 준비 중입니다." if kind else "예측 종류가 올바르지 않습니다."
+        raise EngineError(400, "validation", msg, {"predKind": msg})
     params, perr = store.clean_params(algo, b.get("params"))
     errors.update(perr)
     ths, terr = store.clean_thresholds(algo, b.get("thresholds"))
@@ -370,7 +439,7 @@ def _clean_test(body: dict) -> dict:
     usable = {f["code"] for f in master if f["collected"]}
     decay_hl = next((f.get("decayHalfLifeHr") for f in master if f["code"] == "ALARM_DECAY"), None) or ALARM_DECAY_HALF_LIFE_H
     if not feats:
-        errors["features"] = "사용 지표를 1개 이상 선택하세요."
+        errors["features"] = "사용 지표를 1개 이상 선택하십시오."
     elif any(f not in usable for f in feats):
         errors["features"] = "수집하지 않거나 없는 지표는 테스트할 수 없습니다."
     state = str(b.get("stateCond") or "HOLD").upper()
@@ -387,12 +456,20 @@ def _clean_test(body: dict) -> dict:
         errors["test.testFrom"] = "테스트 기간은 학습 기간이 끝난 뒤여야 합니다(겹치면 결과가 부풀려집니다)."
     if tf and st and (st - tf).days > MAX_SPAN_DAYS:
         errors["test.testTo"] = f"학습 시작부터 테스트 종료까지 {MAX_SPAN_DAYS}일 이내로 고르세요."
+    # 부스팅은 모델의 예측 기간(일)으로 정답을 만든다(12-28 사용자 결정) — 판정 구간·최소 알람 수 입력은 쓰지 않음
+    hz = None
+    if algo == "BOOSTING":
+        hz = store._to_int(b.get("horizonDays") if b.get("horizonDays") not in (None, "") else 7)
+        if hz is None or not (1 <= hz <= 30):
+            errors["horizonDays"] = "예측 기간은 1~30일 사이의 정수여야 합니다."
+            hz = None
+        t = {k: v for k, v in t.items() if k not in ("labelHours", "minAlarms")}
     lh = store._to_int(t.get("labelHours") if t.get("labelHours") not in (None, "") else LABEL_HOURS_DEFAULT)
-    if algo != "ISOLATION" and (lh is None or not (1 <= lh <= 168)):
+    if kind.supervised(algo) and (lh is None or not (1 <= lh <= 168)):
         errors["test.labelHours"] = "사건 판정 구간은 1~168시간 사이의 정수여야 합니다."
     ma = t.get("minAlarms")
     ma = None if ma in (None, "") else store._to_int(ma)
-    if algo != "ISOLATION" and t.get("minAlarms") not in (None, "") and (ma is None or not (1 <= ma <= 50)):
+    if kind.supervised(algo) and t.get("minAlarms") not in (None, "") and (ma is None or not (1 <= ma <= 50)):
         errors["test.minAlarms"] = "최소 알람 수는 1~50 사이의 정수여야 합니다(비우면 자동)."
     rh = t.get("restartHours")
     rh = RESTART_HOURS_DEFAULT if rh in (None, "") else store._to_int(rh)
@@ -400,14 +477,16 @@ def _clean_test(body: dict) -> dict:
         errors["test.restartHours"] = f"재가동 후 제외는 0~{RESTART_HOURS_MAX}시간 사이의 정수여야 합니다."
     if errors:
         raise EngineError(400, "validation", "입력값을 확인하세요.", errors)
-    return {"restartHours": rh,
+    return {"restartHours": rh, "predKind": kind.code,
             "algo": algo, "params": params, "thresholds": ths, "features": feats, "state": state,
             "target": str(b.get("targetId") or ""), "trainFrom": tf, "trainTo": tt, "testFrom": sf, "testTo": st,
-            "labelHours": lh or LABEL_HOURS_DEFAULT, "minAlarms": ma, "decayHalfLife": decay_hl}
+            "labelHours": lh or LABEL_HOURS_DEFAULT, "minAlarms": ma, "decayHalfLife": decay_hl,
+            **({"horizonHours": hz * 24} if hz else {})}
 
 
-async def suggest_periods(target_id: str) -> dict:
-    """테스트 기간 추천 — 이력이 있는 마지막 날까지(알람이 있는 날 기준), 앞 60% 학습 / 뒤 40% 테스트"""
+async def suggest_periods(target_id: str, horizon_days: Optional[int] = None) -> dict:
+    """테스트 기간 추천 — 이력이 있는 마지막 날까지(알람이 있는 날 기준), 앞 60% 학습 / 뒤 40% 테스트.
+       예측 기간(부스팅)을 주면 끝을 '지금 − 예측 기간'으로 당긴다(그 뒤는 정답을 아직 모름)."""
     t = await _target_points(target_id)
     now = datetime.now().replace(minute=0, second=0, microsecond=0)
     last = store._q("SELECT MAX(alarm_dt) b FROM ez_bot_mes.bot_prc_alarm WHERE fac_code = :f AND use_yn = 'Y'",
@@ -415,6 +494,8 @@ async def suggest_periods(target_id: str) -> dict:
     end = now
     if last and last[0].get("b"):
         end = min(now, (last[0]["b"] + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0))
+    if horizon_days:
+        end = min(end, (now - timedelta(days=int(horizon_days))).replace(hour=0))
     start = end - timedelta(days=14)
     try:
         h = await _history(t["point"]["equipId"], [t["point"]["pvAddress"].upper()], start, end)
@@ -434,13 +515,13 @@ async def suggest_periods(target_id: str) -> dict:
 def run_on_rows(c: dict, rows: list, alarms: list) -> dict:
     """시간 행으로 학습·테스트 (DB·수집기 없이 — 테스트 대상)"""
     algo, feats = c["algo"], c["features"]
+    kind = kinds.get(c.get("predKind"))            # 비어 있으면 문제 발생 예측(기존 모델·기존 호출)
+    if kind is None or not kind.available:
+        raise EngineError(400, "validation", "값 예측은 준비 중입니다." if kind else "예측 종류가 올바르지 않습니다.")
+    dg = kind.digits(algo)
     rh = c.get("restartHours", RESTART_HOURS_DEFAULT)
     mark_restart(rows, rh)
-    if algo != "ISOLATION":
-        c["minAlarmsAuto"] = c.get("minAlarms") is None
-        if c["minAlarmsAuto"]:
-            c["minAlarms"] = auto_min_alarms(rows, alarms, c["labelHours"], c["trainFrom"], c["trainTo"])
-        add_labels(rows, alarms, c["labelHours"], c["minAlarms"])
+    kind.make_labels(c, rows, alarms)
     missing = [f for f in feats if f in ("ADJ_DIFF", "BELT_SPEED") and all(r.get(f) is None for r in rows)]
     if missing:
         msg = {"ADJ_DIFF": "옆 존 값이 없어 '인접 존 차이'를 만들 수 없습니다.",
@@ -449,35 +530,36 @@ def run_on_rows(c: dict, rows: list, alarms: list) -> dict:
     in_tr = lambda r: c["trainFrom"] <= r["hour"] < c["trainTo"]
     in_te = lambda r: c["testFrom"] <= r["hour"] < c["testTo"]
     excl = lambda r: r["state"] == "STOP" or r.get("restart")
-    usable = [r for r in rows if not excl(r) and r["state"] == c["state"] and all(r.get(f) is not None for f in feats)]
+    usable = usable_rows(rows, c["state"], feats)   # 학습 가능 점검과 같은 조건(한 곳)
     train = [r for r in usable if in_tr(r)]
     test = [r for r in usable if in_te(r)]
     stop_tr = sum(1 for r in rows if in_tr(r) and r["state"] == "STOP")
     rst_tr = sum(1 for r in rows if in_tr(r) and r.get("restart"))
     sname = store.STATES[c["state"]]
+    unk = sum(1 for r in rows if r.get("labelUnknown") and (in_tr(r) or in_te(r)))
+    unk_msg = (f" 예측 기간({c['horizonHours'] // 24}일) 뒤의 기록이 아직 없어 {unk}시간은 정답을 몰라 뺐습니다."
+               if unk and c.get("horizonHours") else "")
     if len(train) < MIN_TRAIN_ROWS:
         more = f" (정지 {stop_tr}시간·재가동 직후 {rst_tr}시간은 뺐습니다)" if stop_tr or rst_tr else ""
         raise EngineError(400, "no_data", f"학습 기간에 '{sname}' 상태 기록이 {len(train)}시간뿐입니다{more}. "
-                                          f"최소 {MIN_TRAIN_ROWS}시간이 필요합니다 — 기간을 넓히거나 비교 상태를 바꾸세요.")
+                                          f"최소 {MIN_TRAIN_ROWS}시간이 필요합니다 — 기간을 넓히거나 비교 상태를 바꾸세요.{unk_msg}")
     if not test:
-        raise EngineError(400, "no_data", f"테스트 기간에 '{sname}' 상태 기록이 없습니다 — 기간을 바꾸세요.")
+        raise EngineError(400, "no_data", f"테스트 기간에 '{sname}' 상태 기록이 없습니다 — 기간을 바꾸세요.{unk_msg}")
     X = [[r[f] for f in feats] for r in train]
     Xt = [[r[f] for f in feats] for r in test]
     y = [r.get("label", 0) for r in train]
     yt = [r.get("label", 0) for r in test]
-    if algo != "ISOLATION" and len(set(y)) < 2:
-        what = "사건이 없습니다" if sum(y) == 0 else "모든 시간이 사건입니다"
-        raise EngineError(400, "no_data", f"학습 기간에 {what}. 랜덤·부스팅은 사건 있는 시간과 없는 시간이 모두 필요합니다 — "
-                                          "기간이나 사건 판정 구간을 바꾸세요.")
-    model = _fit(algo, c["params"], X, y)
-    vals = _predict(algo, model, Xt)
+    kind.check_train(algo, y)
+    model = kind.fit(algo, c["params"], X, y)
+    vals = kind.predict(algo, model, Xt)
 
-    ths = [(t["level"], t["score"] if algo == "ISOLATION" else t["prob"]) for t in c["thresholds"]]
+    th_col = kind.threshold_col(algo)
+    ths = [(t["level"], t[th_col]) for t in c["thresholds"]]
     example = False
     if not ths:
         example = True
         ths = list(zip([k for k, _ in store.LEVELS], EXAMPLE_TH[algo]))
-    timeline = [{"t": r["hour"].strftime("%Y-%m-%d %H:%M"), "v": round(v, 4 if algo == "ISOLATION" else 2),
+    timeline = [{"t": r["hour"].strftime("%Y-%m-%d %H:%M"), "v": round(v, dg),
                  "level": level_of(v, ths), "alarms": r["alarmCount"], "label": r.get("label")}
                 for r, v in zip(test, vals)]
 
@@ -490,7 +572,7 @@ def run_on_rows(c: dict, rows: list, alarms: list) -> dict:
     abl_latest, abl_mean = [], []
     for i, f in enumerate(feats):
         Xa = [row[:i] + [medians[i]] + row[i + 1:] for row in Xt]
-        va = _predict(algo, model, Xa)
+        va = kind.predict(algo, model, Xa)
         abl_latest.append(base_latest - va[-1])
         abl_mean.append(sum(abs(a - b) for a, b in zip(vals, va)) / len(vals))
     tot_latest = sum(abs(d) for d in abl_latest) or 1.0
@@ -500,16 +582,16 @@ def run_on_rows(c: dict, rows: list, alarms: list) -> dict:
         p5, p95 = _quantile(col, 0.05), _quantile(col, 0.95)
         v = latest[i]
         dev = 0.0 if p5 <= v <= p95 else (v - p95 if v > p95 else v - p5)
-        single = _fit(algo, c["params"], [[x[i]] for x in X], y)
-        sv = _predict(algo, single, [[x[i]] for x in Xt])
+        single = kind.fit(algo, c["params"], [[x[i]] for x in X], y)
+        sv = kind.predict(algo, single, [[x[i]] for x in Xt])
         per.append({
             "code": f, "name": FEATURE_NAMES.get(f, f), "unit": FEATURE_UNITS.get(f, ""),
             "latest": round(v, 3), "p5": round(p5, 3), "p95": round(p95, 3), "deviation": round(dev, 3),
             "inRange": dev == 0.0,
-            "effect": round(abl_latest[i], 4 if algo == "ISOLATION" else 2),
+            "effect": round(abl_latest[i], dg),
             "effectShare": round(abs(abl_latest[i]) / tot_latest * 100, 1),
             "importance": round(abl_mean[i] / tot_mean * 100, 1),
-            "single": round(sv[-1], 4 if algo == "ISOLATION" else 2),
+            "single": round(sv[-1], dg),
             "singleLevel": level_of(sv[-1], ths),
             "singleAlertHours": sum(1 for s in sv if level_of(s, ths)),
         })
@@ -525,29 +607,13 @@ def run_on_rows(c: dict, rows: list, alarms: list) -> dict:
          "restartHours": rh, "stopHoursTrain": stop_tr, "restartHoursTrain": rst_tr,
          "stopHoursTest": sum(1 for r in rows if in_te(r) and r["state"] == "STOP"),
          "restartHoursTest": sum(1 for r in rows if in_te(r) and r.get("restart"))}
-    if algo != "ISOLATION":
-        pos = sum(yt)
-        hit = sum(1 for a, l in zip(alert, yt) if a and l)
-        m.update({"labelHours": c["labelHours"], "minAlarms": c["minAlarms"], "minAlarmsAuto": c["minAlarmsAuto"], "trainEventRate": round(sum(y) / len(y) * 100, 1),
-                  "testEventHours": pos, "hit": hit, "missed": pos - hit,
-                  "recall": round(hit / pos * 100, 1) if pos else None,
-                  "precision": round(hit / sum(alert) * 100, 1) if sum(alert) else None})
-        if len(set(yt)) == 2:
-            from sklearn.metrics import roc_auc_score
-            m["auc"] = round(float(roc_auc_score(yt, vals)), 3)
-        if algo == "BOOSTING":
-            m["iterations"] = int(getattr(model, "n_iter_", 0) or 0)
-    else:
-        # 격리는 정답 없이 학습 — 참고로 알람 난 시간 중 알림이 걸린 비율만
-        ah = [a for a, r in zip(alert, test) if r["alarmCount"] > 0]
-        m["alarmHoursFlagged"] = sum(ah)
+    m.update(kind.test_metrics(c, model, test, vals, alert, y, yt))   # 적중·놓침·AUC 등은 종류마다 다름
 
     warnings = []
     if len({round(v, 6) for v in vals}) == 1:
         warnings.append("테스트 기간 모든 시간의 값이 같습니다 — 학습 기록이 적어 모델이 기록을 나누지 못했습니다"
                         + (" (부스팅은 한 칸에 최소 20개 기록이 필요)" if algo == "BOOSTING" else "") + ". 학습 기간을 넓히세요.")
-    if algo != "ISOLATION" and m.get("testEventHours") == 0:
-        warnings.append("테스트 기간에 사건이 없어 적중·놓침을 계산할 수 없습니다.")
+    warnings += kind.test_warnings(c, m)
     if example:
         warnings.append("알림 기준을 입력하지 않아 예시 기준으로 단계를 표시했습니다.")
     # 테스트 기간의 정지·재가동 직후 시간 — 그래프에 회색 구간으로(점수 없음)
@@ -559,7 +625,7 @@ def run_on_rows(c: dict, rows: list, alarms: list) -> dict:
     return {"excluded": excluded,
             "nowExcluded": now_ex,
         "warnings": warnings,
-        "algo": algo, "valueKind": "score" if algo == "ISOLATION" else "prob",
+        "algo": algo, "valueKind": th_col, "predKind": kind.code,
         "thresholds": [{"level": k, "name": dict(store.LEVELS)[k], "value": v} for k, v in ths],
         "exampleThresholds": example,
         "latest": {"t": timeline[-1]["t"], "value": timeline[-1]["v"], "level": lv,
@@ -575,8 +641,173 @@ async def run_test(body: dict) -> dict:
     if c["target"] not in tmap:
         raise EngineError(400, "validation", "등록되지 않은 대상입니다.", {"targetId": "등록되지 않은 대상입니다."})
     started = time.monotonic()
-    rows, _t, alarms = await load_rows(c["target"], c["trainFrom"], c["testTo"], c["decayHalfLife"])
+    known = None
+    if c.get("horizonHours"):
+        known = min(datetime.now().replace(minute=0, second=0, microsecond=0),
+                    c["testTo"] + timedelta(hours=c["horizonHours"]))
+        c["labelKnownUntil"] = known
+    rows, _t, alarms = await load_rows(c["target"], c["trainFrom"], c["testTo"], c["decayHalfLife"], alarm_until=known)
     out = await asyncio.to_thread(run_on_rows, c, rows, alarms)
     out["elapsedMs"] = int((time.monotonic() - started) * 1000)
     out["period"] = {k: c[k].strftime("%Y-%m-%d %H:%M") for k in ("trainFrom", "trainTo", "testFrom", "testTo")}
     return out
+
+
+# =============================================
+# ④ 저장 전 학습 가능 여부 점검 (2026-12-28, 통합 요청서 3단계 B-3) — 읽기만, 저장 안 함, 저장을 막지 않음
+# =============================================
+CHECK_TIMEOUT_SEC = 10        # 넘으면 "확인할 수 없습니다"
+CHECK_CACHE_SEC = 60          # 같은 조건 반복 점검은 1분 동안 같은 답
+CHECK_MAX_DAYS = 90           # ⚠️ '전체'·긴 '최근 N일'도 최근 90일까지만 센다(수집기 이력 읽기 시간). 도움말에 적음
+_check_cache: dict = {}
+
+
+def check_range(scope: dict, now: datetime) -> tuple:
+    """학습 데이터 범위 → (시작, 끝). 끝 = 지금(정시), 시작은 방식대로 하되 최근 CHECK_MAX_DAYS 일보다 앞으로 가지 않는다."""
+    end = now.replace(minute=0, second=0, microsecond=0)
+    floor = end - timedelta(days=CHECK_MAX_DAYS)
+    wt = scope.get("train_window_type") or "all"
+    start = floor
+    if wt == "recent_days" and scope.get("train_window_days"):
+        start = end - timedelta(days=int(scope["train_window_days"]))
+    elif wt == "since_date" and scope.get("train_since_date"):
+        start = datetime.strptime(scope["train_since_date"], "%Y-%m-%d")
+    return max(start, floor), end
+
+
+def _clean_check(body: dict) -> dict:
+    """점검 조건 — 대상·비교 상태·사건 정의·예측 기간·지표·학습 데이터 범위. 틀린 칸은 EngineError(400, fields)."""
+    b = body if isinstance(body, dict) else {}
+    algo = str(b.get("algoType") or "").upper()
+    if algo not in store.ALGOS:
+        raise EngineError(400, "validation", "알고리즘이 올바르지 않습니다.", {"algoType": "알고리즘이 올바르지 않습니다."})
+    kind = kinds.get(b.get("predKind"))
+    if kind is None or not kind.available:
+        msg = "값 예측은 준비 중입니다." if kind else "예측 종류가 올바르지 않습니다."
+        raise EngineError(400, "validation", msg, {"predKind": msg})
+    errors = {}
+    target = str(b.get("targetId") or "")
+    feats = list(dict.fromkeys(str(x).upper() for x in (b.get("features") or []) if str(x).strip()))
+    master = store.feature_master()
+    usable = {f["code"] for f in master if f["collected"]}
+    if not feats:
+        errors["features"] = "사용 지표를 1개 이상 선택하십시오."
+    elif any(f not in usable for f in feats):
+        errors["features"] = "수집하지 않거나 없는 지표는 점검할 수 없습니다."
+    state = str(b.get("stateCond") or "HOLD").upper()
+    if state not in store.STATES:
+        errors["stateCond"] = "비교 상태가 올바르지 않습니다."
+    events = [str(x).upper() for x in (b.get("eventTypes") or [])]
+    if kind.supervised(algo) and not events:
+        errors["eventTypes"] = "사건 정의를 1개 이상 선택하세요."
+    h = store._to_int(b.get("horizonDays")) if b.get("horizonDays") not in (None, "") else 7
+    if kind.supervised(algo) and (h is None or not (1 <= h <= 30)):
+        errors["horizonDays"] = "예측 기간은 1~30일 사이의 정수여야 합니다."
+    scope, serr = store.clean_scope(algo, b.get("trainScope"))
+    errors.update(serr)
+    if errors:
+        raise EngineError(400, "validation", "입력값을 확인하세요.", errors)
+    decay_hl = next((f.get("decayHalfLifeHr") for f in master if f["code"] == "ALARM_DECAY"), None) or ALARM_DECAY_HALF_LIFE_H
+    return {"algo": algo, "predKind": kind.code, "target": target, "features": feats, "state": state,
+            "eventTypes": sorted(set(events)), "horizonDays": h, "scope": scope, "decayHalfLife": decay_hl,
+            "minRows": scope["min_train_rows"], "minEvents": scope.get("min_events")}
+
+
+async def _check(c: dict, now: datetime) -> dict:
+    kind = kinds.get(c["predKind"])
+    frm, to = check_range(c["scope"], now)
+    rows, _t, alarms = await load_rows(c["target"], frm, to, c["decayHalfLife"])
+    mark_restart(rows, RESTART_HOURS_DEFAULT)
+    if c["algo"] == "BOOSTING" and c.get("horizonDays"):
+        add_start_labels(rows, alarms, c["horizonDays"] * 24, to)   # 학습과 같게 — 마지막 예측 기간은 정답을 몰라 뺀다
+    out = kind.trainable(c, usable_rows(rows, c["state"], c["features"]))
+    out["range"] = {"from": frm.strftime("%Y-%m-%d %H:%M"), "to": to.strftime("%Y-%m-%d %H:%M")}
+    return out
+
+
+async def check_trainable(body: dict, now: Optional[datetime] = None) -> dict:
+    """→ {verdict: OK | LACK_ROWS | LACK_EVENTS | UNKNOWN, rows, events, minRows, minEvents, range, cached}
+       ⚠️ 시간 초과·수집기 오류는 UNKNOWN("확인할 수 없습니다") — 자세한 내용은 서버 로그에만(주소·SQL 노출 금지).
+       입력이 틀리면 EngineError(400) 그대로(화면은 '확인할 수 없습니다'로 보임)."""
+    import json
+    import logging
+    own_kind = kinds.get(body.get("predKind")) if isinstance(body, dict) else None
+    if own_kind is not None:
+        own = await own_kind.check_trainable(body, now)   # 종류만의 점검(값 예측: 배치 수 기준)
+        if own is not None:
+            return own
+    c = _clean_check(body)
+    tmap = {t["targetId"] for t in await store.targets()}
+    if c["target"] not in tmap:
+        raise EngineError(400, "validation", "등록되지 않은 대상입니다.", {"targetId": "등록되지 않은 대상입니다."})
+    now = now or datetime.now()
+    key = json.dumps({k: c[k] for k in ("algo", "predKind", "target", "features", "state", "eventTypes", "horizonDays", "scope")},
+                     sort_keys=True, ensure_ascii=False, default=str)
+    hit = _check_cache.get(key)
+    if hit and time.monotonic() - hit[1] < CHECK_CACHE_SEC:
+        return {**hit[0], "cached": True}
+    try:
+        out = await asyncio.wait_for(_check(c, now), timeout=CHECK_TIMEOUT_SEC)
+    except asyncio.TimeoutError:
+        logging.getLogger("ai_models").warning("학습 가능 점검 시간 초과(%s초) target=%s", CHECK_TIMEOUT_SEC, c["target"])
+        return {"verdict": "UNKNOWN", "reason": "timeout"}
+    except EngineError as e:
+        if e.status == 400:
+            raise
+        logging.getLogger("ai_models").warning("학습 가능 점검 실패: %s", e.message)
+        return {"verdict": "UNKNOWN", "reason": e.kind}
+    except Exception:  # noqa: BLE001
+        logging.getLogger("ai_models").exception("학습 가능 점검 실패")
+        return {"verdict": "UNKNOWN", "reason": "error"}
+    if len(_check_cache) > 128:
+        _check_cache.clear()
+    _check_cache[key] = (out, time.monotonic())
+    return {**out, "cached": False}
+
+
+async def _check_value(body: dict, now: Optional[datetime] = None) -> dict:
+    """값 예측 학습 가능 여부 — 조회된 배치 수, 정답(최종 경도)이 연결된 배치 수, 학습에 쓸 수 있는 배치 수.
+       같은 조건 1분 캐시, 10초 제한. 읽기만 한다."""
+    import json
+    import logging
+    from app.core import ai_value_data as vd
+    from app.core import ai_value_train as vt
+    algo = str(body.get("algoType") or "").upper()
+    if algo != "BOOSTING":
+        raise EngineError(400, "validation", "값 예측은 부스팅 모델만 됩니다.", {"predKind": "값 예측은 부스팅 모델만 됩니다."})
+    target = str(body.get("targetId") or "")
+    measure = str((body.get("value") or {}).get("measure") or "").upper() if isinstance(body.get("value"), dict) else ""
+    errors = {}
+    info = await asyncio.to_thread(vd.target_info, target)
+    if not info:
+        errors["targetId"] = "등록되지 않은 제품입니다."
+    elif measure not in [m["code"] for m in info["measures"]]:
+        errors["value.measure"] = "맞힐 값을 선택하세요."
+    feats = list(dict.fromkeys(str(x).upper() for x in (body.get("features") or []) if str(x).strip()))
+    if info:
+        cat = {c["code"] for c in await asyncio.to_thread(vd.feature_catalog, info["facCode"])}
+        if not feats:
+            errors["features"] = "사용 지표를 1개 이상 선택하십시오."
+        elif any(f not in cat for f in feats):
+            errors["features"] = "이 설비에 없는 지표는 점검할 수 없습니다."
+    scope, serr = store.clean_scope(algo, body.get("trainScope"))
+    errors.update(serr)
+    if errors:
+        raise EngineError(400, "validation", "입력값을 확인하세요.", errors)
+    c = {"target": target, "measure": measure, "features": feats, "scope": scope, "minRows": scope["min_train_rows"]}
+    key = "VALUE|" + json.dumps(c, sort_keys=True, ensure_ascii=False, default=str)
+    hit = _check_cache.get(key)
+    if hit and time.monotonic() - hit[1] < CHECK_CACHE_SEC:
+        return {**hit[0], "cached": True}
+    try:
+        out = await asyncio.wait_for(vt.check(c, now or datetime.now()), timeout=CHECK_TIMEOUT_SEC)
+    except asyncio.TimeoutError:
+        logging.getLogger("ai_models").warning("값 예측 학습 가능 점검 시간 초과(%s초)", CHECK_TIMEOUT_SEC)
+        return {"kind": "BATCH", "verdict": "UNKNOWN", "reason": "timeout"}
+    except Exception:  # noqa: BLE001
+        logging.getLogger("ai_models").exception("값 예측 학습 가능 점검 실패")
+        return {"kind": "BATCH", "verdict": "UNKNOWN", "reason": "error"}
+    if len(_check_cache) > 128:
+        _check_cache.clear()
+    _check_cache[key] = (out, time.monotonic())
+    return {**out, "cached": False}
