@@ -27,7 +27,7 @@ const aiModelApi = {
   /** 저장 전 학습 가능 여부 점검(읽기만, 서버 10초 제한) → { check: { verdict: OK|LACK_ROWS|LACK_EVENTS|UNKNOWN, rows, events, minRows, minEvents } } */
   check: (body) => botPost(`${BASE}/check/Q_S`, body, { timeout: 15000 }),
   /** 학습 실행(부스팅) → { train: { versionNo, status, statusName, evalNote, trained } } */
-  train: (modelId) => botPost(`${BASE}/train/Q_U`, { modelId }, { timeout: 60000 }),
+  train: (modelId) => botPost(`${BASE}/train/Q_U`, { modelId }, { timeout: 80000 }),
   /** 저장된 버전으로 최근 시간 다시 예측 → { predict: { status: OK|INPUT_MISMATCH|NO_ROW, t, value, level, levelName, message } } */
   versionPredict: (modelId, versionNo) => botPost(`${BASE}/versionPredict/Q_S`, { modelId, versionNo }, { timeout: 30000 }),
   /** 운영 적용(12-28 후속 3) — 이전 운영 버전은 보관 → { activate: { versionNo, message, warnings } } */
@@ -41,6 +41,16 @@ const aiModelApi = {
 
   // 알람별 지표 주소 (2026-12-22) — 알람 하나에 주소 목록 1벌(격리·랜덤·부스팅 공통)
   /** → { items: [{ plcCode, plcName, facName, alarmsSet }], methods: { WORD, BIT }, windows, maxItems, defaultMethod, defaultWindow } */
+  /** 테스트 실행 이력(12-29 후속 F1) → { runs: { items: [{ runId, createdAt, createdBy, trained, evalNote, features, horizonDays, measure, elapsedMs }], keep } } */
+  /** 자동 추천 지표(12-29 후속 F2·F3, 저장 없음) → { pick: { trained, reason, tried, codes, rows: [{ code, name, importance, used, pick, why }], notes } } */
+  autoPick: (body) => botPost(`${BASE}/autoPick/Q_S`, body, { timeout: 80000 }),
+  testRuns: (targetId, predKind) => botGet(`${BASE}/testRuns/Q_S`, { targetId, predKind }),
+  /** 테스트 실행 이력 1건 → { result: (testRun 결과와 같은 모양) } */
+  testRunDetail: (id) => botGet(`${BASE}/testRunDetail/Q_S`, { id }),
+  /** 지표 정의(12-29 후속 F4) → { defs: { items: [{ code, name, description, recommendYn, sortNo, collected, sourceName, kind, kindName, aggText }], audits } } */
+  featureDefs: () => botGet(`${BASE}/featureDef/list/Q_S`),
+  /** 지표 정의 저장 — 바뀐 행만 보내도 됨 → { save: { changed, fields } } */
+  featureDefSave: (items) => botPost(`${BASE}/featureDef/save/Q_U`, { items }),
   alarmAddrPlcs: () => botGet(`${BASE}/alarmAddr/plcs/Q_S`),
   /** → { items: [{ device, comment, label, count, missing? }], setCount } */
   alarmAddrAlarms: (plcCode) => botGet(`${BASE}/alarmAddr/alarms/Q_S`, { plcCode }),

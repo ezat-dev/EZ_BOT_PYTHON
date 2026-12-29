@@ -30,6 +30,9 @@ LEVELS = (("OBSERVE", "주의"), ("CAUTION", "경고"), ("WARNING", "심각"))
 ALERT_DEFAULTS = {"persist": 2, "release": 3}
 ALERT_KEYS = {"persist": "alertPersist", "release": "alertRelease"}
 ALERT_RANGE = (1, 24)
+# 12-29 후속 F3 — [자동 추천 선택]에만 쓰는 항상 포함·항상 제외 지표(부스팅만). params_json 에 아래 키로 함께 저장(추가만).
+#   학습 결과에는 영향이 없으므로 바꿔도 재학습 필요가 되지 않는다.
+AUTO_PICK_KEYS = {"include": "autoInclude", "exclude": "autoExclude"}
 EVENT_TYPES = (
     # (코드, 이름, 지금 기록이 있는지) — 비가동 기록은 아직 없어 고를 수 없다(2026-12-21)
     ("PLC_ALARM", "PLC 알람", True),
@@ -138,7 +141,34 @@ def split_params(algo: str, stored: dict) -> tuple:
     stored = stored if isinstance(stored, dict) else {}
     allowed = {s[0] for s in scope_items(algo)}
     scope, _err = clean_scope(algo, {k: v for k, v in stored.items() if k in allowed})   # 저장 때와 같은 모양으로
-    return {k: v for k, v in stored.items() if k not in SCOPE_KEYS and k not in ALERT_KEYS.values() and k != "value"}, scope
+    return {k: v for k, v in stored.items()
+            if k not in SCOPE_KEYS and k not in ALERT_KEYS.values() and k not in AUTO_PICK_KEYS.values() and k != "value"}, scope
+
+
+def auto_pick_of(stored: dict) -> dict:
+    """params_json → 자동 추천 고정 {include: [...], exclude: [...]} (없으면 빈 목록)"""
+    stored = stored if isinstance(stored, dict) else {}
+    return {k: [str(c) for c in stored.get(key) or [] if str(c).strip()] if isinstance(stored.get(key), list) else []
+            for k, key in AUTO_PICK_KEYS.items()}
+
+
+def clean_auto_pick(raw, known) -> tuple:
+    """항상 포함·항상 제외 검증 → ({include, exclude}, 오류 {"autoPick": 문구}). known = 고를 수 있는 지표 코드 모음."""
+    raw = raw if isinstance(raw, dict) else {}
+    out, errors = {}, {}
+    for k in AUTO_PICK_KEYS:
+        v = raw.get(k)
+        codes = [str(x).strip().upper() for x in (v if isinstance(v, list) else []) if str(x).strip()]
+        out[k] = list(dict.fromkeys(codes))
+    bad = [c for c in out["include"] + out["exclude"] if c not in known]
+    both = set(out["include"]) & set(out["exclude"])
+    if bad:
+        errors["autoPick"] = f"없는 지표입니다: {', '.join(bad[:5])}"
+    elif both:
+        errors["autoPick"] = "같은 지표를 항상 포함과 항상 제외에 함께 둘 수 없습니다."
+    elif len(out["include"]) > 60 or len(out["exclude"]) > 60:
+        errors["autoPick"] = "항상 포함·항상 제외는 각각 60개 이하로 고르세요."
+    return out, errors
 
 
 def alert_of(stored: dict) -> dict:
@@ -517,6 +547,9 @@ def validate(body: dict, *, mode: str, existing: Optional[dict], features: dict,
         al, aerr = clean_alert(b.get("alert"))
         errors.update(aerr)
         clean["alert"] = al
+        ap, perr2 = clean_auto_pick(b.get("autoPick"), set(features))
+        errors.update(perr2)
+        clean["autoPick"] = ap
     return clean, errors
 
 
@@ -616,6 +649,9 @@ def _validate_value(b: dict, clean: dict, errors: dict, algo: str, ctx: dict) ->
     errors.update(terr)
     clean["thresholds"] = th
     clean["alert"] = dict(ALERT_DEFAULTS)
+    ap, perr2 = clean_auto_pick(b.get("autoPick"), set(cat))
+    errors.update(perr2)
+    clean["autoPick"] = ap
     return clean, errors
 
 
@@ -647,6 +683,8 @@ def _summary_view(m: dict) -> dict:
                                  "params", "trainScope", "thresholds", "description", "useYn", "status")}
     if m.get("alert"):
         out["alert"] = m.get("alert")
+    if m.get("autoPick") and any(m["autoPick"].values()):
+        out["autoPick"] = m.get("autoPick")
     if m.get("value"):
         out["value"] = m.get("value")
     out["thresholds"] = [{"level": t.get("level"), "score": t.get("score"), "prob": t.get("prob"),
@@ -788,6 +826,7 @@ def get_model(model_id) -> Optional[dict]:
         "useYn": r["use_yn"], "features": feats, "thresholds": ths,
         "activeVersion": active[0]["version_no"] if active else None,
         "alert": alert_of(stored) if r["algo_type"] == "BOOSTING" else None,
+        "autoPick": auto_pick_of(stored) if r["algo_type"] == "BOOSTING" else None,
         "value": stored.get("value") if isinstance(stored.get("value"), dict) else None,
         "createdBy": r.get("created_by"), "createdAt": _fmt_dt(r.get("created_at")),
         "updatedBy": r.get("updated_by"), "updatedAt": _fmt_dt(r.get("updated_at")),
@@ -915,6 +954,8 @@ def _row_values(clean):
             "horizon": clean.get("horizonDays"), "events": ",".join(clean.get("eventTypes") or []) or None,
             "params": json.dumps({**clean["params"], **(clean.get("trainScope") or {}),
                                   **({ALERT_KEYS[k]: v for k, v in clean["alert"].items()} if clean.get("alert") else {}),
+                                  **({AUTO_PICK_KEYS[k]: v for k, v in clean["autoPick"].items() if v}
+                                     if clean.get("autoPick") else {}),
                                   **({"value": clean["value"]} if clean.get("value") else {})},
                                  ensure_ascii=False),
             "desc": clean.get("description"),

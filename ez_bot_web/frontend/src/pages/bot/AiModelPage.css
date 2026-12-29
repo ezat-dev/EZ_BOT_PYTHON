@@ -168,3 +168,25 @@
 .aim-cmp-cap { font-weight: 600; margin: 2px 0 4px; }
 .ui-theme .aim-cmp-grid .ui-grid-table th { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 .aim-th-exp { margin-top: 4px; font-size: 12px; color: #333; line-height: 1.4; }
+.aim-pick { white-space: nowrap; text-align: center; }
+.aim-pick .ui-btn + .ui-btn { margin-left: 4px; }
+
+/* 지표 정의 화면(12-29 후속 F4) */
+.aim-fd-count { margin-left: 12px; color: #333; }
+.aim-fd-acts { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.aim-fd-box { flex: 1; min-height: 0; overflow: auto; }
+.aim-fd-hist { max-height: 220px; overflow: auto; }
+.aim-fd input[type="text"], .aim-fd input[type="number"] { width: 100%; box-sizing: border-box; }
+.ui-theme .ui-grid-table.aim-fd td { white-space: normal; overflow: visible; }
+
+/* 테스트 이력(12-29 후속 F1) */
+.aim-thist { margin-top: 10px; }
+.aim-thist-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.aim-thist-bar span { color: #555; font-size: 12px; }
+.aim-thist tbody tr { cursor: pointer; }
+
+/* 자동 추천 지표(12-29 후속 F2·F3) */
+.aim-auto { margin: 4px 0 8px; padding: 6px 8px; border: 1px solid #d5d9de; background: #fff; }
+.aim-auto .aim-vf-bar { margin-bottom: 4px; }
+.aim-auto-t td.r { text-align: right; }
+.aim-auto-t select { font-size: 12px; padding: 1px 2px; }

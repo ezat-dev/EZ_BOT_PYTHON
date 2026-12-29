@@ -14,7 +14,8 @@ import { ADV_HELP, ALERT_COUNT_HELP, ALGO_INFO, ALGO_USE, CHECK_HELP, FEATURE_HE
 import { MarginInputs, ValueDefBlock, ValueFeatureBlock, ValueOperPanel, ValueStatusModal, ValueTestResult, ValueVersionTable, valueCheckText } from './AiValueParts';
 import { HelpTip, LevelText } from './detCommon';
 import AiFeatureDiagram, { DIAGRAMS } from './AiFeatureDiagram';
-import { BoostTestResult, EventResultTable, eventSummary, expectText } from './AiBoostTest';
+import { BoostTestResult, EventResultTable, TestHistory, eventSummary, expectText } from './AiBoostTest';
+import AutoPickPanel from './AiAutoPick';
 import './DetPage.css';   // ? 도움말(HelpTip) 모양 — det- 로 시작하는 규칙만 있음
 import './AiModelPage.css';
 
@@ -52,6 +53,8 @@ function emptyForm(algo, defs) {
     thresholds: { OBSERVE: '', CAUTION: '', WARNING: '' },
     // 운영 예측 알림 시작·해제(연속 시간, 12-28 후속 3) — 부스팅만
     alert: { persist: String(defs?.alertDefaults?.persist ?? 2), release: String(defs?.alertDefaults?.release ?? 3) },
+    // 자동 추천에만 쓰는 항상 포함·항상 제외(12-29 후속 F3) — 부스팅만, 재학습 필요 아님
+    autoPick: { include: [], exclude: [] },
     description: '', useYn: 'Y',
   };
 }
@@ -126,6 +129,7 @@ function toForm(m, algo, defs) {
       .map(([k, v]) => [k, v == null && f.trainScope[k] != null ? f.trainScope[k] : (v ?? '')])),
     alert: m.alert ? { persist: String(m.alert.persist), release: String(m.alert.release) } : f.alert,
     value: { measure: m.value?.measure ?? '' },
+    autoPick: { include: m.autoPick?.include ?? [], exclude: m.autoPick?.exclude ?? [] },
     description: m.description ?? '', useYn: m.useYn ?? 'Y',
   };
 }
@@ -141,13 +145,13 @@ function toBody(form, algo) {
       value: { measure: form.value?.measure ?? '' }, stateCond: 'HOLD', horizonDays: null, eventTypes: [],
       features: form.features, params, trainScope: scopeBody(form.trainScope, algo),
       thresholds: LEVELS.map((lv) => ({ level: lv, margin: form.thresholds[lv] === '' ? null : form.thresholds[lv] })),
-      description: form.description, useYn: form.useYn,
+      autoPick: form.autoPick, description: form.description, useYn: form.useYn,
     };
   }
   return {
     modelId: form.modelId, modelName: form.modelName.trim(), algoType: algo, targetId: form.targetId,
     // 예측 종류(2026-12-28 통합 요청서 A) — 부스팅 화면에서만 고른다. 다른 알고리즘은 보내지 않음(서버 기본 = 문제 발생 예측)
-    ...(algo === 'BOOSTING' ? { predKind: form.predKind, alert: form.alert } : {}),
+    ...(algo === 'BOOSTING' ? { predKind: form.predKind, alert: form.alert, autoPick: form.autoPick } : {}),
     stateCond: form.stateCond, horizonDays: algo === 'ISOLATION' ? null : form.horizonDays,
     eventTypes: algo === 'ISOLATION' ? [] : form.eventTypes, features: form.features, params,
     trainScope: scopeBody(form.trainScope, algo),
@@ -262,6 +266,9 @@ export default function AiModelPage({ algo }) {
   const thVer = extra.versions?.find((x) => x.versionNo === selVer) ?? extra.versions?.[0];
   const thTable = thVer?.status !== 'NO_EVAL' ? thVer?.valid?.table : null;
   useEffect(() => { setBt({ busy: false, err: null, cur: null, prev: null }); }, [modal, form.predKind]);
+  // 자동 추천 지표(12-29 후속 F2) — 저장 안 함. 창·예측 종류·대상이 바뀌면 지운다
+  const [ap, setAp] = useState({ busy: false, err: null, res: null, at: '' });
+  useEffect(() => { setAp({ busy: false, err: null, res: null, at: '' }); }, [modal, form.predKind, form.targetId]);
 
   const load = useStableCallback(async (p = page) => {
     setLoading(true);
@@ -405,6 +412,27 @@ export default function AiModelPage({ algo }) {
       setBt((b) => ({ ...b, busy: false, err: getErrorMessage(err) }));
     }
   };
+
+  /** [자동 추천](부스팅, 후속 F2) — 고를 수 있는 지표 전체(항상 제외 빼고)로 한 번 학습해 추천만 받는다(저장 안 함) */
+  const runAutoPick = async (cands) => {
+    const e = checkForm(form, algo);
+    const need = Object.keys(e).filter((k) => k !== 'modelName' && k !== 'features' && !k.startsWith('thresholds'));
+    if (need.length) {
+      setErrors(e);
+      toast.error(e.targetId ? '대상을 먼저 고르세요.' : e[need[0]]);
+      return;
+    }
+    setAp((a) => ({ ...a, busy: true, err: null }));
+    try {
+      const r = await aiModelApi.autoPick({ ...toBody(form, algo), features: cands });
+      const now = new Date();
+      const at = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      setAp({ busy: false, err: null, res: r?.pick ?? null, at });
+    } catch (err) {
+      setAp((a) => ({ ...a, busy: false, err: getErrorMessage(err) }));
+    }
+  };
+  const setPins = (p) => setForm((f) => ({ ...f, autoPick: p }));
 
   /** [학습] — 저장된 설정으로 학습해 새 버전(4단계 C). 바꾼 설정이 있으면 먼저 저장하게 한다 */
   const trainNow = async () => {
@@ -551,6 +579,8 @@ export default function AiModelPage({ algo }) {
   const evOn = new Set(features.filter((f) => f.collected).map((f) => f.code));
   const evRec = features.filter((f) => f.collected && f.recommended).map((f) => f.code);
   const evSorted = [...features.filter((f) => f.collected), ...features.filter((f) => !f.collected)];
+  const autoSet = new Set(ap.res?.trained ? ap.res.codes ?? [] : []);
+  const evCands = features.filter((f) => f.collected).map((f) => ({ code: f.code, name: f.name }));
   const setFeats = (list) => { setForm((f) => ({ ...f, features: list })); setErrors((e) => ({ ...e, features: undefined })); };
   const vTarget = isValue ? valueTargets.find((t) => t.targetId === form.targetId) : null;
   const vCatalog = vTarget ? (valueFeatures[vTarget.facCode] ?? []) : [];
@@ -723,9 +753,14 @@ export default function AiModelPage({ algo }) {
 
           {isValue ? (
             <Block title="사용 지표" desc="배치 시작~종료 동안의 온도 기록을 요약한 값(배치 요약 지표)만 보입니다">
-              <ValueFeatureBlock catalog={vCatalog} selected={form.features} error={errors.features}
+              <ValueFeatureBlock catalog={vCatalog} selected={form.features} error={errors.features} autoSet={autoSet}
                 onToggle={(c) => toggleIn('features', c)}
                 onSet={(list) => { setForm((f) => ({ ...f, features: list })); setErrors((e) => ({ ...e, features: undefined })); }} />
+              {vCatalog.length > 0 && (
+                <AutoPickPanel candidates={vCatalog.filter((c) => c.hasData).map((c) => ({ code: c.code, name: c.name }))}
+                  pins={form.autoPick} onPins={setPins} ap={ap} selected={form.features}
+                  onRun={() => runAutoPick(vCatalog.filter((c) => c.hasData).map((c) => c.code))} onApply={setFeats} />
+              )}
             </Block>
           ) : (
           <Block title="사용 지표" desc="한 시간마다 계산해 모델에 넣는 값. 모두 그 시간 이전 기록만 씁니다">
@@ -738,6 +773,10 @@ export default function AiModelPage({ algo }) {
               <button type="button" className="ui-btn ui-btn-sm" onClick={() => setFeats([...evOn])}>전체 선택</button>
               <button type="button" className="ui-btn ui-btn-sm" onClick={() => setFeats([])}>전체 해제</button>
             </div>
+            {isBoost && (
+              <AutoPickPanel candidates={evCands} pins={form.autoPick} onPins={setPins} ap={ap} selected={form.features}
+                onRun={() => runAutoPick(evCands.map((c) => c.code))} onApply={setFeats} />
+            )}
             <div className="det-scroll aim-fixbox aim-box-l">
             <table className="ui-grid-table aim-table aim-ftable">
               <thead><tr><th style={{ width: 44 }}>사용</th><th style={{ width: 210 }}>지표</th><th>설명</th><th style={{ width: 72 }}>수집 상태</th></tr></thead>
@@ -746,7 +785,7 @@ export default function AiModelPage({ algo }) {
                   <tr key={f.code} className={f.collected ? '' : 'is-off'} onClick={() => f.collected && toggleIn('features', f.code)}>
                     <td className="c"><input type="checkbox" disabled={!f.collected} checked={form.features.includes(f.code)}
                       onClick={(e) => e.stopPropagation()} onChange={() => toggleIn('features', f.code)} /></td>
-                    <td><b>{f.name}</b>{f.recommended && <span className="aim-rec">추천</span>}
+                    <td><b>{f.name}</b>{f.recommended && <span className="aim-rec">추천</span>}{autoSet.has(f.code) && <span className="aim-rec">자동</span>}
                       <span onClick={(e) => e.stopPropagation()}><HelpTip text={aggText(f)} label={f.name} /></span></td>
                     <td className="aim-fdesc"
                       onMouseEnter={(e) => { const el = e.currentTarget; setDg((d) => (d.pinned || !DIAGRAMS[f.code] ? d : dgAt(el, f.code, false))); }}
@@ -932,11 +971,16 @@ export default function AiModelPage({ algo }) {
             </>
           )}
 
-          {isBoost && (bt.busy || bt.cur || bt.err) && (
-            <Block title="테스트 결과" desc="저장하지 않은 지금 입력으로 학습한 결과입니다(저장 학습과 같은 방식). 창을 닫으면 사라집니다.">
-              <BoostTestResult bt={bt} isValue={isValue}
-                renderValue={(v) => <ValueTestResult v={v} thresholds={form.thresholds} />}
-                renderUsage={(v) => <UsagePanel v={v} />} />
+          {isBoost && (bt.busy || bt.cur || bt.err || form.targetId) && (
+            <Block title="테스트 결과" desc="[테스트 실행]은 지금 입력으로 학습만 합니다(저장 학습과 같은 방식, 모델·버전은 저장 안 함). 결과는 테스트 이력에 남습니다.">
+              {(bt.busy || bt.cur || bt.err)
+                ? <BoostTestResult bt={bt} isValue={isValue} nameOf={(c) => features.find((f) => f.code === c)?.name}
+                    renderValue={(v) => <ValueTestResult v={v} thresholds={form.thresholds} />}
+                    renderUsage={(v) => <UsagePanel v={v} />} />
+                : <div className="aim-note" style={{ marginTop: 0 }}>아직 테스트하지 않았습니다. 아래 [테스트 실행]을 누르거나 테스트 이력에서 고르십시오.</div>}
+              <TestHistory targetId={form.targetId} predKind={isValue ? 'VALUE' : 'EVENT'} reloadKey={bt.cur?.runId ?? 0}
+                onLoad={(v) => setBt((b) => ({ busy: false, err: null, prev: b.cur, cur: v }))}
+                onCompare={(older, newer) => setBt({ busy: false, err: null, prev: older, cur: newer })} />
             </Block>
           )}
 
@@ -951,7 +995,7 @@ export default function AiModelPage({ algo }) {
             {/* 부스팅(B-2): 신규 등록·학습 전에는 입력칸 대신 안내. 저장된 값이 있으면 그대로 보이고 그대로 보낸다(지우지 않음) */}
             {isBoost && !thShow ? <div className="aim-note">{TH_LATER}</div> : (<>
             {/* 6단계 C(12-29): 기준 확률별 결과 표를 입력칸 바로 위에. 입력값의 예상 결과는 저장된 표의 가까운 줄로(서버 호출 없음) */}
-            {isBoost && <ValidTable versions={extra.versions} selVer={selVer} />}
+            {isBoost && <ValidTable versions={extra.versions} selVer={selVer} onPick={(lv, th) => setTh(lv, String(th))} />}
             {isBoost && <div className="aim-note" style={{ marginTop: 8, marginBottom: 8 }}>{TH_GUIDE}</div>}
             <div className="aim-grid3">
               {LEVELS.map((lv, i) => (
@@ -1131,7 +1175,7 @@ function OperPanel({ modelId, reloadKey }) {
 /** 시험 결과 표(12-28 후속 2) — 저장된 검증 구간 예측값으로 기준마다 계산(학습 데이터를 다시 읽지 않음).
  *  잡은/놓친 = 정답 1 이 한 시간 간격으로 이어진 구간마다 알림이 한 번이라도 났는지(서버 ai_model_train._missed 와 같은 규칙) */
 /** 시험 결과(6단계 B) — 학습 때 저장한 기준 확률별 결과 표를 그대로 보여 준다(화면에서 다시 계산하지 않음) */
-function ValidTable({ versions, selVer }) {
+function ValidTable({ versions, selVer, onPick }) {
   const v = versions.find((x) => x.versionNo === selVer) ?? versions[0];
   if (!v) return null;
   if (v.status === 'NO_EVAL') return <div className="aim-empty" style={{ marginTop: 8 }}>v{v.versionNo}은 평가 불가 버전이라 시험 결과가 없습니다.</div>;
@@ -1140,7 +1184,7 @@ function ValidTable({ versions, selVer }) {
     <div className="aim-usage">
       <div className="aim-usage-title"><b>시험 결과 (v{v.versionNo} · 예측 기간 {v.valid.horizonDays}일)</b><HelpTip text={TEST_RESULT_HELP} label="시험 결과" /></div>
       <div className="aim-note" style={{ marginTop: 0, marginBottom: 6 }}>{eventSummary(v.valid.summary)}</div>
-      <EventResultTable valid={v.valid} maxHeight={260} />
+      <EventResultTable valid={v.valid} maxHeight={260} onPick={onPick} />
     </div>
   );
 }

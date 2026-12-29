@@ -69,6 +69,12 @@ def train_rows(model: dict, rows: list, alarms: list, known_until: Optional[date
     scope = model.get("trainScope") or {}
     min_rows, min_ev = int(scope.get("min_train_rows") or 200), int(scope.get("min_events") or 5)
     eng.mark_restart(rows, eng.RESTART_HOURS_DEFAULT)
+    dropped = []
+    if model.get("autoDropEmpty"):      # 후속 F2 자동 추천만: 이 대상에서 값이 하나도 없는 지표는 오류 대신 빼고 학습
+        dropped = [f for f in feats if all(r.get(f) is None for r in rows)]
+        feats = [f for f in feats if f not in dropped]
+        if not feats:
+            raise NoEval("이 대상에서 값을 만들 수 있는 지표가 없습니다.")
     for f in feats:
         if f in ("ADJ_DIFF", "BELT_SPEED") and all(r.get(f) is None for r in rows):
             raise NoEval({"ADJ_DIFF": "옆 존 값이 없어 '인접 존 차이'를 만들 수 없습니다.",
@@ -123,7 +129,7 @@ def train_rows(model: dict, rows: list, alarms: list, known_until: Optional[date
             metrics["missedEvents"] = _missed(valid, alerts)
     info = fu.input_info(feats, X)
     info.update({"labelRule": "START", "horizonDays": hz, "state": model["stateCond"]})
-    return {"est": est, "feats": feats, "input": info, "usage": usage, "metrics": metrics, "valid": valid_out,
+    return {"est": est, "feats": feats, "dropped": dropped, "input": info, "usage": usage, "metrics": metrics, "valid": valid_out,
             "period": {"trainFrom": train[0]["hour"], "trainTo": train[-1]["hour"] + timedelta(hours=1),
                        "validFrom": valid[0]["hour"] if valid else None,
                        "validTo": valid[-1]["hour"] + timedelta(hours=1) if valid else None}}
@@ -245,11 +251,10 @@ def _test_view(m: dict, res: Optional[dict], reason: Optional[str], frm, to, ms:
     return out
 
 
-async def run_test(body: dict, now: Optional[datetime] = None) -> dict:
-    """[테스트 실행] — 저장 학습과 같은 학습 코드(kind.train_job → train_rows)로 학습하고 결과만 돌려준다.
-       모델·버전·결과·알림 테이블과 모델 파일에 쓰지 않는다. 동시에 1건, 제한 시간 TEST_TIMEOUT_SEC."""
+async def _train_once(m: dict, now: Optional[datetime]) -> tuple:
+    """테스트 실행·자동 추천 공통 — 같은 학습 코드로 한 번 학습. 동시에 1건, 제한 시간 TEST_TIMEOUT_SEC.
+       → (res, reason, frm, to, ms)"""
     import time
-    m = await _validate_test(body)
     kind = kinds.get(m.get("predKind"))
     if kind is None or not kind.available:
         raise store.AiModelError(400, "bad_request", "이 예측 종류는 아직 학습할 수 없습니다.")
@@ -274,7 +279,49 @@ async def run_test(body: dict, now: Optional[datetime] = None) -> dict:
     _test_lock.release()
     ms = int((time.monotonic() - started) * 1000)
     log.info("테스트 실행 target=%s %sms %s", m.get("targetId"), ms, "학습" if res else "평가 불가")
-    return _test_view(m, res, reason, frm, to, ms)
+    return res, reason, frm, to, ms
+
+
+async def run_test(body: dict, now: Optional[datetime] = None, user: Optional[str] = None) -> dict:
+    """[테스트 실행] — 저장 학습과 같은 학습 코드(kind.train_job → train_rows)로 학습하고 결과만 돌려준다.
+       모델·버전·결과·알림 테이블과 모델 파일에 쓰지 않는다. 동시에 1건, 제한 시간 TEST_TIMEOUT_SEC."""
+    m = await _validate_test(body)
+    res, reason, frm, to, ms = await _train_once(m, now)
+    view = _test_view(m, res, reason, frm, to, ms)
+    # 후속 F1(12-29): 테스트 이력 표(bot_ai_model_test_run)에만 1건 추가 — 실패해도 결과는 돌려준다
+    from app.core import ai_test_runs as runs
+    view["settings"] = runs.settings_of(m)
+    view["runId"] = await asyncio.to_thread(runs.save_run, m, view, user, (body or {}).get("modelId"))
+    view["runAt"] = (now or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
+    view["runBy"] = user
+    return view
+
+
+async def run_auto_pick(body: dict, now: Optional[datetime] = None) -> dict:
+    """후속 F2·F3 [자동 추천] — body.features = 고를 수 있는 지표 전체(화면에서 보냄). 항상 제외는 학습에서도 뺀다.
+       테스트 실행과 같은 학습을 한 번 하고 지표 사용 현황으로 고른다. 어떤 테이블·파일에도 쓰지 않는다(이력도 안 남김)."""
+    from app.core import ai_auto_pick as ap
+    b = dict(body or {})
+    pins = b.get("autoPick") if isinstance(b.get("autoPick"), dict) else {}
+    exclude = {str(c).strip().upper() for c in pins.get("exclude") or [] if str(c).strip()}
+    b["features"] = [c for c in (b.get("features") or []) if str(c).strip().upper() not in exclude]
+    if not b["features"]:
+        raise store.AiModelError(400, "validation", "입력값을 확인하세요.",
+                                 {"features": "항상 제외를 빼면 남는 지표가 없습니다."})
+    m = await _validate_test(b)
+    m["autoDropEmpty"] = True
+    res, reason, frm, to, ms = await _train_once(m, now)
+    dropped = list((res or {}).get("dropped") or [])
+    out = {"trained": bool(res), "reason": reason, "elapsedMs": ms, "tried": len(m["features"]) - len(dropped),
+           "range": {"from": frm.strftime("%Y-%m-%d %H:%M") if frm else None, "to": to.strftime("%Y-%m-%d %H:%M") if to else None}}
+    if not res:
+        return out
+    feats = (res.get("usage") or {}).get("features") or []
+    out.update(ap.pick(feats, [c for c in (m.get("autoPick") or {}).get("include") or [] if c not in dropped], exclude))
+    inc = set((m.get("autoPick") or {}).get("include") or [])
+    out["rows"] += [{"code": c, "name": c, "importance": None, "used": False, "pick": False,
+                     "why": ("항상 포함이지만 " if c in inc else "") + "이 대상에서 값을 만들 수 없어 뺌"} for c in dropped]
+    return out
 
 
 def _save_version(m: dict, res: Optional[dict], reason: Optional[str], frm, to, user, kind=None) -> dict:

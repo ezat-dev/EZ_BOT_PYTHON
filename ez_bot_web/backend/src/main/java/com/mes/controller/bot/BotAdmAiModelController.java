@@ -158,6 +158,37 @@ public class BotAdmAiModelController {
         return relay(() -> plcPythonClient.postJsonLong(BASE + "/test-run", req, loginId));
     }
 
+    /** 자동 추천 지표(12-29 후속 F2·F3) — 한 번 학습해 추천만 돌려줌(저장 없음) → read 권한, 75초 */
+    @PostMapping("/autoPick/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> autoPick(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>(body);
+        req.remove("user");
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJsonLong(BASE + "/auto-pick", req, loginId));
+    }
+
+    /** 테스트 실행 이력(12-29 후속 F1) — 대상별 최근 30건 → read 권한 */
+    @GetMapping("/testRuns/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> testRuns(@RequestParam String targetId,
+                                                                     @RequestParam(required = false) String predKind,
+                                                                     HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        Map<String, Object> query = new HashMap<>();
+        query.put("targetId", targetId);
+        query.put("predKind", blank(predKind));
+        return relay(() -> plcPythonClient.getJson(BASE + "/test-runs", query));
+    }
+
+    @GetMapping("/testRunDetail/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> testRunDetail(@RequestParam String id, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/test-run-detail", Map.of("id", id)));
+    }
+
     /** 학습 실행(2026-12-28, 부스팅 통합 요청서 C) — 버전을 저장하므로 update 권한 */
     @PostMapping("/train/Q_U")
     public ResponseEntity<ApiResponse<Map<String, Object>>> train(@RequestBody Map<String, Object> body, HttpSession session) {
@@ -166,7 +197,7 @@ public class BotAdmAiModelController {
         Map<String, Object> req = new HashMap<>(body);
         req.remove("user");
         String loginId = BotLoginSession.getLoginId(session);
-        return relay(() -> plcPythonClient.postJson(BASE + "/train", req, loginId));
+        return relay(() -> plcPythonClient.postJsonLong(BASE + "/train", req, loginId));   // 12-29: 학습이 20초를 넘어도 끊기지 않게(75초)
     }
 
     /** 운영 적용(2026-12-28 후속 3) — 버전 상태를 바꾸므로 update 권한 */
@@ -228,6 +259,25 @@ public class BotAdmAiModelController {
         req.remove("user");
         String loginId = BotLoginSession.getLoginId(session);
         return relay(() -> plcPythonClient.postJson(BASE + "/check-trainable", req, loginId));
+    }
+
+    // ===== 지표 정의 (2026-12-29 후속 F4) — 이름·설명·추천 여부·순서만 고친다. 저장은 update 권한 =====
+
+    @GetMapping("/featureDef/list/Q_S")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> featureDefList(HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "read");
+        if (denied != null) return denied;
+        return relay(() -> plcPythonClient.getJson(BASE + "/feature-defs", null));
+    }
+
+    @PostMapping("/featureDef/save/Q_U")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> featureDefSave(@RequestBody Map<String, Object> body, HttpSession session) {
+        ResponseEntity<ApiResponse<Map<String, Object>>> denied = deny(session, "update");
+        if (denied != null) return denied;
+        Map<String, Object> req = new HashMap<>();
+        req.put("items", body.get("items"));
+        String loginId = BotLoginSession.getLoginId(session);
+        return relay(() -> plcPythonClient.postJson(BASE + "/feature-defs/save", req, loginId));
     }
 
     // ===== 알람별 판단 지표 주소 (2026-12-22) — Python app/core/ai_alarm_feature.py. 저장은 update 권한 =====

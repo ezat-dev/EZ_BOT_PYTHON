@@ -54,7 +54,7 @@ export function ValueDefBlock({ target, measure, onMeasure, error }) {
   );
 }
 
-export function ValueFeatureBlock({ catalog, selected, onToggle, onSet, error }) {
+export function ValueFeatureBlock({ catalog, selected, onToggle, onSet, error, autoSet }) {
   const usable = catalog.filter((c) => c.hasData);
   const rec = usable.filter((c) => c.recommended).map((c) => c.code);
   return (
@@ -76,7 +76,7 @@ export function ValueFeatureBlock({ catalog, selected, onToggle, onSet, error })
                 <tr key={c.code} className={c.hasData ? '' : 'is-off'} onClick={() => c.hasData && onToggle(c.code)}>
                   <td className="c"><input type="checkbox" disabled={!c.hasData} checked={selected.includes(c.code)}
                     onClick={(e) => e.stopPropagation()} onChange={() => onToggle(c.code)} /></td>
-                  <td><b>{c.name}</b></td>
+                  <td><b>{c.name}</b>{autoSet?.has(c.code) && <span className="aim-rec">자동</span>}</td>
                   <td>{c.methodName}</td>
                   <td className="c">{c.unit || '-'}</td>
                   <td className="c">{c.recommended ? '추천' : ''}</td>

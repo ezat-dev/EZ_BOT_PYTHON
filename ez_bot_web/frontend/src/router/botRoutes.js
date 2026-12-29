@@ -35,6 +35,7 @@ import AiModelIsolationPage from '../pages/bot/AiModelIsolationPage';
 import AiModelRandomPage from '../pages/bot/AiModelRandomPage';
 import AiModelBoostingPage from '../pages/bot/AiModelBoostingPage';
 import AiAlarmAddrPage from '../pages/bot/AiAlarmAddrPage';
+import AiFeatureDefPage from '../pages/bot/AiFeatureDefPage';
 import DetRulePage from '../pages/bot/DetRulePage';
 import DetTrendPage from '../pages/bot/DetTrendPage';
 import DetIsolationPage from '../pages/bot/DetIsolationPage';
@@ -78,6 +79,7 @@ const PAGES = {
   ai_random: AiModelRandomPage,
   ai_boosting: AiModelBoostingPage,
   ai_alarm_addr: AiAlarmAddrPage,
+  ai_feature_def: AiFeatureDefPage,
   det_rule: DetRulePage,
   det_trend: DetTrendPage,
   det_isolation: DetIsolationPage,

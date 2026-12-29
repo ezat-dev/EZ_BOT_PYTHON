@@ -13,6 +13,10 @@ ai_models.py — 추론모델관리 경로 (2026-12-21)
   POST /api/ai-models/delete      {modelId}                 삭제(소프트, 운영 버전 있으면 거부)
   POST /api/ai-models/test        {algoType, targetId, ..., test:{trainFrom..}}   테스트 실행(저장 안 함)
   POST /api/ai-models/test-run    {algoType=BOOSTING, ...}  부스팅 테스트 실행 — 저장 학습과 같은 코드, 저장 안 함(12-29 6단계 B)
+  GET  /api/ai-models/test-runs?targetId=&predKind=   테스트 실행 이력(대상별 최근 30건, 12-29 후속 F1)
+  GET  /api/ai-models/test-run-detail?id=             테스트 실행 이력 1건(화면 표시용 결과 그대로)
+  GET  /api/ai-models/feature-defs              지표 정의 목록 + 변경 이력(12-29 후속 F4)
+  POST /api/ai-models/feature-defs/save  {items:[{code, name, description, recommendYn, sortNo}]}  지표 정의 저장(바뀐 칸만, 이력 남김)
   POST /api/ai-models/check-trainable  {algoType, predKind, targetId, ..., trainScope}  학습 가능 여부 점검(저장 안 함)
   POST /api/ai-models/train            {modelId}               학습 실행 → 버전 저장(부스팅만, 12-28 4단계)
   POST /api/ai-models/version-predict  {modelId, versionNo}    저장된 버전으로 최근 시간 다시 예측(저장 안 함, 상태만)
@@ -236,7 +240,54 @@ async def test_run(request: Request):
     """부스팅 [테스트 실행] — 동시에 1건(넘으면 409 '잠시 후 다시 시도하십시오'), 60초 넘으면 '확인할 수 없습니다'"""
     async def f():
         from app.core import ai_model_train as trainer
-        return {"result": await trainer.run_test(await _body(request))}
+        return {"result": await trainer.run_test(await _body(request), user=_user(request))}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/auto-pick")
+async def auto_pick(request: Request):
+    """후속 F2·F3 [자동 추천] — 고를 수 있는 지표 전체로 한 번 학습해 추천 지표를 돌려준다(저장·이력 없음).
+       테스트 실행과 같은 자리(동시에 1건, 60초)를 쓴다."""
+    async def f():
+        from app.core import ai_model_train as trainer
+        return {"pick": await trainer.run_auto_pick(await _body(request))}
+    return await _run(request, f)
+
+
+@router.get("/ai-models/test-runs")
+async def test_runs(request: Request, targetId: str = "", predKind: str = "EVENT"):
+    async def f():
+        import asyncio
+        from app.core import ai_test_runs as runs
+        return {"runs": await asyncio.to_thread(runs.list_runs, targetId, predKind)}
+    return await _run(request, f)
+
+
+@router.get("/ai-models/test-run-detail")
+async def test_run_detail(request: Request, id: str = ""):
+    async def f():
+        import asyncio
+        from app.core import ai_test_runs as runs
+        return {"result": await asyncio.to_thread(runs.get_run, id)}
+    return await _run(request, f)
+
+
+@router.get("/ai-models/feature-defs")
+async def feature_defs(request: Request):
+    async def f():
+        import asyncio
+        from app.core import ai_feature_def as fd
+        return {"defs": await asyncio.to_thread(fd.list_defs)}
+    return await _run(request, f)
+
+
+@router.post("/ai-models/feature-defs/save")
+async def feature_defs_save(request: Request):
+    async def f():
+        import asyncio
+        from app.core import ai_feature_def as fd
+        b = await _body(request)
+        return {"save": await asyncio.to_thread(fd.save, b.get("items"), _user(request))}
     return await _run(request, f)
 
 

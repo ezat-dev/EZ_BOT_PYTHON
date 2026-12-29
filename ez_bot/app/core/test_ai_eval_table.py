@@ -132,6 +132,13 @@ class TrainTableTest(unittest.TestCase):
 class RunTestTest(unittest.TestCase):
     """테스트 실행 — 저장 없이(쓰기 함수 호출 없음), 동시 1건, 제한 시간, 오류 문구"""
 
+    def setUp(self):
+        # ⚠️ 후속 F1: run_test 가 이력 표에 저장한다 — 단위 시험은 DB 에 쓰지 않도록 모든 시험에서 막는다
+        from app.core import ai_test_runs as runs
+        p = mock.patch.object(runs, "save_run", return_value=None)
+        p.start()
+        self.addCleanup(p.stop)
+
     def _body(self, **kw):
         return {"algoType": "BOOSTING", "predKind": "EVENT", "targetId": "T1", **kw}
 
@@ -146,11 +153,17 @@ class RunTestTest(unittest.TestCase):
         async def job(m, now):
             return tr.train_rows(t._model(), rows, alarms), None, T0, T0 + H
 
+        from app.core import ai_test_runs as runs
         with mock.patch.object(tr, "_validate_test", mock.AsyncMock(return_value=self._clean())), \
                 mock.patch("app.core.ai_pred_kinds.EventKind.train_job", side_effect=job), \
-                mock.patch.object(st, "_tx", side_effect=AssertionError("DB 쓰기 금지")), \
+                mock.patch.object(runs, "save_run", return_value=77) as saved, \
+                mock.patch.object(st, "_tx", side_effect=AssertionError("모델·버전 표 쓰기 금지")), \
                 mock.patch.object(tr, "_save_version", side_effect=AssertionError("버전 저장 금지")):
-            out = asyncio.run(tr.run_test(self._body()))
+            out = asyncio.run(tr.run_test(self._body(modelId=5), user="kim"))
+        self.assertEqual(saved.call_count, 1)                          # 후속 F1: 테스트 이력 표에만 1건
+        self.assertEqual(saved.call_args[0][2:], ("kim", 5))
+        self.assertEqual((out["runId"], out["runBy"]), (77, "kim"))
+        self.assertEqual(out["settings"]["features"], ["DEV_MEAN"])
         self.assertTrue(out["trained"])
         self.assertEqual(out["kind"], "EVENT")
         self.assertTrue(out["valid"]["table"])
