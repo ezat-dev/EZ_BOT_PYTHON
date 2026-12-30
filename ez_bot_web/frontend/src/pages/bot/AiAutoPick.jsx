@@ -9,6 +9,7 @@ import { HelpTip } from './detCommon';
  *                모델이 실제로 썼고 중요도 5% 이상인 지표를 고른다. 같이 움직이는 지표(ρ ≥ 0.9)는 중요도 높은 쪽만.
  *   [자동 추천 선택] : 위 결과를 사용 지표 체크에 그대로 넣는다(담당자 "추천"과 따로 표시: "자동").
  *   항상 포함 / 항상 제외 : 자동 추천에만 적용. 모델 설정(params_json)에 저장되며 재학습 필요는 되지 않는다.
+ *   반복 선택(12-30) : 기록을 5등분해 한 덩어리씩 뺀 기록으로 다시 학습했을 때 그 지표가 뽑힌 횟수(서버 계산).
  *   ⚠️ 그래프 없음, 표만.
  */
 
@@ -34,6 +35,7 @@ export default function AutoPickPanel({ candidates, pins, onPins, ap, onRun, onA
   const res = ap?.res;
   const byCode = Object.fromEntries((res?.rows ?? []).map((r) => [r.code, r]));
   const nPin = (pins?.include?.length ?? 0) + (pins?.exclude?.length ?? 0);
+  const rep = res?.repeat;
   const same = res?.codes && selected && res.codes.length === selected.length && res.codes.every((c) => selected.includes(c));
   const nameOf = Object.fromEntries(candidates.map((c) => [c.code, c.name]));
   const rows = (res?.rows?.length
@@ -45,7 +47,7 @@ export default function AutoPickPanel({ candidates, pins, onPins, ap, onRun, onA
       <div className="aim-vf-bar">
         <span>
           자동 추천 <HelpTip text={AUTO_PICK_HELP.help} label="자동 추천" />
-          {res && (res.trained ? <> — 지표 {res.tried}개로 학습, <b>{res.codes.length}</b>개 추천 ({ap.at})</> : <> — 추천할 수 없습니다: {res.reason}</>)}
+          {res && (res.trained ? <> — 지표 {res.tried}개로 학습, <b>{res.codes.length}</b>개 추천{rep?.runs ? `, 안정성 확인 ${rep.trained}/${rep.runs}회` : ''} ({ap.at})</> : <> — 추천할 수 없습니다: {res.reason}</>)}
           {nPin > 0 && <> · 고정 {nPin}개</>}
         </span>
         <button type="button" className="ui-btn ui-btn-sm" disabled={ap?.busy || !candidates.length} onClick={onRun}>
@@ -62,13 +64,14 @@ export default function AutoPickPanel({ candidates, pins, onPins, ap, onRun, onA
           <div className="aim-note" style={{ marginTop: 0, marginBottom: 6 }}>{AUTO_PICK_HELP.pins}</div>
           <div className="det-scroll aim-fixbox aim-box-s">
             <table className="ui-grid-table aim-table aim-auto-t">
-              <thead><tr><th style={{ width: 200 }}>지표</th><th style={{ width: 70 }}>중요도</th><th style={{ width: 56 }}>결과</th><th>이유</th><th style={{ width: 112 }}>고정</th></tr></thead>
+              <thead><tr><th style={{ width: 200 }}>지표</th><th style={{ width: 70 }}>중요도</th><th style={{ width: 56 }}>결과</th><th style={{ width: 76 }}>반복 선택</th><th>이유</th><th style={{ width: 112 }}>고정</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.code} className={r.pick ? 'is-sel' : ''}>
                     <td><b>{r.name}</b></td>
                     <td className="r">{r.importance == null ? '-' : `${r.importance}%`}</td>
                     <td className="c">{r.pick ? '자동' : ''}</td>
+                    <td className="c">{r.hits == null || !rep?.trained ? '-' : `${r.hits}/${rep.trained}`}</td>
                     <td>{r.why || (res ? '' : '자동 추천을 누르면 표시됩니다')}</td>
                     <td className="c">
                       <select value={pinOf(pins, r.code)} onChange={(e) => onPins(setPin(pins, r.code, e.target.value))}>

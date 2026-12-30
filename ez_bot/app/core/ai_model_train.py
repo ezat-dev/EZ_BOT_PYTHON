@@ -213,9 +213,39 @@ async def event_train_job(m: dict, now: datetime) -> tuple:
         log.exception("학습 기록 읽기 실패 model=%s", m["modelId"])
         raise store.AiModelError(502, "collector", f"학습 기록을 읽지 못했습니다({type(e).__name__}).") from None
     try:
-        return await asyncio.to_thread(train_rows, m, rows, alarms, to), None, frm, to
+        res = await asyncio.to_thread(train_rows, m, rows, alarms, to)
     except NoEval as e:
         return None, str(e), frm, to
+    if m.get("autoRepeat"):
+        res["repeatUsages"] = await asyncio.to_thread(
+            repeat_usages, m, sorted(rows, key=lambda r: r["hour"]), lambda m2, part: train_rows(m2, part, alarms, to))
+    return res, None, frm, to
+
+
+REPEAT_BUDGET_SEC = 35     # 안정성 반복 학습은 이 시간 안에서만(테스트 제한 60초 안)
+
+
+def repeat_usages(m: dict, items: list, train_fn) -> list:
+    """후속(12-30) 자동 추천 안정성 — 기록을 등분해 한 덩어리씩 뺀 기록으로 다시 학습 → [사용 현황 features | None].
+       최소 학습 건수는 뺀 만큼(×(k-1)/k) 낮춘다. 시간이 REPEAT_BUDGET_SEC 넘으면 남은 반복은 None."""
+    import time
+    from app.core import ai_auto_pick as ap
+    k = int(m.get("autoRepeat") or ap.REPEAT)
+    scope = dict(m.get("trainScope") or {})
+    scope["min_train_rows"] = max(1, int(int(scope.get("min_train_rows") or 200) * (k - 1) / k))  # 비어 있으면 학습 기본 200 기준
+    m2 = {**m, "trainScope": scope}
+    out, t0 = [], time.monotonic()
+    for part in ap.blocks(items, k):
+        if time.monotonic() - t0 > REPEAT_BUDGET_SEC:
+            out.append(None)
+            continue
+        try:
+            r = train_fn(m2, [dict(x) for x in part])
+            out.append((r.get("usage") or {}).get("features") or [])
+        except Exception as e:  # noqa: BLE001 — 평가 불가(NoEval 류)는 그 반복만 빠진다
+            log.info("자동 추천 반복 학습 건너뜀: %s", e)
+            out.append(None)
+    return out
 
 
 TEST_TIMEOUT_SEC = 60          # 넘으면 "확인할 수 없습니다"(실측 후 조정 — 6단계 B 보고)
@@ -310,6 +340,7 @@ async def run_auto_pick(body: dict, now: Optional[datetime] = None) -> dict:
                                  {"features": "항상 제외를 빼면 남는 지표가 없습니다."})
     m = await _validate_test(b)
     m["autoDropEmpty"] = True
+    m["autoRepeat"] = ap.REPEAT
     res, reason, frm, to, ms = await _train_once(m, now)
     dropped = list((res or {}).get("dropped") or [])
     out = {"trained": bool(res), "reason": reason, "elapsedMs": ms, "tried": len(m["features"]) - len(dropped),
@@ -321,6 +352,7 @@ async def run_auto_pick(body: dict, now: Optional[datetime] = None) -> dict:
     inc = set((m.get("autoPick") or {}).get("include") or [])
     out["rows"] += [{"code": c, "name": c, "importance": None, "used": False, "pick": False,
                      "why": ("항상 포함이지만 " if c in inc else "") + "이 대상에서 값을 만들 수 없어 뺌"} for c in dropped]
+    ap.stability(out, res.get("repeatUsages") or [], exclude)
     return out
 
 

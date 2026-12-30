@@ -156,10 +156,14 @@ def compute(model, X: list, y: list, feats: list, names: dict, predict_fn, rando
                 best = (j, rho[i][j])
         corr = ({"code": feats[best[0]], "name": names.get(feats[best[0]], feats[best[0]]), "rho": round(best[1], 2)}
                 if best and best[1] >= th["corr_show"] else None)
+        # 후속(12-30): 기준 이상 같이 움직이는 지표 전부(높은 순) — 자동 추천이 모든 쌍을 본다. corrWith 는 그중 첫째
+        corr_all = sorted(({"code": feats[j], "name": names.get(feats[j], feats[j]), "rho": round(rho[i][j], 2)}
+                           for j in range(k) if j != i and rho[i][j] is not None and rho[i][j] >= th["corr_show"]),
+                          key=lambda c: -c["rho"])
         bins = bins_of(col, y, th["bins"], _mean if is_val else None)
         item = {"code": f, "name": names.get(f, f), "used": used[i], "importance": share[i],
                 "min": _r(min(col)) if col else None, "max": _r(max(col)) if col else None,
-                "distinct": distinct, "changedRows": changed, "corrWith": corr, "bins": bins,
+                "distinct": distinct, "changedRows": changed, "corrWith": corr, "corrAll": corr_all, "bins": bins,
                 "reasons": [], "reason": None}
         if not used[i]:
             item["reasons"] = reasons_for(i, feats, names, used, rho, distinct, changed, n, bins, th,

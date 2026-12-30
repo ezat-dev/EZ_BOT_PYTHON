@@ -37,6 +37,59 @@ class PickTest(unittest.TestCase):
         self.assertIn(ap.NOTE_FEW, out["notes"])
 
 
+class PairAndStabilityTest(unittest.TestCase):
+    """후속(12-30) — 모든 쌍(corrAll), 반복 선택 횟수"""
+
+    def test_all_pairs(self):
+        b = row("B", imp=40, cw="C", rho=0.97)
+        b["corrAll"] = [{"code": "C", "name": "C", "rho": 0.97}, {"code": "A", "name": "A", "rho": 0.92}]
+        out = ap.pick([row("A", imp=50), b, row("C", imp=10)])
+        self.assertEqual(out["codes"], ["A", "C"])      # 예전(corrWith=C 만)이면 B 가 남았음
+        self.assertIn("A와 같이 움직임", [r for r in out["rows"] if r["code"] == "B"][0]["why"])
+
+    def test_blocks(self):
+        parts = ap.blocks(list(range(10)), 5)
+        self.assertEqual(len(parts), 5)
+        self.assertEqual(parts[0], [2, 3, 4, 5, 6, 7, 8, 9])
+        self.assertEqual(parts[4], [0, 1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(ap.blocks([1, 2], 5), [])
+
+    def test_stability(self):
+        main = ap.pick([row("A", imp=60), row("B", imp=40)], include=["Z"])
+        reps = [[row("A", imp=90), row("B", imp=1)]] * 3 + [[row("A", imp=50), row("B", imp=50)], None]
+        ap.stability(main, reps)
+        hits = {r["code"]: r["hits"] for r in main["rows"]}
+        self.assertEqual((hits["A"], hits["B"], hits["Z"]), (4, 1, 0))   # 항상 포함은 기준으로만 다시 고르므로 0
+        self.assertEqual(main["repeat"], {"runs": 5, "trained": 4})
+        self.assertTrue(any("4회만" in n for n in main["notes"]))
+        self.assertTrue(any("잘 뽑히지 않는" in n and "B" in n for n in main["notes"]))
+
+    def test_repeat_usages(self):
+        calls = []
+
+        def fn(m2, part):
+            calls.append((m2["trainScope"]["min_train_rows"], len(part)))
+            if len(calls) == 2:
+                raise tr.NoEval("부족")
+            return {"usage": {"features": [row("A", imp=100)]}}
+        out = tr.repeat_usages({"autoRepeat": 5, "trainScope": {"min_train_rows": 100}}, [{"i": i} for i in range(20)], fn)
+        self.assertEqual(len(out), 5)
+        self.assertIsNone(out[1])
+        self.assertEqual(calls[0], (80, 16))
+
+    def test_repeat_real_rows(self):
+        """실제 학습 코드로 반복 — 사용 현황에 corrAll 이 있고 5회 모두 학습"""
+        from app.core import test_ai_feature_usage as tfu
+        t = tfu.TrainRowsTest()
+        rows, alarms = t._rows()
+        m = {**t._model(), "autoRepeat": 5}
+        main = tr.train_rows(m, rows, alarms)
+        self.assertIn("corrAll", main["usage"]["features"][0])
+        reps = tr.repeat_usages(m, sorted(rows, key=lambda r: r["hour"]), lambda m2, part: tr.train_rows(m2, part, alarms))
+        self.assertEqual(len(reps), 5)
+        self.assertTrue(all(r is not None for r in reps))
+
+
 class StoreKeysTest(unittest.TestCase):
     def test_clean(self):
         v, e = st.clean_auto_pick({"include": ["a", "A", "B"], "exclude": ["c"]}, {"A", "B", "C"})
@@ -85,6 +138,7 @@ class RunAutoPickTest(unittest.TestCase):
         self.assertEqual(seen["features"], ["DEV_MEAN", "DEV_STD"])
         self.assertEqual(out["codes"], ["DEV_MEAN", "DEV_MAX"])
         self.assertEqual(out["tried"], 2)
+        self.assertEqual(out["repeat"], {"runs": 0, "trained": 0})      # 가짜 학습은 반복 결과 없음
         self.assertFalse(tr._test_lock.locked())
 
     def test_empty_feature_dropped(self):

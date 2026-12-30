@@ -142,9 +142,14 @@ async def train_job(model: dict, now: datetime) -> tuple:
     names = await asyncio.to_thread(feature_names, fac)
     try:
         res = await asyncio.to_thread(train_rows, model, data, spec, names)
-        return res, None, frm, to
     except NoEvalValue as e:
         return None, str(e), frm, to
+    if model.get("autoRepeat"):        # 후속(12-30) 자동 추천 안정성 — 배치 순서대로 등분해 한 덩어리씩 빼고 다시 학습
+        from app.core import ai_model_train as tr
+        res["repeatUsages"] = await asyncio.to_thread(
+            tr.repeat_usages, model, data["usable"],
+            lambda m2, part: train_rows(m2, {**data, "usable": part}, spec, names))
+    return res, None, frm, to
 
 
 async def check(c: dict, now: datetime) -> dict:
