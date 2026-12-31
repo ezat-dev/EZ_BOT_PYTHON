@@ -171,5 +171,76 @@ class TimelineTest(unittest.TestCase):
         self.assertIsNone(timeline_view(None, False))
 
 
+class CompareHistoryTest(unittest.TestCase):
+    """2026-12-31 워드 비교 조건도 이력에 — 비교 하나 = 성립/불성립 신호 하나"""
+
+    CMP = {"type": "COMPARE", "device": "D102", "compareOp": "<=", "constValue": "D112", "comment": "현재", "constComment": "상한"}
+    RES = {"device": "M10", "comment": "운전", "value": 0, "outputs": [
+        {"control_type": "OUT", "tree": {"type": "AND", "children": [CMP, {"type": "CONTACT", "device": "X1"}]},
+         "result": False, "blockers": [{"kind": "compare", "node": CMP}]}]}
+
+    def test_compare_signals_and_points(self):
+        values = {"D102": {"ok": True, "value": 50}, "D112": {"ok": True, "value": 40}}
+        sigs, now = ph.compare_signals(self.RES, values)
+        self.assertEqual(len(sigs), 1)
+        k = sigs[0]["device"]
+        self.assertEqual((sigs[0]["need"], sigs[0]["blocked"], now[k]["on"]), ("on", True, False))
+        self.assertEqual(sigs[0]["comment"], "D102(현재) <= D112(상한)")
+        pts = ph.compare_points(sigs[0]["cmp"], {"D102": [(10.0, 30.0), (30.0, 50.0)], "D112": [(20.0, 40.0)]})
+        self.assertEqual(pts, [(20.0, True), (30.0, False)])                     # 양쪽 값을 다 안 뒤부터, 바뀐 때만
+        self.assertIsNone(ph.compare_points(sigs[0]["cmp"], {"D102": [(10.0, 1.0)]}))   # 한쪽을 수집 안 하면 비교 안 함
+        c = dict(sigs[0]["cmp"], b="K45")
+        self.assertEqual(ph.compare_points(c, {"D102": [(10.0, 30.0), (30.0, 50.0)]}), [(10.0, True), (30.0, False)])
+        # 값을 못 읽으면 신호로 만들지 않는다
+        self.assertEqual(ph.compare_signals(self.RES, {"D102": {"ok": True, "value": 50}})[0], [])
+
+    def test_lookup_includes_compare(self):
+        class C:
+            async def find_plc(self, code):
+                return {"equipId": 1}
+
+            async def tags(self, equip, addresses=None):
+                return [{"address": "M10", "dataType": "BOOL", "storeMode": "ON_CHANGE"},
+                        {"address": "D102", "dataType": "WORD"}, {"address": "D112", "dataType": "WORD"}]
+
+            async def history(self, equip, addrs, frm, to, every=None):
+                s = {"M10": [(100.0, 1.0), (200.0, 0.0), (300.0, 1.0), (400.0, 0.0)],
+                     "D102": [(50.0, 30.0), (190.0, 50.0), (290.0, 30.0), (390.0, 50.0)], "D112": [(50.0, 40.0)]}
+                return {"series": {a: {"points": s[a]} for a in addrs if a in s}}
+        ph._cache.clear()
+        values = {"M10": {"ok": True, "on": False}, "D102": {"ok": True, "value": 50}, "D112": {"ok": True, "value": 40}}
+        r = asyncio.run(ph.safe_lookup("P", self.RES, [{"device": "M10", "target": True}], values, client=C(), now=460))
+        d = r["data"]
+        self.assertEqual(d["problems"][0]["label"], "D102(현재) <= D112(상한)")
+        self.assertEqual(d["problems"][0]["state"], "불성립")
+        self.assertEqual(d["count"], 1)                                          # 200~300 OFF 때도 같은 비교로 막힘
+        self.assertEqual(d["episodes"][0]["signals"][0]["state"], "불성립")
+        self.assertIn("D102(현재) <= D112(상한) 불성립", r["text"])
+
+    def test_word_fetch_failure_keeps_bit_history(self):
+        from app.core.bigdata_client import BigDataError
+        everies = []
+
+        class C:
+            async def find_plc(self, code):
+                return {"equipId": 1}
+
+            async def tags(self, equip, addresses=None):
+                return [{"address": "M10", "dataType": "BOOL", "storeMode": "ON_CHANGE"},
+                        {"address": "D102", "dataType": "INT16"}, {"address": "D112", "dataType": "INT16"}]
+
+            async def history(self, equip, addrs, frm, to, every=None):
+                if every:
+                    everies.append((frm, every))
+                    raise BigDataError("bad_request", "more than 100000 points")
+                return {"series": {"M10": {"points": [(100.0, 0.0)]}}}
+        ph._cache.clear()
+        values = {"M10": {"ok": True, "on": False}, "D102": {"ok": True, "value": 50}, "D112": {"ok": True, "value": 40}}
+        r = asyncio.run(ph.safe_lookup("P", self.RES, [{"device": "M10", "target": True}], values, client=C(), now=220))
+        self.assertEqual(everies, [("-30d", "5m")])                              # 워드는 묶음 간격으로 따로
+        self.assertEqual(r["data"]["target"]["duration"], "2분")                 # 비트 이력은 그대로
+        self.assertFalse(r["data"]["compared"])
+
+
 if __name__ == "__main__":
     unittest.main()

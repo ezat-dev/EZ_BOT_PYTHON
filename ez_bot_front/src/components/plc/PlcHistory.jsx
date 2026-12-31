@@ -123,7 +123,7 @@ export default function PlcHistory({ data }) {
         {data.note && <div style={h.muted}>{data.note}</div>}
       </div>
 
-      <div style={h.foot}>※ 수집기 이력 기준입니다. 수집하지 않는 신호·값(워드) 비교 조건은 빠집니다.</div>
+      <div style={h.foot}>※ 수집기 이력 기준입니다. 수집하지 않는 신호는 빠집니다(워드 비교 조건은 양쪽 값을 수집할 때만 들어갑니다).</div>
     </div>
   )
 }

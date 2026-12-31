@@ -13,7 +13,9 @@ PLC 진단 답변에 붙이는 [이력] 칸 (2026-12-22 사용자 요청)
     - 대상이 ON  : 대상 줄의 조건 중 지금 값이 필요값과 같은 것(켜 두고 있는 조건 — 알람 코일 등)
 
   출처: EZ BigData 수집기 /history — 비트는 ON_CHANGE(바뀔 때마다)·ALARM(1 발생, 2 해제, 3 시작 시 켜짐)으로 저장된다.
-  수집하지 않는 신호·워드(비교) 신호는 빠진다. 수집기에 닿지 못하면 칸 전체를 빼고 기존 답변은 그대로 나간다.
+  수집하지 않는 신호는 빠진다.
+  2026-12-31: 워드 비교 조건(D102 <= D112, D1100 = K110 …)도 넣는다 — 비교 하나를 "성립/불성립" 신호 하나로 보고
+  (주소 키 "D102<=D112"), 수집기의 워드 과거값으로 시점마다 성립 여부를 계산해 비트와 똑같이 다룬다. 수집기에 닿지 못하면 칸 전체를 빼고 기존 답변은 그대로 나간다.
 ⚠️ 읽기 전용. 판정은 코드가 한다(LLM 없음). 시각은 서버 지역 시각으로 표시한다.
 """
 from __future__ import annotations
@@ -22,13 +24,15 @@ import asyncio
 import time
 from datetime import datetime, timedelta
 
-from app.core.ladder_eval import name_of
+from app.core.ladder_eval import _COMPARE_OPS, is_const_text, name_of, parse_const
 
 WINDOWS = ("-30d", "-7d", "-1d")    # 수집기 한도(31일·10만 점)에 걸리면 짧게 다시 조회
 WINDOW_LABEL = {"-30d": "최근 30일", "-7d": "최근 7일", "-1d": "최근 1일"}
 MAX_EPISODES = 3                    # 보여 줄 과거 건수
 MAX_SIGNALS_PER_EPISODE = 4
 MAX_ADDRESSES = 30                  # 조회할 주소 수 상한 (대상 + 신호)
+# 워드는 수집기가 주기 저장(1초마다 등)이라 30일 원본은 10만 점을 넘는다 — 기간에 맞춰 묶어서(every) 따로 조회한다 (2026-12-31)
+WORD_EVERY = {"-30d": "5m", "-7d": "1m", "-1d": "10s"}
 CHUNK = 8                           # 한 번에 조회할 주소 수 — 자주 바뀌는 신호가 몰리면 10만 점 한도에 걸린다
 SETTLE_SEC = 3                      # 구간 시작 직후 이 시간 안에 같이 바뀐 신호도 그 시각 값으로 본다(수집 순서 차이)
 TIMEOUT_SEC = 8
@@ -142,6 +146,152 @@ def timeline_spans(pts, state, now, window="-30d"):
         for a, b in intervals(pts, state):      # 시작은 원래 시각 그대로(analyze 의 과거 구간과 맞춰 보려고) — 화면에서 자른다
             spans.append({"start": a, "end": b if b is not None else now, "current": b is None, "match": False, "before": False})
     return {"from": frm, "to": now, "spans": [sp for sp in spans if sp["end"] > frm]}
+
+
+# =============================================
+# 워드 비교 조건 → 성립/불성립 신호 (2026-12-31)
+# =============================================
+CMP_SEP = "\u2009"     # 키 안에서 주소와 연산자를 나누는 표시 — 실제 주소에는 없는 글자
+
+
+def cmp_key(a, op, b):
+    """비교 조건의 신호 키 — "D102<=D112" 모양 (연산자 앞뒤에 좁은 공백)"""
+    return f"{str(a).strip().upper()}{CMP_SEP}{op}{CMP_SEP}{str(b).strip().upper()}"
+
+
+def is_cmp(dev):
+    return CMP_SEP in str(dev or "")
+
+
+def _nm(dev, comment=None):
+    """이력에 보일 이름 — 비교 신호는 만들 때 정한 설명(comment)을 그대로 쓴다"""
+    if is_cmp(dev):
+        return comment or str(dev).replace(CMP_SEP, " ")
+    return name_of(dev, comment)
+
+
+def _st(dev, v):
+    """이력에 보일 상태 — 비트는 ON/OFF, 비교 신호는 성립/불성립"""
+    if is_cmp(dev):
+        return "성립" if v else "불성립"
+    return _onoff(v)
+
+
+def _operand_now(text, values):
+    if is_const_text(text):
+        return parse_const(text)
+    v = (values or {}).get(str(text).strip().upper()) or {}
+    if not v.get("ok"):
+        return None
+    n = v.get("current") if v.get("current") is not None else v.get("value")
+    return n if isinstance(n, (int, float)) and not isinstance(n, bool) else None
+
+
+def compare_signals(res, values):
+    """진단 결과 → (비교 신호 [{device, comment, need:"on", blocked, via, target:False, cmp{a, op, b}}], 그 지금값 {키: {ok, on}})
+       대상 줄과 추적한 하위 릴레이 줄(OUT·SET)의 비교 조건. 양쪽이 모두 상수이거나 지금값을 계산할 수 없으면 뺀다."""
+    out, now_vals, seen = [], {}, set()
+
+    def blocked_keys(reasons, acc):
+        for r in reasons or []:
+            if r["kind"] == "any_of":
+                for opt in r["options"]:
+                    blocked_keys(opt, acc)
+            elif r["kind"] == "compare":
+                n = r.get("node") or {}
+                acc.add(cmp_key(n.get("device"), n.get("compareOp") or "=", n.get("constValue")))
+        return acc
+
+    def traces(reasons):
+        for r in reasons or []:
+            if r["kind"] == "any_of":
+                for opt in r["options"]:
+                    yield from traces(opt)
+            elif r.get("trace"):
+                yield r, r["trace"]
+
+    def walk(node, blocked, via):
+        if node.get("type") == "COMPARE":
+            a, b, op = node.get("device"), node.get("constValue"), node.get("compareOp") or "="
+            fn = _COMPARE_OPS.get(op)
+            if a and b and fn and not (is_const_text(a) and is_const_text(b)):
+                k = cmp_key(a, op, b)
+                if k not in seen:
+                    seen.add(k)
+                    va, vb = _operand_now(a, values), _operand_now(b, values)
+                    if va is not None and vb is not None:
+                        label = f"{_side(a, node.get('comment'))} {op} {_side(b, node.get('constComment'))}"
+                        out.append({"device": k, "comment": label, "group": "D", "need": "on", "blocked": k in blocked,
+                                    "via": via, "target": False, "cmp": {"a": str(a).upper(), "op": op, "b": str(b).upper()}})
+                        now_vals[k] = {"ok": True, "on": bool(fn(va, vb))}
+        for c in node.get("children") or []:
+            walk(c, blocked, via)
+
+    def walk_res(r, via, depth=0):
+        if depth > 6:
+            return
+        for e in r.get("outputs") or []:
+            if e.get("control_type") not in ("OUT", "SET") or not e.get("tree"):
+                continue
+            walk(e["tree"], blocked_keys(e.get("blockers"), set()), via)
+            for r0, sub in traces(e.get("blockers")):
+                walk_res(sub, str((r0.get("node") or {}).get("device") or "").upper() or via, depth + 1)
+
+    walk_res(res, None)
+    return out, now_vals
+
+
+def _side(text, comment):
+    return str(text).upper() if is_const_text(text) else name_of(str(text).upper(), comment)
+
+
+def word_points(points):
+    """수집기 워드 점 → [(epoch초, 수)] 시간순 (숫자가 아닌 점은 버린다)"""
+    out = []
+    for p in points or []:
+        if not p or p[0] is None or p[1] is None:
+            continue
+        try:
+            out.append((float(p[0]), float(p[1])))
+        except (TypeError, ValueError):
+            continue
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def compare_points(cmp, words):
+    """비교 하나 + 워드 시계열 {주소: [(epoch, 수)]} → [(epoch, 성립 여부)] — 양쪽 값을 모두 안 뒤부터.
+       한쪽이 상수면 그 상수로. 수집하지 않는 주소가 있으면 None(이력 비교에서 빠진다)."""
+    fn = _COMPARE_OPS.get(cmp["op"])
+    sides = []
+    for t in (cmp["a"], cmp["b"]):
+        if is_const_text(t):
+            sides.append(("const", parse_const(t)))
+        elif t in words:
+            sides.append(("pts", words[t]))
+        else:
+            return None
+    if fn is None:
+        return None
+    times = sorted({ts for kind, v in sides if kind == "pts" for ts, _ in v})
+    idx, cur, out, last = [0, 0], [None, None], [], None
+    for i, (kind, v) in enumerate(sides):
+        if kind == "const":
+            cur[i] = v
+    for ts in times:
+        for i, (kind, v) in enumerate(sides):
+            if kind != "pts":
+                continue
+            while idx[i] < len(v) and v[idx[i]][0] <= ts:
+                cur[i] = v[idx[i]][1]
+                idx[i] += 1
+        if cur[0] is None or cur[1] is None:
+            continue
+        holds = bool(fn(cur[0], cur[1]))
+        if holds != last:           # 바뀐 때만 남긴다 (비트의 ON_CHANGE 와 같은 모양)
+            out.append((ts, holds))
+            last = holds
+    return out
 
 
 def problem_signals(target_on, signals, values):
@@ -276,7 +426,7 @@ def render(res, a, now):
     target, on = res.get("device"), a.get("targetOn")
     lines = ["[이력 — 언제부터 · 과거 같은 문제]"]
     ts = a.get("targetSince")
-    label = name_of(target, res.get("comment"))
+    label = name_of(target, res.get("comment"))  # 대상은 늘 비트
     if isinstance(on, bool) and ts == "before":
         lines.append(f"  {label} {_onoff(on)} — {win} 동안 바뀐 적이 없습니다({win.replace('최근 ', '')} 넘게 이 상태).")
     elif isinstance(on, bool) and isinstance(ts, (int, float)):
@@ -288,7 +438,7 @@ def render(res, a, now):
         lines.append("  막고 있는 신호가 지금 값으로 바뀐 때:")
         for p in ps[:MAX_SIGNALS_PER_EPISODE]:
             when = f"{win} 내내" if p["since"] == "before" else f"{_ts(p['since'])}부터"
-            lines.append(f"    - {name_of(p['device'], p.get('comment'))} {_onoff(p['bad'])} — {when}")
+            lines.append(f"    - {_nm(p['device'], p.get('comment'))} {_st(p['device'], p['bad'])} — {when}")
     if a.get("compared"):
         eps = a.get("episodes") or []
         if eps:
@@ -296,7 +446,7 @@ def render(res, a, now):
             for e in eps:
                 sigs = []
                 for s in e["signals"]:
-                    t = f"{name_of(s['device'], s.get('comment'))} {_onoff(s['value'])}"
+                    t = f"{_nm(s['device'], s.get('comment'))} {_st(s['device'], s['value'])}"
                     if s.get("changedBefore") is not None:
                         t += f"(시작 {_dur(s['changedBefore'])} 전 바뀜)"
                     sigs.append(t)
@@ -311,7 +461,7 @@ def render(res, a, now):
         lines.append("  과거 같은 문제: 막고 있는 신호를 수집기에서 모으지 않아 비교하지 못했습니다.")
     if len(lines) == 1:
         return None
-    lines.append("  ※ 수집기 이력 기준입니다. 수집하지 않는 신호·값(워드) 비교 조건은 빠집니다.")
+    lines.append("  ※ 수집기 이력 기준입니다. 수집하지 않는 신호는 빠집니다(워드 비교 조건은 양쪽 값을 수집할 때만 들어갑니다).")
     return "\n".join(lines)
 
 
@@ -332,11 +482,11 @@ def structure(res, a, now):
         target["since"], target["duration"] = _ts(ts), _dur(now - ts)
     elif not a.get("targetCollected"):
         target["note"] = "수집기에서 이력을 모으지 않는 주소라 시작 시각을 알 수 없습니다"
-    problems = [{"label": name_of(p["device"], p.get("comment")), "state": _onoff(p["bad"]),
+    problems = [{"label": _nm(p["device"], p.get("comment")), "state": _st(p["device"], p["bad"]),
                  "since": f"{win} 내내" if p["since"] == "before" else f"{_ts(p['since'])}부터"}
                 for p in (a.get("problemSince") or []) if p.get("since") is not None][:MAX_SIGNALS_PER_EPISODE]
     episodes = [{"start": _ts(e["start"]), "end": _ts_end(e["start"], e["end"]), "duration": _dur(e["end"] - e["start"]),
-                 "signals": [{"label": name_of(s["device"], s.get("comment")), "state": _onoff(s["value"]), "same": s.get("same"),
+                 "signals": [{"label": _nm(s["device"], s.get("comment")), "state": _st(s["device"], s["value"]), "same": s.get("same"),
                               "before": _dur(s["changedBefore"]) + " 전 바뀜" if s.get("changedBefore") is not None else None}
                              for s in e["signals"]],
                  "more": e.get("more") or 0} for e in a.get("episodes") or []]
@@ -450,11 +600,30 @@ async def _fetch(client, equip_id, addrs):
     raise last
 
 
+async def _fetch_words(client, equip_id, addrs, win):
+    """워드 과거값 — 비트와 같은 기간, 묶음 간격 WORD_EVERY. 실패하면 {} (비교 조건만 빠지고 비트 이력은 그대로 나간다)"""
+    from app.core.bigdata_client import BigDataError
+    try:
+        chunks = [addrs[i:i + CHUNK] for i in range(0, len(addrs), CHUNK)]
+        hs = await asyncio.gather(*(client.history(equip_id, c, win, "now", every=WORD_EVERY.get(win, "5m")) for c in chunks))
+    except BigDataError as e:
+        print(f"[PLC_HIST] 워드 이력 생략: {e.kind}")
+        return {}
+    out = {}
+    for h in hs:
+        for a, s in (h.get("series") or {}).items():
+            out[a] = word_points(s.get("points"))
+    return out
+
+
 async def lookup(plc_code, res, signals, values, *, client=None, now=None):
     """진단 결과 → {"text": [이력] 칸 텍스트, "data": 화면용 항목(structure)} 또는 None
        (수집기에 없는 PLC·조회 실패도 None — 답변은 그대로 나간다)"""
     target = str(res.get("device") or "").upper()
     on = target_state(res, values)
+    cmps, cmp_now = compare_signals(res, values)          # 워드 비교 조건도 신호처럼 (2026-12-31)
+    signals = list(signals or []) + cmps
+    values = {**(values or {}), **cmp_now}
     problems = problem_signals(on, signals, values)
     key = (plc_code, target, on, tuple(sorted((p["device"], p["bad"]) for p in problems)))
     hit = _cache.get(key)
@@ -466,17 +635,38 @@ async def lookup(plc_code, res, signals, values, *, client=None, now=None):
     plc = await client.find_plc(plc_code)
     if not plc:
         return None
-    want = [target] + [p["device"] for p in problems] + [s["device"] for s in signals or []
-                                                         if not s.get("target") and s.get("need") in ("on", "off")]
+    cmp_of = {s["device"]: s["cmp"] for s in cmps}
+
+    def addrs_of(dev):          # 비교 신호는 양쪽 주소(상수 빼고)를 조회한다
+        c = cmp_of.get(dev)
+        return [x for x in (c["a"], c["b"]) if not is_const_text(x)] if c else [dev]
+
+    want = [target] + [a for p in problems for a in addrs_of(p["device"])] + [
+        a for s in signals if not s.get("target") and s.get("need") in ("on", "off") for a in addrs_of(s["device"])]
     addrs = list(dict.fromkeys(a for a in want if a))[:MAX_ADDRESSES]
     tags = await client.tags(plc["equipId"], addresses=addrs)
-    mode = {str(t.get("address") or "").upper(): t.get("storeMode") for t in tags
-            if str(t.get("dataType") or "").upper() in ("BOOL", "BIT")}
-    collected = [a for a in addrs if a in mode]
+    bit_mode, word = {}, set()
+    for t in tags:
+        a = str(t.get("address") or "").upper()
+        if str(t.get("dataType") or "").upper() in ("BOOL", "BIT"):
+            bit_mode[a] = t.get("storeMode")
+        elif a:
+            word.add(a)
+    collected = [a for a in addrs if a in bit_mode or a in word]
     if not collected:
         return None
-    raw, win = await _fetch(client, plc["equipId"], collected)
-    series = {a: bit_points((raw.get(a) or {}).get("points"), mode[a]) for a in collected}
+    bits = [a for a in collected if a in bit_mode]
+    wlist = [a for a in collected if a in word]
+    if bits:
+        raw, win = await _fetch(client, plc["equipId"], bits)
+    else:
+        raw, win = {}, WINDOWS[0]
+    series = {a: bit_points((raw.get(a) or {}).get("points"), bit_mode[a]) for a in bits}
+    words = await _fetch_words(client, plc["equipId"], wlist, win) if wlist else {}
+    for k, c in cmp_of.items():
+        pts = compare_points(c, words)
+        if pts is not None:
+            series[k] = pts
     now = now or time.time()
     a = analyze(target, on, signals, problems, series, now, window=win)
     text = render(res, a, now)
@@ -497,5 +687,5 @@ async def safe_lookup(plc_code, res, signals, values, **kw):
         return None
 
 
-__all__ = ["bit_points", "state_at", "intervals", "since", "problem_signals", "target_state", "analyze", "render", "structure",
+__all__ = ["compare_signals", "compare_points", "word_points", "cmp_key", "bit_points", "state_at", "intervals", "since", "problem_signals", "target_state", "analyze", "render", "structure",
            "lookup", "safe_lookup"]
