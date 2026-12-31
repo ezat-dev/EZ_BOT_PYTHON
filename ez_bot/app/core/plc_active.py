@@ -214,9 +214,22 @@ def on_io_targets(table, collected):
             continue
         if str(t.get("storeMode") or "").upper() == ALARM_STORE:
             continue
-        if str((table.get(d) or {}).get("meaning") or "") == sm.FAULT:
+        if sm.confident(table.get(d)) == sm.FAULT:      # 2026-12-31: 확인 필요인 자동 판정은 정상 칸에 둔다
             continue
         out.append(d)
+    return sorted(out)
+
+
+def on_io_fault_targets(table, collected):
+    """2026-12-31 PLC 입출력 첫 목록의 [이상신호] 칸 — on_io_targets 가 빼는 것(수집기 알람 태그 · "ON이면 이상" 신호)
+       중 출력·비트(입력 X 제외). 래더 ALARM 프로그램·알람 이름 신호는 active_faults_for_plc 에서 이쪽으로 옮긴다."""
+    out = []
+    for d, t in collected.items():
+        if not sm.is_bit_device(d) or is_input(d):
+            continue
+        if (str(t.get("storeMode") or "").upper() == ALARM_STORE
+                or sm.confident(table.get(d)) == sm.FAULT):     # 관리자 확정 또는 확인 필요가 아닌 자동 판정만
+            out.append(d)
     return sorted(out)
 
 
@@ -245,21 +258,31 @@ def _pick_targets(kind, table, collected):
     return faults
 
 
-def _on_items(plc, on, table, collected, counts):
+def _on_items(plc, on, table, collected, counts, section="normal"):
     """켜진 출력·비트 → 후보 행. 출력 Y 먼저, 그다음 내부 비트 — 주소 순.
-       코멘트가 없는 주소는 무엇인지 알 수 없어 뺀다(주소로 직접 입력하면 찾을 수 있다)."""
+       코멘트가 없는 주소는 무엇인지 알 수 없어 뺀다(주소로 직접 입력하면 찾을 수 있다).
+       section: "fault"(이상신호 칸) | "normal"(정상신호 칸) — 2026-12-31"""
     items = []
     for d in on:
         mi = table.get(d) or {}
-        comment = str(mi.get("comment") or "").strip()
+        comment = str(mi.get("comment") or (collected.get(d) or {}).get("name") or "").strip()
         if not comment or comment.upper() == d:
             continue
         normal = sm.confident(mi) == sm.NORMAL
+        if section == "fault":
+            items.append({
+                "plcCode": plc["plc_code"], "plcName": plc.get("plc_name") or plc["plc_code"],
+                "device": d, "comment": comment, "label": _label(d, comment),
+                "hasLadder": counts.get(d, 0) > 0, "since": None, "sinceText": "",
+                "kindText": "출력" if d.startswith("Y") else "비트", "section": "fault", "blocks": [],
+                "status": {"level": "fault", "text": "이상(ON)", "mark": sm.LEVEL_MARK["fault"], "meaning": mi.get("meaning")},
+            })
+            continue
         items.append({
             "plcCode": plc["plc_code"], "plcName": plc.get("plc_name") or plc["plc_code"],
             "device": d, "comment": comment, "label": _label(d, comment),
             "hasLadder": counts.get(d, 0) > 0, "since": None, "sinceText": "",
-            "kindText": "출력" if d.startswith("Y") else "비트",
+            "kindText": "출력" if d.startswith("Y") else "비트", "section": "normal",
             "blocks": [],
             "status": {"level": "run", "text": "동작 중(ON)" if normal else "ON",
                        "mark": sm.LEVEL_MARK["run"], "meaning": mi.get("meaning")},
@@ -294,25 +317,40 @@ async def active_faults_for_plc(plc, client=None, kind="all"):
         collected = {str(t.get("address") or "").upper(): t for t in tags}
         table = await sm.table_for(plc["id"])
         targets = _pick_targets(kind, table, collected)
+        faults = []
+        if kind == "on_io":
+            # 2026-12-31: 빼던 알람·"ON이면 이상" 신호는 [이상신호] 칸으로 (정상신호 칸 위)
+            faults = on_io_fault_targets(table, collected)
         if kind == "on_io" and targets:
-            # 2026-12-16: 래더 ALARM 프로그램이 켜는 신호(알람 램프·유지 비트)도 알람이라 뺀다
+            # 2026-12-16: 래더 ALARM 프로그램이 켜는 신호(알람 램프·유지 비트)도 알람이라 정상 칸에서 뺀다 → 이상 칸으로
             try:
                 alarm_devs = await asyncio.to_thread(alarm_program_devices, plc["id"])
+                faults += [d for d in targets if d in alarm_devs]
                 targets = [d for d in targets if d not in alarm_devs]
             except Exception as e:      # 못 읽으면 예전처럼(수집기 알람 태그만 뺀 목록)
                 print(f"[PLC_ACTIVE] 래더 알람 프로그램 조회 생략: {e}")
-            targets = [d for d in targets
-                       if not is_alarm_name((table.get(d) or {}).get("comment") or (collected.get(d) or {}).get("name"))]
-        if not targets:
+            named = {d for d in targets
+                     if is_alarm_name((table.get(d) or {}).get("comment") or (collected.get(d) or {}).get("name"))}
+            faults += sorted(named)
+            targets = [d for d in targets if d not in named]
+        faults = list(dict.fromkeys(faults))
+        if kind == "on_io":
+            # 신호 의미가 "ON이면 정상"·"판정 안 함"(버튼 등)으로 확실하면 알람 쪽이어도 정상 칸 (설비알람 목록과 같은 규칙)
+            calm = [d for d in faults if sm.confident(table.get(d)) in (sm.NORMAL, sm.NONE)]
+            faults = [d for d in faults if d not in calm]
+            targets = sorted(set(targets) | set(calm))
+        if not targets and not faults:
             return {"items": [], "checked": 0, "error": None}
-        vals = (await client.values(info["equipId"], targets)).get("values") or {}
+        vals = (await client.values(info["equipId"], targets + faults)).get("values") or {}
         vals = {str(k).upper(): v for k, v in vals.items()}
         on = [d for d in targets if is_on(vals.get(d), collected[d].get("storeMode")) is True]
         store_modes = {d: collected[d].get("storeMode") for d in on}
         if kind == "on_io":
-            return {"items": _on_items(plc, on, table, collected,
-                                       await asyncio.to_thread(output_counts, plc["id"], on)),
-                    "checked": len(targets), "error": None}
+            on_f = [d for d in faults if is_on(vals.get(d), collected[d].get("storeMode")) is True]
+            counts = await asyncio.to_thread(output_counts, plc["id"], on + on_f)
+            return {"items": _on_items(plc, on_f, table, collected, counts, "fault")
+                             + _on_items(plc, on, table, collected, counts),
+                    "checked": len(targets) + len(faults), "error": None}
         since = await _since_map(client, info["equipId"], on, store_modes)
         blocks = await asyncio.to_thread(blocked_outputs, plc["id"], on)
         counts = await asyncio.to_thread(output_counts, plc["id"], on)
@@ -346,6 +384,8 @@ async def active_faults(plcs, kind="all"):
         out["checked"] += r["checked"]
         if r["error"]:
             out["errors"].append(r["error"])
+    if kind == "on_io":         # PLC 여러 대여도 이상신호 칸이 먼저 (2026-12-31)
+        out["items"].sort(key=lambda it: 0 if it.get("section") == "fault" else 1)
     out["total"] = len(out["items"])
     out["items"] = out["items"][:MAX_ON_ITEMS if kind == "on_io" else MAX_ITEMS]
     if len(plcs) > 1:

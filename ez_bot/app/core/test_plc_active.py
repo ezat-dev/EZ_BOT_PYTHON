@@ -70,6 +70,55 @@ class OnIoTargetsTest(unittest.TestCase):
         self.assertEqual(items[0]["kindText"], "출력")
         self.assertEqual(items[1]["kindText"], "비트")
         self.assertTrue(items[0]["hasLadder"])
+        self.assertEqual(items[0]["section"], "normal")
+
+    def test_fault_section(self):
+        """2026-12-31 [이상신호] 칸 — 정상 칸에서 빼던 알람 태그·"ON이면 이상" 신호(입력 X 제외)"""
+        collected = {"X10": {"storeMode": "ALARM"}, "Y20": {}, "M200": {"storeMode": "ALARM", "name": "FAN TRIP"},
+                     "M300": {}, "D100": {}}
+        table = {"M300": {"meaning": pa.sm.FAULT, "comment": "모터 이상"}}
+        self.assertEqual(pa.on_io_fault_targets(table, collected), ["M200", "M300"])
+        # 확인 필요인 자동 판정은 이상 칸이 아니라 정상 칸
+        unsure = {"M300": {"meaning": pa.sm.FAULT, "check": True, "comment": "PLC RUN"}}
+        self.assertEqual(pa.on_io_fault_targets(unsure, collected), ["M200"])
+        self.assertIn("M300", pa.on_io_targets(unsure, collected))
+        items = pa._on_items({"plc_code": "P1"}, ["M200", "M300"], table, collected, {}, "fault")
+        self.assertEqual([(i["device"], i["comment"], i["section"], i["status"]["mark"]) for i in items],
+                         [("M200", "FAN TRIP", "fault", "이상"), ("M300", "모터 이상", "fault", "이상")])
+
+
+class OnIoSectionFlowTest(unittest.TestCase):
+    """2026-12-31 PLC 입출력 첫 목록 전체 흐름 — 이상신호 칸(알람·ON이면 이상) 먼저, 의미가 정상·판정 안 함이면 정상 칸"""
+
+    def test_sections(self):
+        import asyncio
+        from unittest import mock
+        tags = [{"address": "Y20", "dataType": "BOOL"}, {"address": "Y21", "dataType": "BOOL", "storeMode": "ALARM", "name": "ALARM HORN"},
+                {"address": "Y22", "dataType": "BOOL"}, {"address": "M5", "dataType": "BOOL"}, {"address": "M9", "dataType": "BOOL"}]
+        table = {"Y20": {"comment": "컨베어 ON", "meaning": sm.NORMAL}, "Y21": {"comment": "ALARM HORN", "meaning": sm.FAULT},
+                 "Y22": {"comment": "PLC RUN", "meaning": sm.NORMAL}, "M5": {"comment": "운전중"},
+                 "M9": {"comment": "ALARM RESET", "meaning": sm.NONE}}
+
+        class C:
+            async def find_plc(self, code):
+                return {"equipId": 1}
+
+            async def values(self, equip, addrs):
+                return {"values": {a: {"value": 1, "quality": 0, "ts": 1} for a in addrs}}
+
+        async def table_for(pid):
+            return table
+
+        async def tags_of(client, equip):
+            return tags
+        with mock.patch.object(pa.sm, "table_for", table_for), \
+             mock.patch("app.core.bigdata_status._tags", tags_of), \
+             mock.patch.object(pa, "alarm_program_devices", lambda pid: {"Y22"}), \
+             mock.patch.object(pa, "output_counts", lambda pid, devs: {}):
+            r = asyncio.run(pa.active_faults_for_plc({"id": 1, "plc_code": "P1", "value_source": "BIGDATA"}, client=C(), kind="on_io"))
+        got = [(i["device"], i["section"]) for i in r["items"]]
+        self.assertEqual(got[0], ("Y21", "fault"))                                  # 알람 태그 → 이상 칸 맨 위
+        self.assertEqual(dict(got), {"Y21": "fault", "Y20": "normal", "Y22": "normal", "M5": "normal", "M9": "normal"})
 
 
 class AlarmFilterTest(unittest.TestCase):

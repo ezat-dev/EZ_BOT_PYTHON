@@ -1746,6 +1746,14 @@ function PlcCandidateTable({ items, onPick, disabled, expanded, onExpand }) {
     return b.length === 1 ? b[0].label : `${b.length}곳`
   }
   const blockTitle = (it) => (it.blocks || []).map(b => b.label).join("\n")
+  // 2026-12-31: 켜진 출력·비트 목록은 [이상신호] → [정상신호] 칸으로 나눈다 (서버 section)
+  const sectioned = onList && items.some(it => it.section !== undefined)
+  const faultItems = sectioned ? items.filter(it => it.section === "fault") : []
+  const rows = sectioned
+    ? [{ sep:"fault", empty:!faultItems.length }, ...faultItems, { sep:"normal", empty:faultItems.length === items.length },
+       ...items.filter(it => it.section !== "fault")]
+    : items
+  const nCols = 4 + (showPlc ? 1 : 0) + (active ? 2 : 0) + (onList ? 1 : 0) + (!active && !onList ? 1 : 0)
   const W = expanded
     ? { st:"56px", plc:"130px", dev:"84px", since:"150px", block:"30%", judge:"220px", btn:"64px", kind:"56px" }
     : { st:"42px", plc:"64px",  dev:"62px", since:"70px",  block:"64px", judge:"84px",  btn:"48px", kind:"42px" }
@@ -1780,7 +1788,14 @@ function PlcCandidateTable({ items, onPick, disabled, expanded, onExpand }) {
           </tr>
         </thead>
         <tbody>
-          {items.map(it => (
+          {rows.map(it => it.sep ? (
+            // 2026-12-31: 이상신호 / 정상신호 칸 구분 — 표 전체 너비로 병합한 한 줄
+            <tr key={`sep-${it.sep}`}>
+              <td colSpan={nCols} style={{ ...T.td, background:"#eef1f4", fontWeight:700, color:"#222", textAlign:"left" }}>
+                {it.sep === "fault" ? "이상신호" : "정상신호"}{it.empty ? " — 없음" : ""}
+              </td>
+            </tr>
+          ) : (
             <tr key={`${it.plcCode || ""}:${it.device}`} onClick={() => !disabled && onPick(it)}
                 style={{ background:rowBg(it), cursor: disabled ? "default" : "pointer" }}
                 title={(it.status ? `지금 상태: ${it.status.text}\n` : "") + (it.hasLadder ? "PLC 값을 읽어 판정 결과와 이상 조건을 보여 줍니다" : "래더에서 출력으로 쓰이지 않는 주소입니다")}>
@@ -3618,7 +3633,7 @@ function ChatWidgetInner() {
   const showActiveFaults = async (plc = null) => {
     const key = `active-${Date.now()}`
     const who = plc?.plcCode ? `${plc.plcName} (${plc.plcCode})의 ` : ""
-    setMessages(prev => [...prev, { role:"bot", time:new Date(), activeKey:key, text:`${who}지금 ON되어 있는 출력(Y)·비트(M 등)를 확인하고 있습니다…\n  · 입력 X·알람은 빼고 봅니다` }])
+    setMessages(prev => [...prev, { role:"bot", time:new Date(), activeKey:key, text:`${who}지금 ON되어 있는 출력(Y)·비트(M 등)를 확인하고 있습니다…\n  · 입력 X는 빼고 봅니다` }])
     let msg
     try {
       const { data:d } = await axios.get(`${API_URL}/api/chat/plc/active`, { params:{ session_id:sessionId, user_id:userId, plc_code:plc?.plcCode || "" }, timeout:30000 })
@@ -3627,15 +3642,16 @@ function ChatWidgetInner() {
         // 2026-12-08 — 켜진 출력·비트(알람 아닌 것). 예전 이상 신호 응답이면 언제부터를 붙인다
         const items = (d.items || []).map(it => it.kindText !== undefined ? it : ({ ...it, label:`${it.label} · ${it.sinceText}` }))
         const errs = (d.errors || []).length ? `\n\n[확인 못 한 곳]\n${d.errors.map(e => `  · ${e}`).join("\n")}` : ""
-        const nOut = items.filter(it => it.kindText === "출력").length
+        const nFault = items.filter(it => it.section === "fault").length
+        const nOut = items.filter(it => it.kindText === "출력" && it.section !== "fault").length
         const more = (d.total || items.length) > items.length ? ` (앞의 ${items.length}건만 표시)` : ""
         msg = items.length
           ? { text:[
                 `[지금 ON되어 있는 신호]${more}`,
-                `  · 출력(Y) ${nOut}건`,
-                `  · 비트(M 등) ${items.length - nOut}건`,
+                `  · 이상신호 ${nFault}건 (알람·ON이면 이상인 신호)`,
+                `  · 정상신호 — 출력(Y) ${nOut}건 · 비트(M 등) ${items.length - nFault - nOut}건`,
                 "",
-                "알람·입력은 빼고, 코멘트가 있는 것만 보여 줍니다.",
+                "입력 X는 빼고, 코멘트가 있는 것만 보여 줍니다.",
                 "아래에서 골라 점검하거나, 주소·낱말을 입력하세요.",
               ].join("\n") + errs, plcCandidates:items }
           : { text:[
