@@ -66,6 +66,23 @@ class RootLeavesTest(unittest.TestCase):
         self.assertIn(" ON\n", c)
         self.assertTrue(c.endswith("조건이 맞습니다."))
 
+    def test_ok_rows_after_fault_rows(self):
+        """2026-12-31 결론에 [정상] 조건도 — 이상 줄 다음, 현장 신호(X/Y) 먼저, 막힘·하위 릴레이·값 없음은 뺀다"""
+        sigs = [{"device": "M601", "target": True, "need": None},
+                {"device": "M10", "comment": "준비", "need": "on", "blocked": False, "via": None, "target": False},
+                {"device": "X5", "comment": "도어", "need": "off", "blocked": False, "via": None, "target": False},
+                {"device": "X6", "comment": None, "need": "on", "blocked": True, "via": None, "target": False},
+                {"device": "X7", "comment": None, "need": "on", "blocked": False, "via": "M10", "target": False},
+                {"device": "X8", "comment": None, "need": "on", "blocked": False, "via": None, "target": False}]
+        vals = {"M10": {"ok": True, "on": True}, "X5": {"ok": True, "on": False}, "X6": {"ok": True, "on": True},
+                "X7": {"ok": True, "on": True}, "X8": {"ok": False}}
+        oks = io.ok_rows(sigs, vals)
+        self.assertEqual(oks, ["X5(도어) OFF — 정상 (OFF 필요)", "M10(준비) ON — 정상 (ON 필요)"])
+        res = diag(BLOCKED)
+        c = io.conclusion(res, io.root_leaves(res), oks)
+        self.assertLess(c.rindex("— 이상"), c.index("— 정상"))
+        self.assertEqual(c.split("\n")[-1], "조건이 맞지 않습니다.")
+
 
 class BuildIoTest(unittest.TestCase):
     def setUp(self):

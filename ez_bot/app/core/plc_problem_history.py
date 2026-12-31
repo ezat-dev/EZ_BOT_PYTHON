@@ -600,6 +600,20 @@ async def _fetch(client, equip_id, addrs):
     raise last
 
 
+def collector_address(dev, word=False):
+    """래더 주소 → 수집기 주소 (값 읽기 plc_gateway 와 같은 규칙, 2026-12-31)
+       앞자리 0 정리(X0BD → XBD, B0AAF → BAAF), 타이머·카운터는 접점 TS/CS/STS · 값(word=True)은 TN/CN/STN.
+       해석할 수 없는 주소(K4M600 같은 비트 묶음 등)는 None — 이력에서 빠진다."""
+    from app.core.plc_gateway import _BIGDATA_TIMER, parse_address
+    a = parse_address(dev)
+    if a is None:
+        return None
+    pair = _BIGDATA_TIMER.get(a.device)
+    if pair:
+        return f"{pair[1] if word else pair[0]}{a.number}"
+    return a.text
+
+
 async def _fetch_words(client, equip_id, addrs, win):
     """워드 과거값 — 비트와 같은 기간, 묶음 간격 WORD_EVERY. 실패하면 {} (비교 조건만 빠지고 비트 이력은 그대로 나간다)"""
     from app.core.bigdata_client import BigDataError
@@ -637,14 +651,16 @@ async def lookup(plc_code, res, signals, values, *, client=None, now=None):
         return None
     cmp_of = {s["device"]: s["cmp"] for s in cmps}
 
-    def addrs_of(dev):          # 비교 신호는 양쪽 주소(상수 빼고)를 조회한다
+    def addrs_of(dev):          # → [(래더 주소, 수집기 주소, "bit"|"word")] — 비교 신호는 양쪽 주소(상수 빼고)를 값(word)으로
         c = cmp_of.get(dev)
-        return [x for x in (c["a"], c["b"]) if not is_const_text(x)] if c else [dev]
+        if c:
+            return [(x, collector_address(x, word=True), "word") for x in (c["a"], c["b"]) if not is_const_text(x)]
+        return [(dev, collector_address(dev), "bit")]
 
-    want = [target] + [a for p in problems for a in addrs_of(p["device"])] + [
+    want = [(target, collector_address(target), "bit")] + [a for p in problems for a in addrs_of(p["device"])] + [
         a for s in signals if not s.get("target") and s.get("need") in ("on", "off") for a in addrs_of(s["device"])]
-    addrs = list(dict.fromkeys(a for a in want if a))[:MAX_ADDRESSES]
-    tags = await client.tags(plc["equipId"], addresses=addrs)
+    req = list(dict.fromkeys(w for w in want if w[0] and w[1]))[:MAX_ADDRESSES]
+    tags = await client.tags(plc["equipId"], addresses=list(dict.fromkeys(w[1] for w in req)))
     bit_mode, word = {}, set()
     for t in tags:
         a = str(t.get("address") or "").upper()
@@ -652,17 +668,17 @@ async def lookup(plc_code, res, signals, values, *, client=None, now=None):
             bit_mode[a] = t.get("storeMode")
         elif a:
             word.add(a)
-    collected = [a for a in addrs if a in bit_mode or a in word]
-    if not collected:
+    bit_req = [(o, c) for o, c, k in req if k == "bit" and c in bit_mode]
+    word_req = [(o, c) for o, c, k in req if k == "word" and (c in word or c in bit_mode)]
+    if not bit_req and not word_req:
         return None
-    bits = [a for a in collected if a in bit_mode]
-    wlist = [a for a in collected if a in word]
-    if bits:
-        raw, win = await _fetch(client, plc["equipId"], bits)
+    if bit_req:
+        raw, win = await _fetch(client, plc["equipId"], list(dict.fromkeys(c for _, c in bit_req)))
     else:
         raw, win = {}, WINDOWS[0]
-    series = {a: bit_points((raw.get(a) or {}).get("points"), bit_mode[a]) for a in bits}
-    words = await _fetch_words(client, plc["equipId"], wlist, win) if wlist else {}
+    series = {o: bit_points((raw.get(c) or {}).get("points"), bit_mode[c]) for o, c in bit_req}
+    wraw = await _fetch_words(client, plc["equipId"], list(dict.fromkeys(c for _, c in word_req)), win) if word_req else {}
+    words = {o: wraw[c] for o, c in word_req if c in wraw}
     for k, c in cmp_of.items():
         pts = compare_points(c, words)
         if pts is not None:

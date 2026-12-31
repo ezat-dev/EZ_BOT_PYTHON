@@ -242,5 +242,40 @@ class CompareHistoryTest(unittest.TestCase):
         self.assertFalse(r["data"]["compared"])
 
 
+class CollectorAddressTest(unittest.TestCase):
+    """2026-12-31 이력 조회도 값 읽기와 같은 수집기 주소로 — X0BD → XBD, T49 → TS49(접점)·TN49(값)"""
+
+    def test_mapping(self):
+        self.assertEqual([ph.collector_address(x) for x in ("X0BD", "T49", "C190", "D0102", "M101", "K4M600")],
+                         ["XBD", "TS49", "CS190", "D102", "M101", None])
+        self.assertEqual(ph.collector_address("T49", word=True), "TN49")
+
+    def test_lookup_uses_collector_names(self):
+        asked = []
+
+        class C:
+            async def find_plc(self, code):
+                return {"equipId": 1}
+
+            async def tags(self, equip, addresses=None):
+                asked.extend(addresses)
+                return [{"address": "Y40", "dataType": "BOOL", "storeMode": "ON_CHANGE"},
+                        {"address": "XBD", "dataType": "BOOL", "storeMode": "ON_CHANGE"},
+                        {"address": "TS49", "dataType": "BOOL", "storeMode": "ON_CHANGE"}]
+
+            async def history(self, equip, addrs, frm, to, every=None):
+                s = {"Y40": [(100.0, 0.0)], "XBD": [(90.0, 1.0)], "TS49": [(95.0, 0.0)]}
+                return {"series": {a: {"points": s[a]} for a in addrs if a in s}}
+        sigs = [{"device": "Y40", "target": True},
+                {"device": "X0BD", "comment": "인버터 이상", "need": "off", "blocked": True, "via": None},
+                {"device": "T49", "comment": None, "need": "on", "blocked": True, "via": None}]
+        values = {"Y40": {"ok": True, "on": False}, "X0BD": {"ok": True, "on": True}, "T49": {"ok": True, "on": False}}
+        ph._cache.clear()
+        r = asyncio.run(ph.safe_lookup("P", {"device": "Y40", "value": 0, "outputs": []}, sigs, values, client=C(), now=220))
+        self.assertIn("XBD", asked)
+        self.assertIn("TS49", asked)
+        self.assertEqual(sorted(p["label"].split("(")[0].split(" ")[0] for p in r["data"]["problems"]), ["T49", "X0BD"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,6 +43,8 @@ SYNONYMS = {
     "트립": ["TRIP"],
     "과부하": ["EOCR", "OL", "OVERLOAD", "과전류"],
     "리밋": ["LIMIT", "LS", "L/S"],
+    "리미트": ["LIMIT", "LS", "L/S"],          # 2026-12-31: 화면 표기를 "리미트센서"로 바꿈
+    "리미트센서": ["LIMIT", "LS", "L/S"],
     "차단기": ["MCCB", "BREAKER", "CB"],
     "접촉기": ["MC", "CONTACTOR"],
     "트레이": ["TRAY"],

@@ -393,8 +393,8 @@ class PhysicalHintTest(unittest.TestCase):
 
     def test_by_comment(self):
         from app.core.ladder_diagnosis import physical_hint as h
-        self.assertIn("리밋 스위치", h("X82", "ent DOORCLOSE LS"))
-        self.assertIn("리밋 스위치", h("X82", "도어LS"))                 # 한글 바로 뒤 약어
+        self.assertIn("리미트센서", h("X82", "ent DOORCLOSE LS"))
+        self.assertIn("리미트센서", h("X82", "도어LS"))                 # 한글 바로 뒤 약어
         self.assertIn("센서", h("X98", "TRAY in F'CE    PH(low)"))
         self.assertIn("화염", h("X0A3", "ent DOORPILOT   FLAME ON"))
         self.assertIn("솔레노이드", h("Y101", "ent DOOROPEN SV"))

@@ -92,7 +92,8 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
     except Exception as e:      # I/O는 덧붙이는 정보 — 실패해도 래더 답변은 나간다
         print(f"[PLC_IO] I/O 정보 붙이기 실패(래더만 답변): {e}")
         io = {"items": [], "hints": [], "sample": False}
-    parts = plc_io_master.compose_parts(res, ladder_text, io, roots, signals_text)
+    parts = plc_io_master.compose_parts(res, ladder_text, io, roots, signals_text,
+                                        plc_io_master.ok_rows(signals, values))   # 결론: 이상 먼저, 정상 다음 (2026-12-31)
     # ✅ 2026-12-22: 결론 바로 아래 [이력] — 언제부터 이 상태인지 · 과거 같은 신호로 같은 상태였던 때 (수집기 이력)
     #    수집기에 없는 PLC·조회 실패면 None — 기존 답변은 그대로 나간다
     if history is None:

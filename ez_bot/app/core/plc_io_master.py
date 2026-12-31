@@ -130,7 +130,22 @@ def _onoff(v):
     return "값 없음" if v is None else ("ON" if v not in (0, None) else "OFF")
 
 
-def conclusion(res, roots):
+def ok_rows(signals, values):
+    """결론에 붙일 [정상] 줄 — 대상 줄의 조건 중 지금 필요값과 맞는 비트 (2026-12-31 사용자 요청: 이상 먼저, 정상은 그다음)
+       현장 신호(X/Y)를 먼저. 값을 못 읽었거나 막힘으로 표시된 것은 뺀다."""
+    out = []
+    for s in signals or []:
+        if s.get("target") or s.get("via") or s.get("blocked") or s.get("need") not in ("on", "off"):
+            continue
+        e = (values or {}).get(s["device"]) or {}
+        if not e.get("ok") or not isinstance(e.get("on"), bool) or e["on"] != (s["need"] == "on"):
+            continue
+        out.append((0 if is_io_address(s["device"]) else 1, len(out),
+                    f"{name_of(s['device'], s.get('comment'))} {_onoff(e['on'])} — 정상 ({s['need'].upper()} 필요)"))
+    return [r for _, _, r in sorted(out)]
+
+
+def conclusion(res, roots, oks=None):
     """결론 칸 (2026-12-16 사용자 요청 — "켜져/꺼져 있어야"가 헷갈려서 ON/OFF 목록 + 한 줄 판정으로)
          결론
          X83(코멘트) OFF — 이상 (ON 필요)
@@ -160,7 +175,11 @@ def conclusion(res, roots):
                 rows.append(f"{describe(n)} — 이상 (조건 불성립)")
     shown = rows[:MAX_CONCLUSION_ROWS]
     if len(rows) > MAX_CONCLUSION_ROWS:
-        shown.append(f"… 외 {len(rows) - MAX_CONCLUSION_ROWS}개 (아래 관련 신호)")
+        shown.append(f"… 이상 외 {len(rows) - MAX_CONCLUSION_ROWS}개")
+    oks = list(oks or [])
+    shown += oks[:MAX_CONCLUSION_ROWS]
+    if len(oks) > MAX_CONCLUSION_ROWS:
+        shown.append(f"… 정상 외 {len(oks) - MAX_CONCLUSION_ROWS}개")
     shown.append(f"{name_of(res['device'], res.get('comment'))} {_onoff(value)}")
     if value is None:
         verdict = "현재값을 읽지 못해 판정할 수 없습니다."
@@ -301,9 +320,9 @@ def compose(res, ladder_text, io, roots, signals_text=None):
     return "\n\n".join(p for p in compose_parts(res, ladder_text, io, roots, signals_text).values() if p)
 
 
-def compose_parts(res, ladder_text, io, roots, signals_text=None):
+def compose_parts(res, ladder_text, io, roots, signals_text=None, oks=None):
     """→ {conclusion, signals, ladder, io} — 모달은 칸별로 따로 그린다(래더 그림은 [래더 보기]를 눌러야 보인다)"""
-    c = conclusion(res, roots)
+    c = conclusion(res, roots, oks)
     me = next((i for i in io["items"] if i["self"] and i["registered"]), None)
     if me:
         c = (f"결론\n{name_of(res['device'], res.get('comment') or me['comment'])} {_state(res.get('value'))}\n"
