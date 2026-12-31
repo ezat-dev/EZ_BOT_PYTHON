@@ -314,8 +314,13 @@ def _alarms(fac: str, frm: datetime, to: datetime) -> list:
 
 
 async def load_rows(target_id: str, frm: datetime, to: datetime,
-                    decay_half_life_h: float = ALARM_DECAY_HALF_LIFE_H, alarm_until: Optional[datetime] = None) -> tuple:
-    """→ (시간 행 목록, 대상 정보, 알람 시각 목록). 알람은 ALARM_7D 계산과 정답용으로 앞뒤를 넉넉히 읽는다."""
+                    decay_half_life_h: float = ALARM_DECAY_HALF_LIFE_H, alarm_until: Optional[datetime] = None,
+                    feats: Optional[list] = None) -> tuple:
+    """→ (시간 행 목록, 대상 정보, 알람 시각 목록). 알람은 ALARM_7D 계산과 정답용으로 앞뒤를 넉넉히 읽는다.
+       12-31: 대상이 설비 코드(":" 없음)면 파라미터별 지표 방식 — 고른 지표(feats)의 주소만 읽는다."""
+    if target_id and ":" not in str(target_id):
+        from app.core import ai_param_features as apf
+        return await apf.load_rows(str(target_id), list(feats or []), frm, to, decay_half_life_h, alarm_until)
     t = await _target_points(target_id)
     me, adj, sp = t["point"], t["adj"], t["speed"]
     want = {}
@@ -675,7 +680,7 @@ def check_range(scope: dict, now: datetime) -> tuple:
     return max(start, floor), end
 
 
-def _clean_check(body: dict) -> dict:
+def _clean_check(body: dict, pcat: Optional[dict] = None) -> dict:
     """점검 조건 — 대상·비교 상태·사건 정의·예측 기간·지표·학습 데이터 범위. 틀린 칸은 EngineError(400, fields)."""
     b = body if isinstance(body, dict) else {}
     algo = str(b.get("algoType") or "").upper()
@@ -690,8 +695,16 @@ def _clean_check(body: dict) -> dict:
     feats = list(dict.fromkeys(str(x).upper() for x in (b.get("features") or []) if str(x).strip()))
     master = store.feature_master()
     usable = {f["code"] for f in master if f["collected"]}
+    mixed = None
+    if kind.param_features(algo):       # 12-31 파라미터별 지표 — 대상 설비는 지표에서
+        from app.core import ai_param_features as apf
+        usable = {c for c, it in ((pcat or {}).get("byCode") or {}).items() if it["collected"]}
+        fac, mixed = apf.facility_of(feats)
+        target = fac or ""
     if not feats:
         errors["features"] = "사용 지표를 1개 이상 선택하십시오."
+    elif mixed:
+        errors["features"] = mixed
     elif any(f not in usable for f in feats):
         errors["features"] = "수집하지 않거나 없는 지표는 점검할 수 없습니다."
     state = str(b.get("stateCond") or "HOLD").upper()
@@ -716,7 +729,7 @@ def _clean_check(body: dict) -> dict:
 async def _check(c: dict, now: datetime) -> dict:
     kind = kinds.get(c["predKind"])
     frm, to = check_range(c["scope"], now)
-    rows, _t, alarms = await load_rows(c["target"], frm, to, c["decayHalfLife"])
+    rows, _t, alarms = await load_rows(c["target"], frm, to, c["decayHalfLife"], feats=c["features"])
     mark_restart(rows, RESTART_HOURS_DEFAULT)
     if c["algo"] == "BOOSTING" and c.get("horizonDays"):
         add_start_labels(rows, alarms, c["horizonDays"] * 24, to)   # 학습과 같게 — 마지막 예측 기간은 정답을 몰라 뺀다
@@ -736,8 +749,14 @@ async def check_trainable(body: dict, now: Optional[datetime] = None) -> dict:
         own = await own_kind.check_trainable(body, now)   # 종류만의 점검(값 예측: 배치 수 기준)
         if own is not None:
             return own
-    c = _clean_check(body)
-    tmap = {t["targetId"] for t in await store.targets()}
+    pk = kinds.get(body.get("predKind")) if isinstance(body, dict) else None
+    pmode = bool(pk and pk.param_features(str((body or {}).get("algoType") or "").upper()))
+    pcat = None
+    if pmode:
+        from app.core import ai_param_features as apf
+        pcat = await apf.catalog()
+    c = _clean_check(body, pcat)
+    tmap = {f["facCode"] for f in pcat["facilities"]} if pmode else {t["targetId"] for t in await store.targets()}
     if c["target"] not in tmap:
         raise EngineError(400, "validation", "등록되지 않은 대상입니다.", {"targetId": "등록되지 않은 대상입니다."})
     now = now or datetime.now()

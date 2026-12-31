@@ -1825,7 +1825,7 @@ def target_names(targets) -> dict:
 def _with_boost_names(names: dict, rows) -> dict:
     """12-28 부스팅 대상('설비:존')은 알람 주소가 아니다 — 추론모델 대상 이름(캐시)으로. 캐시가 없으면 대상 ID 그대로."""
     from app.core import ai_model_store as aistore
-    labels = {t["targetId"]: t["label"] for t in (aistore._target_cache.get("items") or [])}
+    labels = aistore.target_labels()      # 12-31 설비 대상(파라미터별 지표 모델) 이름 포함
     if any(r.get("algo_type") == "BOOSTING" and r["target_id"] not in labels for r in rows):
         try:                         # 12-29 값 예측 대상('설비:제품') — 제품 이름(60초 캐시)
             from app.core import ai_value_data as vd

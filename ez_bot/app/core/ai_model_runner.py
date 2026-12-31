@@ -153,7 +153,7 @@ def _artifact(r):
     return _art_cache[key]
 
 
-def evaluate_row(m: dict, saved: list, obj: dict, row: Optional[dict]) -> dict:
+def evaluate_row(m: dict, saved: list, obj: dict, row: Optional[dict], names: Optional[dict] = None) -> dict:
     """한 시간 행 → {level, value, detail, mismatch}. DB 없이(시험 대상)."""
     if row is None:
         return {"level": "NODATA", "value": None, "detail": "이 시간의 기록이 없습니다."}
@@ -169,7 +169,8 @@ def evaluate_row(m: dict, saved: list, obj: dict, row: Optional[dict]) -> dict:
                 "detail": f"{fu.INPUT_MISMATCH_TEXT} — 학습 때 쓴 입력 항목을 지금 만들 수 없습니다. 다시 학습하세요."}
     empty = [f for f in saved if row.get(f) is None]
     if empty:
-        names = ", ".join(eng.FEATURE_NAMES.get(f, f) for f in empty[:3])
+        nm = {**eng.FEATURE_NAMES, **(names or {})}
+        names = ", ".join(nm.get(f, f) for f in empty[:3])
         return {"level": "NODATA", "value": None, "detail": f"지표 값이 없어 예측하지 않았습니다({names})."}
     v = round(trainer.predict_row(obj, saved, row), 2)
     ths = trainer._ths(m)
@@ -191,10 +192,11 @@ def _store(m, r, base, res):
 async def run_one(m: dict, r: dict, base: datetime, alert: bool = True) -> dict:
     hour = base - timedelta(hours=1)
     obj = await asyncio.to_thread(_artifact, r)
-    rows, _t, _a = await eng.load_rows(m["targetId"], base - timedelta(days=BACK_DAYS), base)
+    saved = _saved_features(r)
+    rows, _t, _a = await eng.load_rows(m["targetId"], base - timedelta(days=BACK_DAYS), base, feats=saved)
     eng.mark_restart(rows, eng.RESTART_HOURS_DEFAULT)
     row = next((x for x in rows if x["hour"] == hour), None)
-    res = evaluate_row(m, _saved_features(r), obj, row)
+    res = evaluate_row(m, saved, obj, row, (_t or {}).get("names"))
     await asyncio.to_thread(_store, m, r, base, res)
     if res.get("mismatch"):
         log.warning("운영 예측 입력 항목 불일치 model=%s v=%s missing=%s", m["modelId"], r["version_no"], res["mismatch"])

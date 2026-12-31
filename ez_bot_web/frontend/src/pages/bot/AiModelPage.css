@@ -190,3 +190,9 @@
 .aim-auto .aim-vf-bar { margin-bottom: 4px; }
 .aim-auto-t td.r { text-align: right; }
 .aim-auto-t select { font-size: 12px; padding: 1px 2px; }
+
+/* 설비 파라미터별 지표(12-31) */
+.aim-pf-target { margin: 2px 0 6px; font-size: 13px; }
+.aim-pf-target.is-bad b { color: #c62828; }
+.ui-theme .aim-ftable tr.aim-pf-group td { background: #eef1f6; font-weight: 600; font-size: 12px; cursor: default; }
+.aim-vf-bar select { font-size: 12px; padding: 1px 4px; }

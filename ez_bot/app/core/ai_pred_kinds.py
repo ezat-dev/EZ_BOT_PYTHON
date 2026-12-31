@@ -22,6 +22,10 @@ class PredKind:
     available = False
     algos: tuple = ()          # 이 종류를 쓸 수 있는 알고리즘
     row_unit = "HOUR"          # 학습 한 줄의 단위 — HOUR(시간 행, 수집기) / BATCH(배치, MES 작업)
+
+    def param_features(self, algo) -> bool:
+        """12-31: 대상 칸 없이 파라미터별 지표(ai_param_features)로 대상 설비를 정하는지"""
+        return False
     operable = True            # [운영 적용]을 지금 지원하는지
     hour_predict = True        # 정시 운영 예측·[다시 예측](시간 행)을 쓰는지 — 배치 단위 종류는 operate_tick 으로 따로 돈다
 
@@ -109,6 +113,10 @@ class EventKind(PredKind):
 
     def supervised(self, algo):
         return algo != "ISOLATION"
+
+    def param_features(self, algo):
+        # 12-31 사용자 승인: 부스팅 문제 발생 예측만 먼저(격리·랜덤은 확인 뒤 옮김)
+        return str(algo or "").upper() == "BOOSTING"
 
     async def train_job(self, model, now):
         from app.core import ai_model_train as tr

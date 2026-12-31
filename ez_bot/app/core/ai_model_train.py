@@ -101,7 +101,7 @@ def train_rows(model: dict, rows: list, alarms: list, known_until: Optional[date
     except eng.EngineError as e:
         raise NoEval(e.message) from None
     est = kind.fit(algo, model["params"], X, y)
-    names = eng.FEATURE_NAMES
+    names = {**eng.FEATURE_NAMES, **(model.get("featureNames") or {})}
     usage = fu.compute(est, X, y, feats, names, lambda xs: kind.predict(algo, est, xs),
                        random_state=model["params"].get("random_state", 1))
     metrics = {"trainRows": len(train), "validRows": len(valid), "events": ev, "horizonDays": hz, "unknownHours": unk,
@@ -147,7 +147,7 @@ def _eval_out(model, rows, alarms, train, valid, vals, usage, hz) -> dict:
     for f in feats:
         miss = sum(1 for r in span if r.get(f) is None)
         if miss:
-            empty.append(f"{eng.FEATURE_NAMES.get(f, f)}: 시험 기간 {miss}시간 값 없음(그 시간은 평가에서 뺌)")
+            empty.append(f"{({**eng.FEATURE_NAMES, **(model.get('featureNames') or {})}).get(f, f)}: 시험 기간 {miss}시간 값 없음(그 시간은 평가에서 뺌)")
     used = sum(1 for f in (usage or {}).get("features") or [] if f.get("used"))
     summary = {"trainRows": len(train), "testRows": len(valid), "testFrom": frm.strftime("%Y-%m-%d %H:%M"),
                "testTo": to.strftime("%Y-%m-%d %H:%M"), "testDays": round((to - frm).total_seconds() / 86400, 1),
@@ -206,7 +206,9 @@ async def event_train_job(m: dict, now: datetime) -> tuple:
     decay = next((f.get("decayHalfLifeHr") for f in master if f["code"] == "ALARM_DECAY"), None) \
         or eng.ALARM_DECAY_HALF_LIFE_H
     try:
-        rows, _t, alarms = await eng.load_rows(m["targetId"], frm, to, decay)
+        rows, _t, alarms = await eng.load_rows(m["targetId"], frm, to, decay, feats=m["features"])
+        if (_t or {}).get("names"):
+            m = {**m, "featureNames": _t["names"]}      # 12-31 파라미터별 지표 이름(사용 현황·안내 문구)
     except eng.EngineError:
         raise
     except Exception as e:  # noqa: BLE001
@@ -437,7 +439,7 @@ async def predict_version(model_id, version_no, now: Optional[datetime] = None) 
         raise store.AiModelError(400, "no_input", "이 버전에는 입력 항목 목록이 없습니다 — 다시 학습하세요.")
     obj = await asyncio.to_thread(_load_artifact, r)
     now = (now or datetime.now()).replace(minute=0, second=0, microsecond=0)
-    rows, _t, _a = await eng.load_rows(m["targetId"], now - timedelta(days=3), now)
+    rows, _t, _a = await eng.load_rows(m["targetId"], now - timedelta(days=3), now, feats=saved)
     eng.mark_restart(rows, eng.RESTART_HOURS_DEFAULT)
     cand = [x for x in rows if x["state"] == m["stateCond"] and not x.get("restart")]
     if not cand:

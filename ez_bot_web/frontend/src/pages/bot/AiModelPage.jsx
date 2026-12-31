@@ -16,6 +16,7 @@ import { HelpTip, LevelText } from './detCommon';
 import AiFeatureDiagram, { DIAGRAMS } from './AiFeatureDiagram';
 import { BoostTestResult, EventResultTable, TestHistory, eventSummary, expectText } from './AiBoostTest';
 import AutoPickPanel from './AiAutoPick';
+import ParamFeatureBlock, { facOfCode, paramFacility } from './AiParamFeatures';
 import './DetPage.css';   // ? 도움말(HelpTip) 모양 — det- 로 시작하는 규칙만 있음
 import './AiModelPage.css';
 
@@ -48,7 +49,8 @@ function emptyForm(algo, defs) {
     modelId: null, modelName: '', algoType: algo, predKind: defs?.predKindDefault ?? 'EVENT', targetId: '', stateCond: 'HOLD',
     horizonDays: algo === 'ISOLATION' ? '' : (defs?.horizonDefault ?? 7),
     eventTypes: algo === 'ISOLATION' ? [] : ['PLC_ALARM'],
-    features: [...EVENT_FEATS], params, trainScope: emptyScope(defs),
+    // 12-31 부스팅 문제 발생 예측은 파라미터별 지표(대상 칸 없음) — 처음엔 비워 두고 설비를 보며 고른다
+    features: algo === 'BOOSTING' ? [] : [...EVENT_FEATS], params, trainScope: emptyScope(defs),
     value: { measure: '' },   // 값 예측(12-29 파트 4) — 맞힐 값
     thresholds: { OBSERVE: '', CAUTION: '', WARNING: '' },
     // 운영 예측 알림 시작·해제(연속 시간, 12-28 후속 3) — 부스팅만
@@ -165,9 +167,11 @@ function checkForm(form, algo) {
   const e = {};
   if (!form.modelName.trim()) e.modelName = '모델명을 입력하세요.';
   else if (form.modelName.trim().length > 100) e.modelName = '모델명은 100자 이하로 입력하세요.';
-  if (!form.targetId) e.targetId = '대상을 선택하세요.';
-  if (!form.features.length) e.features = '사용 지표를 1개 이상 선택하십시오.';
   const isValue = algo === 'BOOSTING' && form.predKind === 'VALUE';
+  const isParam = algo === 'BOOSTING' && !isValue;     // 12-31 대상 설비 = 체크한 지표의 설비
+  if (!isParam && !form.targetId) e.targetId = '대상을 선택하세요.';
+  if (!form.features.length) e.features = '사용 지표를 1개 이상 선택하십시오.';
+  else if (isParam && paramFacility(form.features).mixed) e.features = '서로 다른 설비의 지표가 섞여 있습니다. 한 설비의 지표만 고르십시오.';
   if (isValue) {
     if (!form.targetId) e.targetId = '대상 제품을 선택하세요.';
     if (!form.value?.measure) e['value.measure'] = '맞힐 값을 선택하세요.';
@@ -225,6 +229,8 @@ export default function AiModelPage({ algo }) {
   const [targets, setTargets] = useState([]);
   const [valueTargets, setValueTargets] = useState([]);    // 값 예측 대상(제품 × 설비)
   const [valueFeatures, setValueFeatures] = useState({});  // 설비별 배치 요약 지표
+  const [paramFeats, setParamFeats] = useState([]);        // 12-31 설비별 파라미터 지표 [{facCode, facName, items}]
+  const [pView, setPView] = useState('');                  // 12-31 "설비 보기" 필터(저장 안 함)
   const [filters, setFilters] = useState({ target: '', useYn: '', q: '' });
   const [page, setPage] = useState(1);
   const [list, setList] = useState({ items: [], total: 0, page: 1, size: 20 });
@@ -266,6 +272,21 @@ export default function AiModelPage({ algo }) {
   const thVer = extra.versions?.find((x) => x.versionNo === selVer) ?? extra.versions?.[0];
   const thTable = thVer?.status !== 'NO_EVAL' ? thVer?.valid?.table : null;
   useEffect(() => { setBt({ busy: false, err: null, cur: null, prev: null }); }, [modal, form.predKind]);
+  // 12-31 부스팅 문제 발생 예측 — 대상 설비는 체크한 지표에서(섞이면 비움 → 서버도 저장을 막음)
+  const isParamMode = algo === 'BOOSTING' && form.predKind !== 'VALUE';
+  const featKey = form.features.join(',');
+  useEffect(() => {
+    if (!isParamMode) return;
+    const { fac } = paramFacility(form.features);
+    setForm((f) => (f.targetId === (fac ?? '') ? f : { ...f, targetId: fac ?? '' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isParamMode, featKey]);
+  useEffect(() => {      // 창을 열면 설비 보기 = 고른 지표의 설비, 없으면 첫 설비
+    if (!modal) return;
+    const fac = form.features.map(facOfCode).find(Boolean);
+    setPView(fac || paramFeats[0]?.facCode || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modal, paramFeats]);
   // 자동 추천 지표(12-29 후속 F2) — 저장 안 함. 창·예측 종류·대상이 바뀌면 지운다
   const [ap, setAp] = useState({ busy: false, err: null, res: null, at: '' });
   useEffect(() => { setAp({ busy: false, err: null, res: null, at: '' }); }, [modal, form.predKind, form.targetId]);
@@ -288,7 +309,7 @@ export default function AiModelPage({ algo }) {
     Promise.all([aiModelApi.defaults(algo), aiModelApi.features(), aiModelApi.targets()])
       .then(([d, f, t]) => {
         setDefs(d); setFeatures(f?.items ?? []); setTargets(t?.items ?? []);
-        setValueTargets(t?.valueTargets ?? []); setValueFeatures(t?.valueFeatures ?? {});
+        setValueTargets(t?.valueTargets ?? []); setValueFeatures(t?.valueFeatures ?? {}); setParamFeats(t?.paramFeatures ?? []);
       })
       .catch((e) => toast.error(getErrorMessage(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -344,7 +365,7 @@ export default function AiModelPage({ algo }) {
 
   /** 예측 종류를 바꾸면(신규만) 대상·지표가 다른 종류라 비운다 */
   const setKind = (k) => {
-    setForm((f) => ({ ...f, predKind: k, targetId: '', features: k === 'VALUE' ? [] : [...EVENT_FEATS], value: { measure: '' },
+    setForm((f) => ({ ...f, predKind: k, targetId: '', features: [], value: { measure: '' },
       thresholds: { OBSERVE: '', CAUTION: '', WARNING: '' } }));
     setErrors({});
   };
@@ -567,7 +588,9 @@ export default function AiModelPage({ algo }) {
 
   const filterFields = [
     { name: 'target', label: '대상', type: 'select', width: 200,
-      options: [{ value: '', label: '전체' }, ...targets.map((t) => ({ value: t.targetId, label: t.label }))] },
+      options: [{ value: '', label: '전체' },
+        ...(algo === 'BOOSTING' ? paramFeats.map((x) => ({ value: x.facCode, label: `${x.facName} (설비)` })) : []),
+        ...targets.map((t) => ({ value: t.targetId, label: t.label }))] },
     { name: 'useYn', label: '사용 여부', type: 'select', options: [{ value: '', label: '전체' }, { value: 'Y', label: '사용' }, { value: 'N', label: '미사용' }] },
     { name: 'q', label: '모델명', placeholder: '모델명 검색', width: 220 },
   ];
@@ -580,7 +603,37 @@ export default function AiModelPage({ algo }) {
   const evRec = features.filter((f) => f.collected && f.recommended).map((f) => f.code);
   const evSorted = [...features.filter((f) => f.collected), ...features.filter((f) => !f.collected)];
   const autoSet = new Set(ap.res?.trained ? ap.res.codes ?? [] : []);
-  const evCands = features.filter((f) => f.collected).map((f) => ({ code: f.code, name: f.name }));
+  const pViewItems = paramFeats.find((x) => x.facCode === pView)?.items ?? [];
+  const evCands = isParamMode
+    ? pViewItems.filter((i) => i.collected).map((i) => ({ code: i.code, name: i.name }))
+    : features.filter((f) => f.collected).map((f) => ({ code: f.code, name: f.name }));
+  const pFacName = (code) => paramFeats.find((x) => x.facCode === code)?.facName ?? code;
+  /** 지표 설명 칸(그림 미리보기 포함) — 예전 표와 파라미터별 표가 같이 쓴다. code = 틀 코드 */
+  const descCell = (code, text) => (
+    <td className="aim-fdesc"
+      onMouseEnter={(e) => { const el = e.currentTarget; setDg((d) => (d.pinned || !DIAGRAMS[code] ? d : dgAt(el, code, false))); }}
+      onMouseLeave={() => setDg((d) => (d.pinned ? d : { code: null, pinned: false }))}
+      onClick={(e) => {
+        if (!DIAGRAMS[code]) return;
+        e.stopPropagation();
+        const el = e.currentTarget;
+        setDg((d) => (d.code === code && d.pinned ? { code: null, pinned: false } : dgAt(el, code, true)));
+      }}>
+      {DIAGRAMS[code] && <span className="aim-fdesc-hint">그림</span>}
+      <span className={DIAGRAMS[code] ? 'aim-fdesc-t' : ''}>{text}</span>
+    </td>
+  );
+  const dgPop = dg.code && createPortal(
+    <div className="aim-dg-pop" style={{ left: dg.x, top: dg.y }} onClick={(e) => e.stopPropagation()}>
+      <AiFeatureDiagram code={dg.code} name={features.find((x) => x.code === dg.code)?.name ?? dg.code} />
+      {dg.pinned && (
+        <div className="aim-dg-close">
+          <button type="button" className="ui-btn ui-btn-sm" onClick={() => setDg({ code: null, pinned: false })}>닫기</button>
+        </div>
+      )}
+    </div>,
+    document.body,
+  );
   const setFeats = (list) => { setForm((f) => ({ ...f, features: list })); setErrors((e) => ({ ...e, features: undefined })); };
   const vTarget = isValue ? valueTargets.find((t) => t.targetId === form.targetId) : null;
   const vCatalog = vTarget ? (valueFeatures[vTarget.facCode] ?? []) : [];
@@ -694,6 +747,12 @@ export default function AiModelPage({ algo }) {
                   </select>
                 </FormField>
               ) : (<>
+              {isParamMode ? (
+                <FormField label="대상 설비" hint="체크한 사용 지표의 설비로 정해집니다(읽기 전용)">
+                  <input type="text" readOnly
+                    value={paramFacility(form.features).mixed ? '설비가 섞여 있습니다' : (form.targetId ? pFacName(form.targetId) : '지표를 고르면 정해집니다')} />
+                </FormField>
+              ) : (
               <FormField label="대상(온도 존)" required error={errors.targetId}>
                 <select value={form.targetId} onChange={(e) => setField('targetId', e.target.value)}>
                   <option value="">선택</option>
@@ -704,7 +763,10 @@ export default function AiModelPage({ algo }) {
                   ))}
                 </select>
               </FormField>
-              <FormField label="비교 상태" error={errors.stateCond} hint="한 시간 동안 설정값 변화로 나눔(±2℃ 이내 = 유지). 정지 시간은 자동으로 뺌">
+              )}
+              <FormField label="비교 상태" error={errors.stateCond}
+                hint={isParamMode ? '고른 파라미터 설정값 변화로 나눔(모두 ±2 이내 = 유지, 아니면 가장 크게 바뀐 쪽). 정지 시간은 자동으로 뺌'
+                  : '한 시간 동안 설정값 변화로 나눔(±2℃ 이내 = 유지). 정지 시간은 자동으로 뺌'}>
                 <select value={form.stateCond} onChange={(e) => setField('stateCond', e.target.value)}>
                   {(defs?.states ?? []).map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
                 </select>
@@ -762,6 +824,16 @@ export default function AiModelPage({ algo }) {
                   onRun={() => runAutoPick(vCatalog.filter((c) => c.hasData).map((c) => c.code))} onApply={setFeats} />
               )}
             </Block>
+          ) : isParamMode ? (
+            <Block title="사용 지표" desc="설비 파라미터(온도·CP·속도)별로 한 시간마다 계산하는 값과 설비 알람. 모두 그 시간 이전 기록만 씁니다">
+              <ParamFeatureBlock catalog={paramFeats} view={pView} onView={setPView} selected={form.features}
+                onToggle={(c) => toggleIn('features', c)} onSet={setFeats} autoSet={autoSet} error={errors.features}
+                renderDesc={(i) => descCell(i.tpl, FEATURE_HELP[i.tpl] || i.description || '')}>
+                <AutoPickPanel candidates={evCands} pins={form.autoPick} onPins={setPins} ap={ap} selected={form.features}
+                  onRun={() => runAutoPick(evCands.map((c) => c.code))} onApply={setFeats} />
+              </ParamFeatureBlock>
+              {dgPop}
+            </Block>
           ) : (
           <Block title="사용 지표" desc="한 시간마다 계산해 모델에 넣는 값. 모두 그 시간 이전 기록만 씁니다">
             {/* 12-29 6단계 A — 안내 한 줄·선택 개수·추천/전체 선택/전체 해제. 미수집은 맨 아래, 개수에 넣지 않음 */}
@@ -787,18 +859,7 @@ export default function AiModelPage({ algo }) {
                       onClick={(e) => e.stopPropagation()} onChange={() => toggleIn('features', f.code)} /></td>
                     <td><b>{f.name}</b>{f.recommended && <span className="aim-rec">추천</span>}{autoSet.has(f.code) && <span className="aim-rec">자동</span>}
                       <span onClick={(e) => e.stopPropagation()}><HelpTip text={aggText(f)} label={f.name} /></span></td>
-                    <td className="aim-fdesc"
-                      onMouseEnter={(e) => { const el = e.currentTarget; setDg((d) => (d.pinned || !DIAGRAMS[f.code] ? d : dgAt(el, f.code, false))); }}
-                      onMouseLeave={() => setDg((d) => (d.pinned ? d : { code: null, pinned: false }))}
-                      onClick={(e) => {
-                        if (!DIAGRAMS[f.code]) return;
-                        e.stopPropagation();
-                        const el = e.currentTarget;
-                        setDg((d) => (d.code === f.code && d.pinned ? { code: null, pinned: false } : dgAt(el, f.code, true)));
-                      }}>
-                      {DIAGRAMS[f.code] && <span className="aim-fdesc-hint">그림</span>}
-                      <span className={DIAGRAMS[f.code] ? 'aim-fdesc-t' : ''}>{FEATURE_HELP[f.code] || f.description || ''}</span>
-                    </td>
+                    {descCell(f.code, FEATURE_HELP[f.code] || f.description || '')}
                     <td className="c">{f.collected ? '수집 중' : '미수집'}</td>
                   </tr>
                 ))}
@@ -806,17 +867,7 @@ export default function AiModelPage({ algo }) {
             </table>
             </div>
             {errors.features && <div className="ui-form-error">{errors.features}</div>}
-            {dg.code && createPortal(
-              <div className="aim-dg-pop" style={{ left: dg.x, top: dg.y }} onClick={(e) => e.stopPropagation()}>
-                <AiFeatureDiagram code={dg.code} name={features.find((x) => x.code === dg.code)?.name ?? dg.code} />
-                {dg.pinned && (
-                  <div className="aim-dg-close">
-                    <button type="button" className="ui-btn ui-btn-sm" onClick={() => setDg({ code: null, pinned: false })}>닫기</button>
-                  </div>
-                )}
-              </div>,
-              document.body,
-            )}
+            {dgPop}
           </Block>
           )}
 

@@ -431,8 +431,9 @@ def clean_thresholds(algo: str, raw) -> tuple:
 
 
 def validate(body: dict, *, mode: str, existing: Optional[dict], features: dict, targets: dict,
-             name_taken, value: Optional[dict] = None) -> tuple:
+             name_taken, value: Optional[dict] = None, param: Optional[dict] = None) -> tuple:
     """서버 검증(요청서 6번 1~8). features = {code: collected_yn}, targets = {target_id: 이름},
+       param(12-31, 부스팅 문제 발생 예측) = {지표 코드: 설비 코드} — 있으면 대상 칸 대신 지표의 설비가 대상.
        name_taken(name, exclude_id) → bool. → (정리된 값, 오류 {필드: 문구})"""
     b = body if isinstance(body, dict) else {}
     errors = {}
@@ -477,7 +478,17 @@ def validate(body: dict, *, mode: str, existing: Optional[dict], features: dict,
         return own
     # 대상·비교 상태·사용 여부·설명
     target = str(b.get("targetId") or "").strip()
-    if not target:
+    if param is not None:
+        from app.core import ai_param_features as apf
+        raw = b.get("features")
+        codes = [str(x).strip().upper() for x in (raw if isinstance(raw, list) else []) if str(x).strip()]
+        fac, ferr = apf.facility_of(codes)
+        if ferr and codes:
+            errors["features"] = ferr
+        target = fac or ""
+        if mode == "update" and existing and fac and existing.get("targetId") not in (None, "", fac):
+            errors["features"] = "등록한 모델의 대상 설비는 바꿀 수 없습니다. 같은 설비의 지표만 고르십시오."
+    elif not target:
         errors["targetId"] = "대상을 선택하세요."
     elif target not in targets:
         errors["targetId"] = "등록되지 않은 대상입니다."
@@ -525,6 +536,8 @@ def validate(body: dict, *, mode: str, existing: Optional[dict], features: dict,
     off = [f for f in feats if features.get(f) == "N"]
     if not feats:
         errors["features"] = "사용 지표를 1개 이상 선택하십시오."
+    elif errors.get("features"):
+        pass                     # 12-31 설비가 섞임·대상 설비 변경 — 위에서 정한 문구를 그대로
     elif missing:
         errors["features"] = f"없는 지표입니다: {', '.join(missing)}"
     elif off:
@@ -734,8 +747,15 @@ async def targets(force: bool = False) -> list:
         items.append({"targetId": f"{fac}:{p['code']}", "facCode": fac, "facName": fac_names.get(fac, fac),
                       "code": p["code"], "name": p.get("name") or p["code"],
                       "label": f"{fac_names.get(fac, fac)} · {p.get('name') or p['code']}"})
-    _target_cache.update(at=time.monotonic(), items=items)
+    _target_cache.update(at=time.monotonic(), items=items, facs=fac_names)
     return items
+
+
+def target_labels() -> dict:
+    """대상 이름표(캐시) — 온도 존 대상 + 12-31 설비 대상(파라미터별 지표 모델은 target_id = 설비 코드)"""
+    out = {fac: name for fac, name in (_target_cache.get("facs") or {}).items() if fac}
+    out.update({t["targetId"]: t["label"] for t in (_target_cache.get("items") or [])})
+    return out
 
 
 AGG_WINDOW_NAMES = {"1H": "1시간", "24H": "24시간", "7D": "7일", "BATCH": "배치"}
@@ -857,7 +877,8 @@ async def list_models(algo=None, target=None, use_yn=None, q=None, page=1, size=
                            WHERE v.model_id = m.model_id AND v.status = 'ACTIVE') AS active_version
                   FROM ez_bot_mes.bot_ai_model m WHERE {w}
                   ORDER BY m.model_id DESC LIMIT :lim OFFSET :off""", {**params, "lim": size, "off": (page - 1) * size})
-    tmap = {t["targetId"]: t["label"] for t in await targets()}
+    await targets()
+    tmap = target_labels()          # 12-31 설비 대상 모델은 설비 이름
     if any(getattr(_kinds().get(r.get("pred_kind")), "row_unit", "HOUR") == "BATCH" for r in rows):
         import asyncio
         from app.core import ai_value_data as _vd
@@ -910,15 +931,22 @@ def _json_or_none(s):
 async def _validate(body, mode, existing):
     feats = {f["code"]: ("Y" if f["collected"] else "N") for f in feature_master()}
     kind = _kinds().get((existing or {}).get("predKind") if mode == "update" else (body or {}).get("predKind"))
-    value = None
+    algo = str((existing or {}).get("algoType") if mode == "update" else (body or {}).get("algoType") or "").upper()
+    value = param = None
     if kind is not None and kind.row_unit != "HOUR":     # 온도 존이 아닌 대상(값 예측: 제품 × 설비)
         import asyncio
         value = await asyncio.to_thread(kind.validate_ctx)
         tmap = {}
+    elif kind is not None and kind.param_features(algo):  # 12-31 파라미터별 지표 — 대상 설비는 지표에서
+        from app.core import ai_param_features as apf
+        cat = await apf.catalog()
+        feats = {c: ("Y" if it["collected"] else "N") for c, it in cat["byCode"].items()}
+        param = {c: it["facCode"] for c, it in cat["byCode"].items()}
+        tmap = {}
     else:
         tmap = {t["targetId"]: t["label"] for t in await targets()}
     clean, errors = validate(body, mode=mode, existing=existing, features=feats, targets=tmap, name_taken=_name_taken,
-                             value=value)
+                             value=value, param=param)
     if errors:
         raise AiModelError(400, "validation", "입력값을 확인하세요.", errors)
     return clean

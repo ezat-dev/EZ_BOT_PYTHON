@@ -113,7 +113,13 @@ async def targets(request: Request):
         except Exception:  # noqa: BLE001 — 값 예측 재료를 못 읽어도 기존 대상 목록은 보낸다
             logging.getLogger("ai_models").exception("값 예측 대상 읽기 실패")
             vts, vfs = [], {}
-        return {"items": await store.targets(), "valueTargets": vts, "valueFeatures": vfs}
+        try:       # 12-31 부스팅 문제 발생 예측 — 설비별 파라미터 지표(대상 칸 대신)
+            from app.core import ai_param_features as apf
+            pfs = (await apf.catalog())["facilities"]
+        except Exception:  # noqa: BLE001
+            logging.getLogger("ai_models").exception("파라미터 지표 읽기 실패")
+            pfs = []
+        return {"items": await store.targets(), "valueTargets": vts, "valueFeatures": vfs, "paramFeatures": pfs}
     return await _run(request, f)
 
 

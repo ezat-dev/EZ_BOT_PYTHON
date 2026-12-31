@@ -383,17 +383,32 @@ class PredKindTest(unittest.TestCase):
 
 
 class CheckTrainableTest(unittest.TestCase):
-    """통합 요청서 3단계 B-3 — 저장 전 학습 가능 여부 점검 (B11~B18 중 서버 쪽)"""
+    """통합 요청서 3단계 B-3 — 저장 전 학습 가능 여부 점검 (B11~B18 중 서버 쪽)
+       12-31: 부스팅은 파라미터별 지표(대상 = 지표의 설비) — 지표 목록(apf.catalog)을 시험값으로 바꾼다."""
+    PF = ["DEV_MEAN@F:Z1", "DEV_STD@F:Z1", "DEV_SLOPE@F:Z1"]
 
-    @staticmethod
-    def _rows(alarm_hours, n=240, state="HOLD"):
+    def setUp(self):
+        from unittest import mock
+        from app.core import ai_param_features as apf
+        cat = {"facilities": [{"facCode": "F", "items": []}, {"facCode": "G", "items": []}],
+               "byCode": {c: {"collected": True, "facCode": c.split("@")[1].split(":")[0]}
+                          for c in self.PF + ["DEV_MEAN@G:Z1"]}}
+        async def catalog(*_a, **_k):
+            return cat
+        p = mock.patch.object(apf, "catalog", catalog)
+        p.start()
+        self.addCleanup(p.stop)
+
+    @classmethod
+    def _rows(cls, alarm_hours, n=240, state="HOLD"):
         t0 = datetime(2026, 12, 1)
         return [{"hour": t0 + timedelta(hours=i), "state": state, "DEV_MEAN": 0.1, "DEV_STD": 0.2, "DEV_SLOPE": 0.0,
+                 **{c: v for c, v in zip(cls.PF, (0.1, 0.2, 0.0))},
                  "alarmCount": 1 if i in alarm_hours else 0} for i in range(n)]
 
     def _body(self, **kw):
-        b = {"algoType": "BOOSTING", "predKind": "EVENT", "targetId": "F:Z1", "stateCond": "HOLD",
-             "eventTypes": ["PLC_ALARM"], "horizonDays": 1, "features": ["DEV_MEAN", "DEV_STD", "DEV_SLOPE"],
+        b = {"algoType": "BOOSTING", "predKind": "EVENT", "stateCond": "HOLD",
+             "eventTypes": ["PLC_ALARM"], "horizonDays": 1, "features": list(self.PF),
              "trainScope": {"train_window_type": "all", "min_train_rows": 200, "min_events": 5}}
         b.update(kw)
         return b
@@ -460,7 +475,7 @@ class CheckTrainableTest(unittest.TestCase):
         with mock.patch.object(st, "feature_master", return_value=[{"code": "DEV_MEAN", "collected": True}]), \
              mock.patch.object(st, "targets", targets), mock.patch.object(eng, "load_rows", boom), \
              self.assertLogs("ai_models", level="ERROR"):
-            r = asyncio.run(eng.check_trainable(self._body(features=["DEV_MEAN"])))
+            r = asyncio.run(eng.check_trainable(self._body(features=["DEV_MEAN@F:Z1"])))
         self.assertEqual(r, {"verdict": "UNKNOWN", "reason": "error"})
 
     def test_required_inputs(self):                                          # B17 (서버도 거부)
@@ -468,8 +483,11 @@ class CheckTrainableTest(unittest.TestCase):
             with self.assertRaises(eng.EngineError) as cm:
                 self._run(self._body(**kw), self._rows(set()))
             self.assertIn(field, cm.exception.fields)
-        with self.assertRaises(eng.EngineError) as cm:
-            self._run(self._body(targetId="X:Y"), self._rows(set()))
+        with self.assertRaises(eng.EngineError) as cm:       # 12-31 설비가 섞이면 거부
+            self._run(self._body(features=["DEV_MEAN@F:Z1", "DEV_MEAN@G:Z1"]), self._rows(set()))
+        self.assertIn("섞여", cm.exception.fields["features"])
+        with self.assertRaises(eng.EngineError) as cm:       # 예전 방식(랜덤): 없는 대상
+            self._run(self._body(algoType="RANDOM", targetId="X:Y", features=["DEV_MEAN"]), self._rows(set()))
         self.assertIn("targetId", cm.exception.fields)
         with self.assertRaises(eng.EngineError):
             self._run(self._body(predKind="VALUE"), self._rows(set()))

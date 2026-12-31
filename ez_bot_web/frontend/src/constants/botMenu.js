@@ -119,10 +119,10 @@ const BOT_MENU_GROUPS = [
     items: [
       // 2026-12-23 감지 모델 — 규칙·추세·격리·부스팅 순서(사용자 요청), 랜덤은 화면에서 뺌.
       // 예전 격리·랜덤 화면은 메뉴에서만 숨기고 경로는 남긴다(hidden).
-      { key: 'det_rule', label: '규칙', path: '/bot/adm/det/rule', perm: 'sidebar.ai_model', icon: IconTags },
-      { key: 'det_trend', label: '추세', path: '/bot/adm/det/trend', perm: 'sidebar.ai_model', icon: IconChartLine },
-      { key: 'det_isolation', label: '격리', path: '/bot/adm/det/isolation', perm: 'sidebar.ai_model', icon: IconChartDots },
-      { key: 'ai_boosting', label: '부스팅', path: '/bot/adm/ai/boosting', perm: 'sidebar.ai_model', icon: IconChartBar },
+      { key: 'det_rule', label: '규칙 모델', path: '/bot/adm/det/rule', perm: 'sidebar.ai_model', icon: IconTags },
+      { key: 'det_trend', label: '추세 모델', path: '/bot/adm/det/trend', perm: 'sidebar.ai_model', icon: IconChartLine },
+      { key: 'det_isolation', label: '격리 모델', path: '/bot/adm/det/isolation', perm: 'sidebar.ai_model', icon: IconChartDots },
+      { key: 'ai_boosting', label: '부스팅 모델', path: '/bot/adm/ai/boosting', perm: 'sidebar.ai_model', icon: IconChartBar },
       { key: 'det_monitor', label: '알림 목록', path: '/bot/adm/det/monitor', perm: 'sidebar.ai_model', icon: IconBell },
       { key: 'det_event', label: '문제 기록', path: '/bot/adm/det/event', perm: 'sidebar.ai_model', icon: IconTags },
       // 12-28 파트 3 R3 — Rule 패턴 규칙(LOT 단위) 운전 1회 결과
