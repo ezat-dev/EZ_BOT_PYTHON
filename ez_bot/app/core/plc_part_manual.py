@@ -281,7 +281,7 @@ def action_passages(chunks_by_file, words, file_names=None):
 # 조치 판정 (LLM) + 저장
 # =============================================
 def symptom_text(device, comment, need):
-    st = "켜져 있어야 하는데 꺼져 있음" if need == "on" else "꺼져 있어야 하는데 켜져 있음" if need == "off" else "이상"
+    st = "ON되어 있어야 하는데 OFF되어 있음" if need == "on" else "OFF되어 있어야 하는데 ON되어 있음" if need == "off" else "이상"
     return f"{name_of(device, comment)} — {st}"
 
 

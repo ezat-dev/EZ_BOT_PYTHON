@@ -103,7 +103,7 @@ def brief_text(info):
     blocks = info.get("blocks") or []
     if m == sm.FAULT and blocks:
         names = ", ".join(b["label"] for b in blocks[:4]) + (f" 외 {len(blocks) - 4}곳" if len(blocks) > 4 else "")
-        lines.append(f"켜지면 멈추는 출력: {names}")
+        lines.append(f"ON되면 멈추는 출력: {names}")
     return "\n".join(lines)
 
 

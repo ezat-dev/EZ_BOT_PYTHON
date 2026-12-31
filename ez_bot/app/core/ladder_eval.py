@@ -214,6 +214,22 @@ def needed_devices(node) -> set:
 NO_COMMENT = "(코멘트 없음)"
 
 
+# 켜져/꺼져/살아/죽어 → ON되어/OFF되어 (2026-12-31 사용자 요청 — PLC 답변은 ON/OFF로만 말한다)
+_ONOFF_WORDS = (
+    ("켜져", "ON되어"), ("꺼져", "OFF되어"), ("살아", "ON되어"), ("죽어", "OFF되어"),
+    ("켜지지", "ON되지"), ("꺼지지", "OFF되지"), ("켜진", "ON된"), ("꺼진", "OFF된"),
+)
+
+
+def onoff_words(text):
+    """사람에게 보이는 PLC 문장의 켜짐·꺼짐 낱말을 ON/OFF 표현으로 바꾼다 (LLM 설명문 등 고정 문구가 아닌 글에 쓴다)"""
+    if not text:
+        return text
+    for a, b in _ONOFF_WORDS:
+        text = text.replace(a, b)
+    return text
+
+
 def name_of(dev, comment=None):
     """주소(코멘트). 코멘트가 없으면 "주소 (코멘트 없음)" — 상수(K12 등)는 그대로."""
     if comment:

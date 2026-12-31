@@ -111,9 +111,9 @@ def _reason_plain(r):
     k = r["kind"]
     n = r.get("node") or {}
     if k == "off":
-        return f"{name_of(n.get('device'), n.get('comment'))} 이(가) 켜져 있어야 하는데 꺼져 있음"
+        return f"{name_of(n.get('device'), n.get('comment'))} 이(가) ON되어 있어야 하는데 OFF되어 있음"
     if k == "on":
-        return f"{name_of(n.get('device'), n.get('comment'))} 이(가) 꺼져 있어야 하는데 켜져 있음"
+        return f"{name_of(n.get('device'), n.get('comment'))} 이(가) OFF되어 있어야 하는데 ON되어 있음"
     if k == "compare":
         return f"비교 조건 {describe(n)} 이(가) 성립하지 않음"
     if k == "not":
@@ -139,7 +139,7 @@ def build_prompt(target, target_comment, control_type, facts) -> str:
     # ⚠️ 2026-10-23 실제 시험: 느슨한 프롬프트로는 "항상 켜져 있어야 하는 SM401(코멘트: 항상 OFF)",
     #    "승온 제어의 필수 전제 조건", "현재 SET 상태를 유지"(판정과 반대) 같은 해석·반대 주장을 지어냈다.
     #    그래서 해석을 금지하고 "원인 주소 나열 + 한두 문장 요약"으로 좁힌다. validate_answer 가 다시 확인한다.
-    what = "SET 되지 않는" if control_type == "SET" else "켜지지 않는"
+    what = "SET 되지 않는" if control_type == "SET" else "ON되지 않는"
     return f"""아래 [판정 결과]만 보고, {name_of(target, target_comment)} 이(가) 왜 {what}지 한두 문장으로 요약하세요.
 판정은 코드가 이미 계산한 사실입니다.
 
@@ -148,7 +148,7 @@ def build_prompt(target, target_comment, control_type, facts) -> str:
 
 반드시 지킬 것:
 1. [불성립 원인]에 나온 주소를 빠짐없이, 적힌 표기 그대로 쓰세요. 예: "M1(코멘트)" 또는 "M1 (코멘트 없음)"
-2. 각 주소가 켜져 있는지 꺼져 있는지는 [판정 결과]에 적힌 그대로만 쓰세요.
+2. 각 주소가 ON되어 있는지 OFF되어 있는지는 [판정 결과]에 적힌 그대로만 쓰세요. "켜져·꺼져" 대신 "ON되어·OFF되어"로 쓰세요.
 3. 주소의 역할, 공정의 의미, 원인의 배경, 점검·조치 방법을 해석하거나 추측하지 마세요. 코멘트 글자를 풀어서 설명하지 마세요.
 4. 숫자, 마크다운 기호, 목록, 인사말을 쓰지 마세요.
 5. 문장은 "~ 때문에 {name_of(target, target_comment)} 이(가) {what.replace('는', '습니다')}." 처럼 끝내세요.
@@ -158,7 +158,7 @@ def build_prompt(target, target_comment, control_type, facts) -> str:
 
 _FORBIDDEN_WORDS = ("전제", "프로세스", "필수", "시스템", "의미", "역할", "가능성", "추정", "보입니다", "것 같",
                     "확인됩니다", "확인하", "점검", "조치", "유지하고", "때문일", "주소(")
-_CONTRADICT = ("SET 상태", "SET되어", "SET 되어", "켜져 있는 상태", "켜진 상태")
+_CONTRADICT = ("SET 상태", "SET되어", "SET 되어", "켜져 있는 상태", "켜진 상태", "ON되어 있는 상태", "ON된 상태")
 
 
 def normalize_names(text, names):

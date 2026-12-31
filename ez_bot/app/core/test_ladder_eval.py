@@ -307,7 +307,14 @@ class SignalListTest(unittest.TestCase):
         self.assertIn("R400(현재 온도) = 300", text)
         self.assertIn("[이상] X1(시작 버튼) = OFF — ON 필요 (M130의 조건)", text)
         self.assertIn("SM401(항상 OFF) = 값 없음", text)                      # 값을 못 받으면 "값 없음"
-        self.assertLess(text.index("입력(X)"), text.index("내부 릴레이"))      # 그룹 순서: X → Y → M → T/C → D
+        # 2026-12-31: [이상] 먼저, [정상]은 그다음 — 같은 표시 안에서는 종류 순서(X → Y → M → T/C → D)
+        self.assertLess(text.index("[이상] X1"), text.index("[이상] M130"))
+        self.assertLess(text.rindex("  [이상]"), text.index("  [정상]"))
+        self.assertIn("· 입력", text)
+        # 머리(대상 줄)와 첫 신호 사이에 문제신호 이력 줄
+        text2 = render_signals(sigs, values, more, ["문제신호 이력 (출력 M132 기준)", "  M132 OFF — 12-31 09:00부터 (5분째)"])
+        self.assertLess(text2.index("대상:"), text2.index("문제신호 이력"))
+        self.assertLess(text2.index("문제신호 이력"), text2.index("[이상] X1"))
 
     def test_limit(self):
         sigs, more = collect_signals(self._res(), limit=3)
@@ -329,7 +336,8 @@ class CheckStepsTest(unittest.TestCase):
         devs = [s["device"] for s in steps]
         self.assertIn("M130", devs)
         self.assertIn("X1", devs)
-        self.assertLess(devs.index("M130"), devs.index("X1"))          # 릴레이(대상 줄) → 그 릴레이를 켜는 조건
+        self.assertLess(devs.index("X1"), devs.index("M130"))          # 2026-12-31: 원천 신호(X) 먼저 → 그것으로 만들어지는 릴레이
+        self.assertEqual(len(devs), len(set(devs)))                    # 같은 주소는 한 번만
         m130 = steps[devs.index("M130")]
         x1 = steps[devs.index("X1")]
         self.assertEqual(m130["kind"], "relay")

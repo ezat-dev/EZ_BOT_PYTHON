@@ -117,9 +117,9 @@ def _leaf_phrase(leaf):
     who = name_of(n.get("device"), n.get("comment"))
     k = leaf["kind"]
     if k == "off":
-        return f"{who}이(가) 꺼져 있어서"
+        return f"{who}이(가) OFF되어 있어서"
     if k == "on":
-        return f"{who}이(가) 켜져 있어서"
+        return f"{who}이(가) ON되어 있어서"
     return f"'{describe(n)}' 조건이 맞지 않아서"
 
 

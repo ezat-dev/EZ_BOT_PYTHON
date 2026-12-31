@@ -497,8 +497,13 @@ def _signal_mark(s, entry):
     return "·"
 
 
-def render_signals(signals, values, more=0):
-    """[관련 신호] 텍스트 — 결론 바로 아래에 붙인다. values: 게이트웨이 정규화 값 dict"""
+_MARK_ORDER = {"[이상]": 0, "[정상]": 1}
+
+
+def render_signals(signals, values, more=0, history_lines=None):
+    """[관련 신호] 텍스트 — 결론 바로 아래에 붙인다. values: 게이트웨이 정규화 값 dict
+       2026-12-31: [이상] 신호를 먼저, [정상]은 그다음(나머지는 맨 뒤). 같은 표시 안에서는 종류(입력·출력·…) 순서.
+       history_lines: 머리(대상 줄)와 첫 신호 사이에 넣을 "문제신호 이력" 줄 (plc_problem_history.brief_lines)"""
     if not signals:
         return ""
     values = values or {}
@@ -507,16 +512,21 @@ def render_signals(signals, values, more=0):
     tgt = next((s for s in signals if s["target"]), None)
     if tgt:
         lines.append(f"대상: {name_of(tgt['device'], tgt['comment'])} = {signal_value_text(val(tgt['device']))}")
-    for key, label in SIGNAL_GROUPS:
-        group = [s for s in signals if s["group"] == key and not s["target"]]
-        if not group:
+    lines += list(history_lines or [])
+    gorder = {key: i for i, (key, _) in enumerate(SIGNAL_GROUPS)}
+    glabel = dict(SIGNAL_GROUPS)
+    rows = []
+    for s in signals:
+        if s["target"] or s["group"] not in gorder:
             continue
-        lines.append(label)
-        for s in group:
-            e = val(s["device"])
-            need = {"on": " — ON 필요", "off": " — OFF 필요"}.get(s["need"], "") if s["blocked"] else ""
-            via = f" ({s['via']}의 조건)" if s["via"] else ""
-            lines.append(f"  {_signal_mark(s, e)} {name_of(s['device'], s['comment'])} = {signal_value_text(e)}{need}{via}")
+        e = val(s["device"])
+        mark = _signal_mark(s, e)
+        rows.append((_MARK_ORDER.get(mark, 2), gorder[s["group"]], len(rows), mark, s, e))
+    for _, _, _, mark, s, e in sorted(rows):
+        need = {"on": " — ON 필요", "off": " — OFF 필요"}.get(s["need"], "") if s["blocked"] else ""
+        via = f" ({s['via']}의 조건)" if s["via"] else ""
+        kind = glabel[s["group"]].split("(")[0]
+        lines.append(f"  {mark} {name_of(s['device'], s['comment'])} = {signal_value_text(e)}{need}{via} · {kind}")
     if more:
         lines.append(f"  … 외 {more}개")
     return "\n".join(lines)
@@ -532,12 +542,12 @@ def render_signals(signals, values, more=0):
 MAX_STEPS = 20
 
 CHECK_HINTS = {
-    "X": "현장에서 이 입력(스위치·센서·리밋)이 실제로 동작하는지, PLC 입력 카드의 램프가 켜지는지 확인하세요.",
+    "X": "현장에서 이 입력(스위치·센서·리밋)이 실제로 동작하는지, PLC 입력 카드의 램프가 ON되는지 확인하세요.",
     "Y": "이 출력이 실제로 나가는지(출력 카드 램프, 릴레이·접촉기 동작) 확인하세요.",
-    "M": "PLC 안의 조건 신호라서 직접 볼 수 없습니다. 이 신호를 켜는 조건을 이어서 확인합니다.",
+    "M": "PLC 안의 조건 신호라서 직접 볼 수 없습니다. 이 신호를 ON하는 조건을 이어서 확인합니다.",
     "TC": "타이머·카운터입니다. 설정 시간이 지났는지(또는 횟수가 찼는지) 잠시 기다린 뒤 다시 확인하세요.",
     "D": "설정값·측정값 조건입니다. 조작 화면(HMI)에서 값이 기준을 만족하는지 확인하세요.",
-    "SM": "PLC 특수 신호입니다. PLC가 RUN 상태인지, 오류 램프가 켜져 있지 않은지 확인하세요.",
+    "SM": "PLC 특수 신호입니다. PLC가 RUN 상태인지, 오류 램프가 ON되어 있지 않은지 확인하세요.",
     "ETC": "이 신호의 상태를 확인하세요.",
 }
 
@@ -579,7 +589,7 @@ _PHYS_HINTS = {
         (r"\bRUN\b|운전|\bANS\b|응답|동작중", "기기 운전 응답 신호입니다. 모터·펌프 등이 실제로 돌고 있는지, 접촉기 보조접점 신호가 들어오는지 확인하세요."),
     ],
     "Y": [
-        (r"트립|TRIP", "차단기 트립 출력입니다. 이 출력이 왜 켜지는지(어떤 이상 때문에 강제 트립하는지) 먼저 확인하세요."),
+        (r"트립|TRIP", "차단기 트립 출력입니다. 이 출력이 왜 ON되는지(어떤 이상 때문에 강제 트립하는지) 먼저 확인하세요."),
         (r"\bSV\b|솔레노이드|밸브|VALVE", "솔레노이드 밸브 출력입니다. 밸브 코일에 전압이 나가는지, 밸브가 실제로 동작하는지(에어 압력, 수동 조작) 확인하세요."),
         (r"\bPL\b|램프|LAMP|\bBZ\b|부저|BUZZER", "램프·부저 출력입니다. 램프·부저 자체(단선)와 배선을 확인하세요."),
         (r"히터|HEATER|\bSCR\b", "히터 출력입니다. 히터 접촉기·SCR이 동작하는지, 히터가 단선되지 않았는지 확인하세요."),
@@ -645,7 +655,7 @@ def _leaf_step(leaf, via, via_comment, level, loc):
     if group in ("X", "Y"):
         hint = physical_hint(dev, n.get("comment"), need) or hint
     if group == "M" and not traced:
-        hint = ("PLC 안의 조건 신호입니다. 이 신호를 켜는 조건은 [래더 보기]에서 이 주소를 펼쳐(+) 이어서 볼 수 있습니다."
+        hint = ("PLC 안의 조건 신호입니다. 이 신호를 ON하는 조건은 [래더 보기]에서 이 주소를 펼쳐(+) 이어서 볼 수 있습니다."
                 if not leaf.get("cycle") else
                 "자기유지(스스로 ON을 유지하는) 신호입니다. 처음 켜 주는 버튼·조건이 눌렸는지 확인하세요.")
     return {
@@ -654,6 +664,21 @@ def _leaf_step(leaf, via, via_comment, level, loc):
         "need": need, "text": text, "hint": hint, "via": via, "viaComment": via_comment, "level": level, "where": loc,
         "traced": traced, "detail": {"mode": "one", "items": [_reason_item(leaf)]},
     }
+
+
+def _step_rank(s):
+    """점검 순서 — RST 성립 → 원천 신호(X·Y·T·C·D·SM·비교·값 못 읽음) → 내부 비트·여러 경로 중 하나 → 추적한 내부 릴레이 → 마지막 안내.
+       같은 순위 안에서는 원래(래더를 따라간) 순서를 그대로 둔다(sort 는 안정 정렬)."""
+    k = s.get("kind")
+    if k == "reset":
+        return 0
+    if k == "final":
+        return 4
+    if k == "relay":
+        return 3
+    if k == "any_of" or (k == "signal" and s.get("group") == "M"):
+        return 2
+    return 1
 
 
 def build_check_steps(res, limit=MAX_STEPS):
@@ -682,7 +707,7 @@ def build_check_steps(res, limit=MAX_STEPS):
                               "via": None, "viaComment": None, "where": loc,
                               "text": f"{tname}을(를) 끄는 RST 조건이 지금 성립 중입니다 ({describe(e['tree'])}).",
                               "detail": {"mode": "all", "title": "끄는(RST) 조건 — 지금 모두 성립", "items": _node_items(e.get("tree"))},
-                              "hint": "이 조건이 풀려야 다시 켜질 수 있습니다. 알람·정지 신호가 남아 있는지 확인하세요."})
+                              "hint": "이 조건이 풀려야 다시 ON될 수 있습니다. 알람·정지 신호가 남아 있는지 확인하세요."})
                 any_blocked = True
                 continue
             if ct not in ("OUT", "SET"):
@@ -711,19 +736,22 @@ def build_check_steps(res, limit=MAX_STEPS):
                     opts = _options_inline(r0["options"])
                     devs = sorted({str((x.get("node") or {}).get("device") or "").upper()
                                    for x in _iter_leaf_reasons([r0]) if (x.get("node") or {}).get("device")})
+                    if devs and all(d in seen for d in devs):     # 이미 안내한 주소들뿐이면 다시 묻지 않는다
+                        continue
+                    seen.update(devs)
                     steps.append({"kind": "any_of", "group": "ETC", "device": devs[0] if devs else None,
                                   "comment": None, "devices": devs, "need": None, "level": level, "via": via,
                                   "viaComment": via_comment, "where": loc,
                                   "text": "다음 중 하나라도 맞아야 합니다: " + " / ".join(opts),
                                   "detail": {"mode": "any", "title": "다음 경로 중 하나만 맞으면 됩니다",
                                              "options": [[_reason_item(x) for x in opt] for opt in r0["options"]]},
-                                  "hint": "여러 경로 중 하나만 살아 있으면 됩니다. 평소 쓰는 경로(자동·수동 등)부터 확인하세요."})
+                                  "hint": "여러 경로 중 하나만 ON되어 있으면 됩니다. 평소 쓰는 경로(자동·수동 등)부터 확인하세요."})
                     continue
                 dev = str((r0.get("node") or {}).get("device") or "").upper()
-                key = (dev, r0["kind"])
-                if dev and key in seen:
+                if dev and dev in seen:       # 같은 주소가 여러 줄·여러 릴레이에 쓰여도 한 번만 (2026-12-31)
                     continue
-                seen.add(key)
+                if dev:
+                    seen.add(dev)
                 steps.append(_leaf_step(r0, via, via_comment, level, loc))
                 if r0.get("trace"):
                     queue.append((r0["trace"], dev, (r0.get("node") or {}).get("comment"), level + 1))
@@ -737,6 +765,7 @@ def build_check_steps(res, limit=MAX_STEPS):
                                f"{'OFF' if value == 0 else '알 수 없음'}입니다."),
                       "hint": ("PLC 다음 단계(출력 배선, 차단기·접촉기, 인버터, 모터·기기 자체)를 확인하세요."
                                if on else "같은 코일을 쓰는 다른 명령(이중 코일)이나 값 갱신 지연이 있을 수 있습니다. 잠시 뒤 다시 확인하세요.")})
+    steps.sort(key=_step_rank)        # 원천 신호(X·Y·T·C·비교 등)를 먼저, 그것들로 만들어지는 내부 릴레이는 뒤로 (2026-12-31)
     for i, s in enumerate(steps, 1):
         s["no"] = i
     return steps

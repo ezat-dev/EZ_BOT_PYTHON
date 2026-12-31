@@ -95,7 +95,7 @@ def describe_device(plc, device, comment, db: LadderDb):
         lines.append("· 이 주소를 조건으로 쓰는 출력: 없음")
 
     if u["driven"]:
-        lines.append(f"\n'{device} 왜 안 켜져?'처럼 물어보시면 지금 PLC 값으로 조건을 진단합니다.")
+        lines.append(f"\n'{device} 왜 ON이 안 돼?'처럼 물어보시면 지금 PLC 값으로 조건을 진단합니다.")
     return "\n".join(lines), bool(u["driven"])
 
 

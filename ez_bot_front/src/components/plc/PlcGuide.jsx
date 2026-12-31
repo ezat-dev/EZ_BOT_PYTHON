@@ -153,7 +153,7 @@ export default function PlcGuide({ steps, target, values, busy, onFocus, onRedia
             <b>{bad.device}{bad.comment ? `(${bad.comment})` : ''}</b> 이(가) 원인일 가능성이 높습니다.
           </div>
           <div style={g.hint}>{bad.hint}</div>
-          <div style={g.q}>조치한 뒤 다시 진단해서 출력이 살아나는지 확인하세요.</div>
+          <div style={g.q}>조치한 뒤 다시 진단해서 출력이 ON되는지 확인하세요.</div>
           <div style={g.btns}>
             <button type="button" style={g.btnYes} onClick={rediagnose} disabled={busy}>{busy ? '진단 중…' : '⟳ 조치했어요 — 다시 진단'}</button>
             <button type="button" style={g.btnSkip} onClick={() => { setPhase('steps'); if (idx + 1 < list.length) setIdx(idx + 1); else setPhase('done') }}>나머지 단계 계속</button>

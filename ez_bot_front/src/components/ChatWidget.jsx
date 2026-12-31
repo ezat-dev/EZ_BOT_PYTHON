@@ -3618,7 +3618,7 @@ function ChatWidgetInner() {
   const showActiveFaults = async (plc = null) => {
     const key = `active-${Date.now()}`
     const who = plc?.plcCode ? `${plc.plcName} (${plc.plcCode})의 ` : ""
-    setMessages(prev => [...prev, { role:"bot", time:new Date(), activeKey:key, text:`${who}지금 켜져 있는 출력(Y)·비트(M 등)를 확인하고 있습니다…\n  · 입력 X·알람은 빼고 봅니다` }])
+    setMessages(prev => [...prev, { role:"bot", time:new Date(), activeKey:key, text:`${who}지금 ON되어 있는 출력(Y)·비트(M 등)를 확인하고 있습니다…\n  · 입력 X·알람은 빼고 봅니다` }])
     let msg
     try {
       const { data:d } = await axios.get(`${API_URL}/api/chat/plc/active`, { params:{ session_id:sessionId, user_id:userId, plc_code:plc?.plcCode || "" }, timeout:30000 })
@@ -3631,7 +3631,7 @@ function ChatWidgetInner() {
         const more = (d.total || items.length) > items.length ? ` (앞의 ${items.length}건만 표시)` : ""
         msg = items.length
           ? { text:[
-                `[지금 켜져 있는 신호]${more}`,
+                `[지금 ON되어 있는 신호]${more}`,
                 `  · 출력(Y) ${nOut}건`,
                 `  · 비트(M 등) ${items.length - nOut}건`,
                 "",
@@ -3639,7 +3639,7 @@ function ChatWidgetInner() {
                 "아래에서 골라 점검하거나, 주소·낱말을 입력하세요.",
               ].join("\n") + errs, plcCandidates:items }
           : { text:[
-                "[지금 켜져 있는 신호]",
+                "[지금 ON되어 있는 신호]",
                 `  · 없음 (신호 ${d.checked || 0}개 확인)`,
                 "",
                 "주소·낱말을 입력하세요.",

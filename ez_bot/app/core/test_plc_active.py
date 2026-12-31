@@ -42,7 +42,7 @@ class BriefTest(unittest.TestCase):
         t = pa.brief_text({"label": "B0E0(FAN TRIP)", "meaning": sm.FAULT, "on": True, "since": None,
                            "blocks": [{"label": "Y40(FAN)"}]})
         self.assertIn("[이상 발생 중]", t)
-        self.assertIn("켜지면 멈추는 출력: Y40(FAN)", t)
+        self.assertIn("ON되면 멈추는 출력: Y40(FAN)", t)
 
     def test_none_meaning_empty(self):
         self.assertEqual(pa.brief_text({"label": "X", "meaning": sm.NONE, "on": True}), "")

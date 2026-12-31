@@ -6,7 +6,7 @@ plc_ladder_db / ladder_eval(게이트웨이 값) / plc_symptom_cache / plc_diagn
 import unittest
 
 from app.core import ladder_diagnosis
-from app.core.ladder_eval import Values, evaluate, collect_unknowns, name_of
+from app.core.ladder_eval import Values, evaluate, collect_unknowns, name_of, onoff_words
 from app.core.plc_gateway import ReadResult
 from app.core.plc_ladder_db import LadderDb, SnapshotSource, assemble_trees
 from app.core import plc_symptom_cache as sc
@@ -376,7 +376,7 @@ class ServiceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(gw.calls), 1)                    # PLC는 한 번만 읽는다
         self.assertIn("M302", gw.calls[0])
         self.assertTrue(r["readOk"])
-        self.assertIn("설명: " + ExplainTest.SAVED, r["answer"])
+        self.assertIn("설명: " + onoff_words(ExplainTest.SAVED), r["answer"])   # 2026-12-31: 켜져/꺼져 → ON되어/OFF되어
         self.assertEqual([x["source"] for x in r["explanations"]], ["LLM"])
 
     async def test_llm_cap(self):

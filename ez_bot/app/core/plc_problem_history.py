@@ -352,6 +352,35 @@ def structure(res, a, now):
             "timeline": timeline_view(a.get("timeline"), a.get("targetOn"))}
 
 
+def brief_lines(data, device=None):
+    """structure() 결과 → [관련 신호] 목록 머리에 붙이는 "문제신호 이력" 줄 (2026-12-31 사용자 요청)
+       출력(OUT 코일 = 진단 대상) 기준으로 말한다 — "이 출력이 언제부터 OFF인지 / 무엇이 이 출력을 막고 있는지 / 전에 같은 일이 몇 번".
+       대상이 ON이면 막는 신호가 아니라 ON으로 만들어 두는 신호다. data 가 없으면 []"""
+    if not data:
+        return []
+    t = data.get("target") or {}
+    st = t.get("state")
+    who = device or "출력"
+    lines = [f"문제신호 이력 (출력 {who} 기준)"]
+    if st and t.get("since"):
+        lines.append(f"  {t.get('label')} {st} — {t['since']}부터 ({t.get('duration')}째)")
+    elif st and t.get("note"):
+        lines.append(f"  {t.get('label')} {st} — {t['note']}")
+    probs = data.get("problems") or []
+    if probs:
+        what = "ON으로 만들어 두는 신호" if st == "ON" else "막고 있는 신호"
+        sig = ", ".join(f"{p['label']} {p['state']}({p['since']})" for p in probs)
+        lines.append(f"  이 출력을 {what}: {sig}")
+    if data.get("compared"):
+        eps = data.get("episodes") or []
+        if eps:
+            lines.append(f"  같은 신호로 {who} {st or ''}였던 때: {data.get('window')} {data.get('count')}회 "
+                         f"(마지막 {eps[0]['start']} ~ {eps[0]['end']}, {eps[0]['duration']})")
+        else:
+            lines.append(f"  같은 신호로 {who} {st or ''}였던 때: {data.get('window')} 동안 없음")
+    return lines if len(lines) > 1 else []
+
+
 MAX_TIMELINE_SPANS = 400
 
 

@@ -18,6 +18,7 @@ plc_diagnosis_service.py
 import asyncio
 
 from app.core import ladder_diagnosis, plc_io_master
+from app.core.ladder_eval import onoff_words
 from app.core.plc_ladder_db import LadderDb, SnapshotSource
 from app.core.plc_symptom_cache import EXPLAIN_TYPES, SymptomCacheStore, explain_output
 
@@ -67,6 +68,7 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
         if ex.get("llmCalled"):
             llm_left -= 1        # 결과를 버렸어도 호출은 비용이므로 센다
         if ex["text"]:
+            ex["text"] = onoff_words(ex["text"])        # 켜져/꺼져 → ON되어/OFF되어 (2026-12-31)
             explanations[entry["output_id"]] = ex["text"]
             shown.append({"outputId": entry["output_id"], "controlType": entry["control_type"],
                           "source": ex["source"], "text": ex["text"]})
@@ -98,6 +100,10 @@ async def diagnose_device(plc_code, device, *, user=None, session_id=None, gatew
     hist = await history(plc_code, res, signals, values) if history else None
     if isinstance(hist, str):          # 테스트에서 글자만 돌려주는 주입 함수 호환
         hist = {"text": hist, "data": None}
+    if hist and hist.get("data") and parts.get("signals"):
+        # ✅ 2026-12-31: [관련 신호] 머리 바로 아래 "문제신호 이력" — 출력(대상) 기준
+        from app.core.plc_problem_history import brief_lines
+        parts["signals"] = ladder_diagnosis.render_signals(signals, values, more, brief_lines(hist["data"], res.get("device")))
     if hist and hist.get("text"):
         parts = {"conclusion": parts.get("conclusion"), "history": hist["text"],
                  **{k: v for k, v in parts.items() if k != "conclusion"}}
